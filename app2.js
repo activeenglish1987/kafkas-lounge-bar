@@ -694,4 +694,44 @@ X.HOW.bj=["Herkes 1.000 fişle başlar; fişler gece boyunca sizde kalır.","Bah
 X.HOW.rulet=["Oyuncunu seç, bahis miktarını seç, masada bir yere dokun. Her turda bir bahis.","Tek sayı 35 katı, düzine 2 katı; renk, tek-çift ve yarılar 1 katı öder. Sıfır gelirse sayı dışındaki bahisler kaybeder.","Herkes koyunca “Çevir”.","Fişler Yirmi Bir ile ortaktır ve adisyona yazılır."];
 X.HOW.benhic=["Ekran “Ben hiç…” ile başlayan bir cümle gösterir.","O şeyi yapmış olan herkes bir yudum alır.","En iyi hikâyeyi anlatan o turdan muaf tutulabilir: masa karar verir."];
 X.renderGames();X.paintSug();
+
+/* ================= OTOMATİK GÜNCELLEME =================
+   Uygulama açık dururken de yeni sürümü yakalar: birkaç dakikada bir sayfa ve betikler yeniden okunur,
+   açılıştakinden farklıysa ve kimseyi bölmeyecekse (oyun, pencere, şömine, müzik yokken; bekleme ekranında
+   ya da 2 dakikadır dokunulmamışken) sayfa kendini yeniler. Misafirler, skorlar, imzalar tablette kalır. */
+(function(){
+  var FILES=[location.pathname,"app2.js","games-data.js"],base=null,pending=false,lastTouch=Date.now();
+  function hash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return (h>>>0)+":"+s.length;}
+  function join(a){return a.map(hash).join("|");}
+  function fromNet(){return Promise.all(FILES.map(function(f){return fetch(f,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text();});})).then(join);}
+  function fromCache(){
+    if(!window.caches)return Promise.reject();
+    return Promise.all(FILES.map(function(f){return caches.match(new URL(f,location.href).href,{ignoreSearch:true}).then(function(r){if(!r)throw 0;return r.text();});})).then(join);
+  }
+  function busy(){
+    if($("#gameov").classList.contains("on")||$("#ov").classList.contains("on"))return true;
+    if(fov.classList.contains("on")||welov.classList.contains("show"))return true;
+    if(X.S.juke&&X.S.juke.playing)return true;
+    return !(X.idleOn()||Date.now()-lastTouch>120000);
+  }
+  function apply(){
+    if(!pending||busy())return;
+    try{
+      if(Date.now()-(+sessionStorage.getItem("klb.updT")||0)<120000)return;
+      sessionStorage.setItem("klb.updT",String(Date.now()));sessionStorage.setItem("klb.updIdle",X.idleOn()?"1":"");
+    }catch(e){}
+    location.reload();
+  }
+  function check(){
+    if(document.hidden)return Promise.resolve();
+    return fromNet().then(function(s){if(base===null){base=s;return;}if(s!==base)pending=true;apply();},function(){});
+  }
+  /* Açılışta ekrana gelen sürüm: önbellekteki kopya (yoksa ilk ağ okuması). */
+  setTimeout(function(){fromCache().then(function(s){if(base===null)base=s;},function(){});},3000);
+  document.addEventListener("pointerdown",function(){lastTouch=Date.now();},{passive:true});
+  setTimeout(check,25000);setInterval(check,180000);setInterval(apply,15000);
+  window.addEventListener("online",function(){setTimeout(check,5000);});
+  X.updCheck=check;X.updState=function(){return {base:base,pending:pending,busy:busy()};};
+  try{if(sessionStorage.getItem("klb.updIdle")){sessionStorage.removeItem("klb.updIdle");setTimeout(function(){if(X.showIdle)X.showIdle();},1200);}}catch(e){}
+})();
 })();
