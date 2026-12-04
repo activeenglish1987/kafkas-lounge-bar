@@ -9,7 +9,7 @@ const CORE = [
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
-const MEDIA = ["hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire.mp4"];
+const MEDIA = ["hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire2.mp4"];
 const FRESH = /(\/|index\.html|games-data\.js|app2\.js|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
@@ -32,8 +32,9 @@ self.addEventListener("activate", (e) => {
 
 async function ranged(req, res) {
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
-  const buf = await res.arrayBuffer();
-  const size = buf.byteLength;
+  // Blob dilimi: dosyanın tamamı belleğe okunmaz, yalnızca istenen parça verilir (video takılmasın).
+  const buf = await res.blob();
+  const size = buf.size;
   let start = 0, end = size - 1;
   if (m) {
     if (m[1] === "" && m[2] !== "") { start = Math.max(0, size - Number(m[2])); }

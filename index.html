@@ -447,6 +447,11 @@ input[type=range]::-moz-range-thumb{width:1.2rem;height:1.2rem;border-radius:50%
   .juke .b{font-size:1.1rem;padding:1rem 1.6rem}.juke .b.lg{font-size:1.35rem;padding:1.2rem 2.4rem}
   .vinyl .lbl{font-size:1.5rem}
   .note{font-size:.9rem}
+  /* Plak sayfası tek ekrana sığar: plak biraz küçülür, alttaki not menünün altında kalmaz. */
+  .vinyl{width:min(72vw,29vh,36rem);height:min(72vw,29vh,36rem)}
+  .juke{gap:1.7rem}
+  /* Pencereler (ayarlar, misafirler, adisyon, nasıl oynanır) 32" ekranda uzaktan okunacak boyutta. */
+  .sheet{zoom:1.45;max-height:58vh}
 }
 @media(prefers-reduced-motion:reduce){.hero video,.idle video.on,.plaque,.plaque::after,.plaque .s1,.fab.live,.vmic.live,.hero .grain,.idle .grain,.sys .d,.orb,.gcard,#gbody>*{animation:none}.vinyl{animation-duration:40s}}
 
@@ -462,9 +467,9 @@ body{background:
   background-attachment:fixed}
 /* yukarıdaki ince altın çizgiler: barın siyah, altın damarlı mermeri */
 .tile,.tcard,.gcard{box-shadow:inset 0 -1.6rem 1.5rem -1.6rem rgba(240,150,48,.24)}
-.hero video{filter:sepia(.2) saturate(1.1)}
 /* bekleme ekranı: videolar barın sıcak tonuna çekilir; tabela videonun üstünde, alttan yumuşak amber ışık */
-.idle video{filter:sepia(.3) saturate(1.12)}
+/* Akıcılık: videonun üstünde canlı filtre ve karışım katmanı yok (tablette kare düşürüyordu); sıcak ton dosyalara işlendi. */
+.idle .grain{display:none}
 .idle .vg{background:
   radial-gradient(95% 26% at 50% 106%,rgba(240,150,48,.3),transparent 72%),
   linear-gradient(180deg,rgba(240,150,48,.05),rgba(240,150,48,.1)),
@@ -1105,15 +1110,17 @@ function scPlay(v,src,cb){
   setTimeout(function(){fin(!v.paused&&v.readyState>=3&&v.currentTime>0);},7000);
 }
 function scNext(){
+  if(X.idleHold)return; /* şömine açıkken arkada video çözülmez */
   var nxt=(scCur===scA)?scB:scA,old=scCur;sci=(sci+1)%SC.length;
-  scPlay(nxt,SC[sci],function(ok){if(!idleOn()||!ok)return;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){try{old.pause();}catch(e){}},2000);});
+  scPlay(nxt,SC[sci],function(ok){if(!idleOn()||X.idleHold||!ok){if(nxt!==scCur){try{nxt.pause();}catch(e){}}return;}nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){try{old.pause();}catch(e){}},2000);});
 }
 function idleOn(){return $("#idle").classList.contains("on");}
 function showIdle(){
   if(idleOn())return;clearTimeout(idleT);closeM();closeVoice();
   $("#idle").classList.add("on");sci=Math.floor(Math.random()*SC.length);scMark();
   scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});
-  scT=setInterval(scNext,11500);
+  /* 12 sn'lik klipler başa sarmadan önce geçiş biter: 9,5 sn + 1,8 sn solma < 12 sn. */
+  scT=setInterval(scNext,9500);
 }
 function hideIdle(){
   if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;

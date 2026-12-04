@@ -37,7 +37,7 @@ css.textContent=[
 ".wpn .wk{display:flex;align-items:center;gap:1.8vmin;font-family:Inter,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.36em;text-indent:.36em;font-size:clamp(.74rem,2.1vmin,1.4rem);color:var(--gold1);opacity:0;transition:opacity .6s ease}",
 ".wpn .wk::before,.wpn .wk::after{content:'';width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold2));transition:width .6s ease}.wpn .wk::after{transform:scaleX(-1)}",
 ".on>.wpn .wk{opacity:1;transition:opacity 1s ease .35s}.on>.wpn .wk::before,.on>.wpn .wk::after{width:10vmin;transition:width 1.4s ease .6s}",
-".wpn .wn{font-family:var(--serif);font-weight:700;line-height:1.1;font-size:clamp(2.3rem,11vmin,7.4rem);max-width:94%;text-wrap:balance;padding:0 .12em;color:var(--gold1);background:linear-gradient(100deg,#cfa55c 0%,#f3d9a0 34%,#fffaea 50%,#f3d9a0 66%,#cfa55c 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 1.7vmin rgba(222,176,98,.6)) drop-shadow(0 .18rem .45rem #000);animation:wshine 5.5s linear infinite;clip-path:inset(-40% 100% -40% -6%);transition:clip-path .6s ease}",
+".wpn .wn{font-family:var(--serif);font-weight:700;line-height:1.1;font-size:clamp(2.3rem,11vmin,7.4rem);max-width:94%;text-wrap:balance;padding:0 .12em;color:#f8e3b4;text-shadow:0 0 1.9vmin rgba(222,176,98,.62),0 0 .5vmin rgba(255,240,205,.35),0 .18rem .5rem #000;clip-path:inset(-40% 100% -40% -6%);transition:clip-path .6s ease}",
 ".on>.wpn .wn{clip-path:inset(-40% -6% -40% -6%);transition:clip-path 1.9s cubic-bezier(.3,.7,.2,1) .7s}",
 ".wpn .wn.md{font-size:clamp(1.9rem,8.4vmin,5.8rem)}.wpn .wn.sm{font-size:clamp(1.5rem,6vmin,4.2rem)}",
 ".wpn .wd{position:relative;width:42%;height:1px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);transform:scaleX(0);transition:transform .6s ease}.on>.wpn .wd{transform:scaleX(1);transition:transform 1.4s ease 1.6s}",
@@ -352,8 +352,8 @@ var fbtn=mk("button","ifire",'<svg viewBox="0 0 24 24" fill="none" stroke="curre
 $("#idleFr").appendChild(fbtn);
 var fov=mk("div","fireov",'<video muted playsinline loop preload="none" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></video><div class="fx">dokun — kapat</div>');
 document.body.appendChild(fov);
-function fireOn(){var v=$("video",fov);if(!v.getAttribute("src"))v.src="fire.mp4";fov.classList.add("on");try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
-function fireOff(){fov.classList.remove("on");setTimeout(function(){if(!fov.classList.contains("on")){try{$("video",fov).pause();}catch(e){}}},1300);}
+function fireOn(){var v=$("video",fov);v.onerror=function(){v.removeAttribute("src");fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};if(!v.getAttribute("src"))v.src="fire2.mp4";fov.classList.add("on");X.idleHold=true;setTimeout(function(){if(X.idleHold)$$("#idle video").forEach(function(iv){try{iv.pause();}catch(e){}});},1300);try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+function fireOff(){fov.classList.remove("on");X.idleHold=false;if(X.idleOn()){var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}setTimeout(function(){if(!fov.classList.contains("on")){try{$("video",fov).pause();}catch(e){}}},1300);}
 fbtn.addEventListener("click",function(e){e.stopPropagation();fireOn();});
 fov.addEventListener("click",function(e){e.stopPropagation();fireOff();});
 X.fire=fireOn;
