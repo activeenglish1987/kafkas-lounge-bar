@@ -1,0 +1,563 @@
+/* Kafkas Lounge Bar — ikinci bölüm: ses, gecenin akışı, misafir defteri, Mafya, kumarhane, Sessiz Sinema, Ben Hiç. */
+(function(){
+"use strict";
+var X=window.KLBX;if(!X||!X.$)return;
+var $=X.$,$$=X.$$,mk=X.mk,esc=X.esc,load=X.load,save=X.save,shuffle=X.shuffle,toast=X.toast,modal=X.modal,closeM=X.closeM,say=X.say;
+
+/* ---------- stil ---------- */
+var css=document.createElement("style");
+css.textContent=[
+".tcard.wide{grid-column:1/-1}",
+".ngl{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;min-height:2.2rem}",
+".ngl .gc{display:inline-flex;align-items:baseline;gap:.4rem;border:1px solid var(--line2);border-radius:999px;padding:.36rem .8rem;font-family:var(--serif);font-weight:600;font-size:1.02rem;color:var(--gold1);background:rgba(0,0,0,.25)}",
+".ngl .gc em{font-style:normal;font-family:Inter,sans-serif;font-size:.68rem;color:var(--muted)}",
+".ngl .emp{font-size:.8rem;color:var(--muted);line-height:1.4}",
+".mnote{font-size:.82rem;color:#d9c8ad;line-height:1.5;margin:0 0 .8rem}",
+".bill{background:#f1e6d0;color:#2a1c10;font-family:'Courier New',monospace;font-size:.86rem;line-height:1.5;padding:1.3rem 1.1rem 1.6rem;border-radius:.3rem;box-shadow:0 1rem 2rem -1rem #000;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - .5rem) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/.9rem .5rem repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - .5rem) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/.9rem .5rem repeat-x}",
+".bill h4{margin:0;text-align:center;font-family:var(--serif);font-size:1.5rem;letter-spacing:.14em}",
+".bill .c{text-align:center}.bill hr{border:0;border-top:1px dashed #6b553a;margin:.6rem 0}",
+".bill .ln{display:flex;gap:.5rem;align-items:baseline}.bill .ln i{flex:1;border-bottom:1px dotted #8a7352;transform:translateY(-.25em)}",
+".bill .big{font-weight:700;font-size:1rem;text-align:center;letter-spacing:.06em}",
+".sigpad{display:block;width:100%;height:auto;margin-top:.8rem;border:1px dashed var(--line2);border-radius:.8rem;background:rgba(0,0,0,.35);touch-action:none;cursor:crosshair}",
+".book{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem}",
+".book .e{border:1px solid var(--line);border-radius:.7rem;padding:.5rem;background:rgba(0,0,0,.3);text-align:center}",
+".book .e img{width:100%;display:block}.book .e span{font-family:var(--serif);font-style:italic;color:var(--gold1);font-size:.95rem}.book .e small{display:block;color:var(--faint);font-size:.66rem}",
+".idle .isig{display:flex;flex-direction:column;align-items:center;gap:.4vmin;opacity:.9;transition:opacity 1s}",
+".idle .isig img{width:min(34vmin,22rem);filter:drop-shadow(0 0 1.2vmin rgba(222,176,98,.45))}",
+".idle .isig span{font-family:var(--serif);font-style:italic;color:var(--gold1);font-size:clamp(.8rem,1.9vmin,1.3rem);text-shadow:0 .1rem .6rem #000}",
+".idle .igs{font-family:var(--serif);font-style:italic;color:var(--fg);font-size:clamp(.9rem,2.2vmin,1.5rem);text-shadow:0 .1rem .8rem #000;text-align:center}",
+".amb{width:100%;max-width:34rem;display:flex;flex-direction:column;gap:.7rem;border:1px solid var(--line);border-radius:1rem;padding:1rem;background:linear-gradient(165deg,var(--panel2),var(--panel))}",
+".amb .r{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.amb .slab{width:4.4rem;flex:0 0 auto}",
+".tsplit{font-size:.92rem;line-height:1.6;color:#e0d0b4}.tsplit b{color:var(--gold1);font-family:var(--serif);font-size:1.05rem}",
+"#gbody>.casino{animation:none;flex:1;display:flex;flex-direction:column;gap:.9rem;justify-content:center}",
+".felt{border:1px solid var(--gold3);border-radius:1.2rem;padding:1rem;text-align:center;background:radial-gradient(120% 120% at 50% 0%,#6a2029,#33121a 70%);box-shadow:inset 0 0 2.4rem rgba(0,0,0,.5)}",
+".felt .k,.seat .k{font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold2)}",
+".hand{display:flex;gap:.35rem;justify-content:center;flex-wrap:wrap;min-height:4.4rem;margin:.5rem 0 .3rem}",
+".pc{width:3rem;height:4.3rem;border-radius:.4rem;background:linear-gradient(160deg,#fffaf0,#eadcc0);color:#1c1410;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--serif);box-shadow:0 .3rem .7rem -.2rem #000;border:1px solid #bfa878}",
+".pc b{font-size:1.35rem;line-height:1}.pc i{font-style:normal;font-size:1.2rem;line-height:1}.pc.red{color:#a3212d}",
+".pc.back{background:repeating-linear-gradient(45deg,#5e1c24 0 .3rem,#7d2530 .3rem .6rem);border-color:var(--gold2)}",
+".hv{font-family:var(--serif);font-weight:700;font-size:1.2rem;color:var(--gold1)}.hv em{font-style:normal}.pos{color:#7fd3a0}.neg{color:#ff8d98}",
+".seats{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem}",
+".seat{border:1px solid var(--line);border-radius:1rem;padding:.7rem;text-align:center;background:rgba(0,0,0,.26);min-width:0}",
+".seat.act{border-color:var(--gold1);box-shadow:0 0 1.4rem -.4rem var(--gold-g)}",
+".seat .sn{display:flex;justify-content:space-between;align-items:baseline;gap:.4rem}.seat .sn span{font-family:var(--serif);font-weight:700;font-size:1.15rem;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat .sn b{font-size:.74rem;color:var(--gold2);white-space:nowrap}",
+".seat .chips{justify-content:center;margin-top:.5rem;gap:.3rem}.seat .chip{font-size:.8rem;padding:.3rem .55rem}",
+".turnlab{text-align:center;font-family:var(--serif);font-style:italic;font-size:1.3rem;color:#ffb9c0}",
+".rwrap{display:flex;flex-direction:column;align-items:center;gap:.6rem}",
+".rbox{width:min(74vw,34vh,24rem);height:min(74vw,34vh,24rem)}",
+".rpl{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:center}",
+".rp{border:1px solid var(--line);border-radius:.8rem;padding:.4rem .7rem;background:rgba(0,0,0,.26);cursor:pointer;text-align:center;color:var(--fg);min-width:5.4rem}",
+".rp.on{border-color:var(--gold1);background:linear-gradient(160deg,rgba(143,44,53,.55),rgba(94,28,36,.35))}",
+".rp b{display:block;font-family:var(--serif);font-size:1.05rem}.rp small{display:block;font-size:.66rem;color:var(--gold2)}.rp em{display:block;font-style:normal;font-size:.7rem;color:var(--muted);min-height:1em}",
+".rboard{display:grid;grid-template-columns:repeat(12,1fr);gap:.2rem}",
+".rc{position:relative;border:1px solid var(--line2);border-radius:.3rem;background:#14100c;color:#f1e6d0;font-weight:600;font-size:.8rem;padding:.55rem 0;cursor:pointer;min-width:0}",
+".rc.r{background:#8f2c35}.rc.g{background:#1f5a3d;grid-column:1/-1}.rc.o{background:rgba(0,0,0,.3);color:var(--gold1);font-size:.74rem}",
+".rc.s4{grid-column:span 4}.rc.s2{grid-column:span 2}.rc.hit{outline:2px solid var(--gold1);box-shadow:0 0 1rem var(--gold-g);z-index:1}",
+".rc u{position:absolute;right:.1rem;top:-.35rem;text-decoration:none;font-size:.58rem;background:var(--gold1);color:#1c1208;border-radius:999px;padding:0 .3rem;line-height:1.5}",
+".rolebox{min-height:6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;margin-top:.8rem}",
+".rolebox .rn{font-family:var(--serif);font-weight:700;font-size:2.4rem;color:var(--gold1)}.rolebox .rd{font-size:.9rem;color:var(--muted)}",
+".plist{display:grid;grid-template-columns:repeat(2,1fr);gap:.6rem;margin-top:1rem}",
+".plist .b{font-family:var(--serif);font-weight:600;font-size:1.25rem;padding:1rem .6rem}.plist .b.dead{opacity:.35;text-decoration:line-through;pointer-events:none}",
+".hold{user-select:none;-webkit-user-select:none;touch-action:none}",
+"@media(min-width:900px){.gcard{gap:.75rem;padding:2.3rem 1rem 1.7rem}.gcard .gi{width:4.9rem;height:4.9rem}.gcard .gi svg{width:2.4rem;height:2.4rem}.gcard .gn{font-size:1.8rem}.gcard .gd{font-size:.86rem;margin-top:.4rem}.gcard .play{display:none}}",
+"@media(min-width:900px) and (min-height:1300px){",
+" .pc{width:5rem;height:7.1rem;border-radius:.6rem}.pc b{font-size:2.3rem}.pc i{font-size:2rem}.hand{min-height:7.3rem;gap:.5rem}",
+" .hv{font-size:1.9rem}.felt{padding:1.8rem}.felt .k,.seat .k{font-size:.9rem}",
+" .seat{padding:1.1rem}.seat .sn span{font-size:1.7rem}.seat .sn b{font-size:1.05rem}#gbody .seat .chip{font-size:1.1rem;padding:.5rem .9rem}",
+" .turnlab{font-size:2rem}.seats{gap:.9rem}#gbody>.casino{gap:1.4rem}",
+" .rbox{width:min(80vw,34vh,36rem);height:min(80vw,34vh,36rem)}.rp{padding:.7rem 1.1rem;min-width:8rem}.rp b{font-size:1.55rem}.rp small{font-size:.95rem}.rp em{font-size:.95rem}",
+" .rc{font-size:1.25rem;padding:1rem 0;border-radius:.5rem}.rc.o{font-size:1.1rem}.rc u{font-size:.8rem}.rboard{gap:.35rem}",
+" .rolebox{min-height:10rem}.rolebox .rn{font-size:4.4rem}.rolebox .rd{font-size:1.4rem}",
+" .plist{gap:1rem;margin-top:1.8rem}#gbody .plist .b{font-size:2rem;padding:1.6rem 1rem}",
+" .amb{max-width:44rem;padding:1.5rem;gap:1.1rem}.amb .slab{width:6rem}.amb .chip{font-size:1.25rem;padding:.65rem 1.2rem}",
+" .tsplit{font-size:1.3rem}.tsplit b{font-size:1.5rem}",
+"}"
+].join("\n");
+document.head.appendChild(css);
+
+/* ---------- zamanlayıcılar (oyun kapanınca temizlenir) ---------- */
+var tms=[],ivs=[];
+function later(fn,ms){var t=setTimeout(fn,ms);tms.push(t);return t;}
+function every(fn,ms){var t=setInterval(fn,ms);ivs.push(t);return t;}
+function clearAll(){tms.forEach(clearTimeout);ivs.forEach(clearInterval);tms=[];ivs=[];}
+X.onStop(clearAll);
+
+/* ================= SES ================= */
+var AC=null,sfxOn=load("klb.sfx",true),nbuf=null;
+function ac(){
+  if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{AC=new C();}catch(e){return null;}}
+  if(AC.state==="suspended"){try{AC.resume();}catch(e){}}
+  return AC;
+}
+function noise(){if(!nbuf){var n=AC.sampleRate*2;nbuf=AC.createBuffer(1,n,AC.sampleRate);var d=nbuf.getChannelData(0);for(var i=0;i<n;i++)d[i]=Math.random()*2-1;}return nbuf;}
+function tone(f,t,dur,type,vol,f2){var o=AC.createOscillator(),g=AC.createGain();o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.05);}
+function burst(t,dur,freq,q,vol,dest){var s=AC.createBufferSource();s.buffer=noise();var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q||1;var g=AC.createGain();
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(dest||AC.destination);s.start(t,Math.random());s.stop(t+dur+.05);}
+X.sfx=function(n){
+  if(!sfxOn||!ac())return;var t=AC.currentTime+.01,i;
+  switch(n){
+    case "tick":burst(t,.03,2600,3,.22);break;
+    case "ding":tone(1318,t,.5,"sine",.2);tone(1976,t+.08,.7,"sine",.12);break;
+    case "ok":tone(784,t,.14,"triangle",.18);tone(1046,t+.12,.14,"triangle",.18);tone(1568,t+.24,.4,"triangle",.18);break;
+    case "no":tone(196,t,.32,"sawtooth",.1,140);tone(147,t+.02,.34,"square",.05,104);break;
+    case "beep":tone(880,t,.12,"sine",.18);break;
+    case "go":tone(1320,t,.45,"sine",.22);break;
+    case "pass":tone(330,t,.13,"triangle",.13,240);break;
+    case "end":tone(523,t,.2,"triangle",.18);tone(392,t+.2,.2,"triangle",.18);tone(262,t+.4,.6,"triangle",.18);break;
+    case "win":[523,659,784,1046,1318].forEach(function(f,k){tone(f,t+k*.11,.5,"triangle",.16);});tone(1046,t+.6,1.1,"sine",.13);for(i=0;i<22;i++)burst(t+.5+Math.random()*1.6,.06,1700+Math.random()*2600,1.5,.1);break;
+    case "chip":burst(t,.04,4200,6,.28);burst(t+.05,.04,3600,6,.2);break;
+    case "card":burst(t,.09,1500,.7,.18);break;
+    case "night":tone(110,t,2.2,"sine",.16);tone(165,t+.3,2,"sine",.09);break;
+    case "bell":tone(1760,t,1.2,"sine",.18);tone(2637,t,.9,"sine",.07);break;
+  }
+};
+X.setSfx=function(v){sfxOn=!!v;save("klb.sfx",sfxOn);};
+X.sfxOn=function(){return sfxOn;};
+
+/* ortam sesi: yağmur ve şömine (tarayıcıda üretilir, dosya gerekmez) */
+var amb={},ambVol=load("klb.ambvol",.5);
+function loopNoise(off){var s=AC.createBufferSource();s.buffer=noise();s.loop=true;s.start(0,off||0);return s;}
+function ambStart(kind){
+  if(!ac())return null;
+  var out=AC.createGain();out.gain.value=0;out.connect(AC.destination);var nodes=[],iv;
+  if(kind==="rain"){
+    var a=loopNoise(0),hp=AC.createBiquadFilter();hp.type="highpass";hp.frequency.value=1100;var lp=AC.createBiquadFilter();lp.type="lowpass";lp.frequency.value=7500;var g=AC.createGain();g.gain.value=.13;a.connect(hp);hp.connect(lp);lp.connect(g);g.connect(out);
+    var b=loopNoise(.7),lp2=AC.createBiquadFilter();lp2.type="lowpass";lp2.frequency.value=240;var g2=AC.createGain();g2.gain.value=.4;b.connect(lp2);lp2.connect(g2);g2.connect(out);nodes=[a,b];
+    iv=setInterval(function(){if(Math.random()<.75)burst(AC.currentTime+Math.random()*.1,.03+Math.random()*.04,2500+Math.random()*4500,5,.05+Math.random()*.07,out);},110);
+  }else{
+    var c=loopNoise(.3),lp3=AC.createBiquadFilter();lp3.type="lowpass";lp3.frequency.value=320;var g3=AC.createGain();g3.gain.value=.5;c.connect(lp3);lp3.connect(g3);g3.connect(out);nodes=[c];
+    iv=setInterval(function(){var k=Math.random();if(k<.5)burst(AC.currentTime+Math.random()*.08,.015+Math.random()*.04,700+Math.random()*2600,2.5,.12+Math.random()*.3,out);if(k>.96)burst(AC.currentTime,.12,420,1.2,.5,out);},70);
+  }
+  out.gain.setTargetAtTime(ambVol,AC.currentTime,.6);
+  return {out:out,stop:function(){clearInterval(iv);out.gain.setTargetAtTime(0,AC.currentTime,.3);setTimeout(function(){nodes.forEach(function(x){try{x.stop();}catch(e){}});try{out.disconnect();}catch(e){}},1500);}};
+}
+function ambToggle(kind){if(amb[kind]){amb[kind].stop();amb[kind]=null;}else{amb[kind]=ambStart(kind);if(!amb[kind])toast("Bu ekranda ses üretilemiyor.","warn");}paintAmb();}
+function paintAmb(){$$("#ambChips .chip").forEach(function(c){c.classList.toggle("on",!!amb[c.dataset.a]);});}
+
+(function(){
+  var box=mk("div","amb",'<div class="r"><div class="slab">Kanal</div><div class="chips" id="stnChips"></div></div>'+
+    '<div class="r"><div class="slab">Ses</div><input type="range" id="jvol" min="0" max="100" value="'+Math.round(X.au.volume*100)+'" aria-label="Müzik sesi"></div>'+
+    '<div class="r"><div class="slab">Ortam</div><div class="chips" id="ambChips"><button class="chip" data-a="rain">Cama yağmur</button><button class="chip" data-a="fire">Şömine</button></div><input type="range" id="avol" min="0" max="100" value="'+Math.round(ambVol*100)+'" aria-label="Ortam sesi"></div>');
+  var note=$("#juke .note");$("#juke").insertBefore(box,note);
+  X.STN.forEach(function(st,i){var c=mk("button","chip");c.textContent=st.n;c.onclick=function(){X.jukeGo(i);};$("#stnChips").appendChild(c);});
+  X.paintStn=function(){$$("#stnChips .chip").forEach(function(c,i){c.classList.toggle("on",i===X.S.juke.i);});};X.paintStn();
+  $("#jvol").oninput=function(){X.au.volume=this.value/100;save("klb.vol",X.au.volume);};
+  $("#avol").oninput=function(){ambVol=this.value/100;save("klb.ambvol",ambVol);["rain","fire"].forEach(function(k){if(amb[k]&&AC)amb[k].out.gain.setTargetAtTime(ambVol,AC.currentTime,.2);});};
+  $$("#ambChips .chip").forEach(function(c){c.onclick=function(){ambToggle(c.dataset.a);};});
+})();
+
+/* ================= GECENİN AKIŞI ================= */
+function freshNight(){return {t:Date.now(),guests:[],wins:{},chips:{},debt:{},log:[]};}
+var N=load("klb.night",null);
+if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
+["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
+function saveN(){save("klb.night",N);}
+X.guests=function(){return N.guests.slice();};
+X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
+X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
+X.setChips=function(n,v){N.chips[n]=v;saveN();};
+function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
+X.onResult=function(game,winners,label){
+  (winners||[]).forEach(function(w){if(N.guests.indexOf(w)>-1)N.wins[w]=(N.wins[w]||0)+1;});
+  N.log.push({g:game,w:label});if(N.log.length>40)N.log.shift();saveN();paintNight();
+};
+X.teamResult=function(gid,r,tie,solo){
+  var g=X.GAMES.filter(function(x){return x.id===gid;})[0],nm=g?g.nm:gid;
+  if(solo)X.onResult(nm,[],"Masa · "+r[0].s+" puan");
+  else if(tie)X.onResult(nm,[],"Berabere");
+  else X.onResult(nm,r[0].m||[],r[0].n+((r[0].m&&r[0].m.length&&r[0].m[0]!==r[0].n)?" ("+r[0].m.join(", ")+")":""));
+};
+
+var card=mk("div","tcard wide",'<div class="k">Bu gece masada</div><div class="ngl" id="ngList"></div><div class="rw"><button class="b primary sm" id="ngEdit">Misafirler</button><button class="b sm" id="ngBill">Adisyon</button><button class="b sm" id="ngSign">Deftere imza at</button></div>');
+var tn=$(".tonight");tn.insertBefore(card,tn.firstChild);
+var igs=mk("div","igs");var isig=mk("div","isig",'<img alt=""><span></span>');
+(function(){var bot=$("#idle .bot"),pl=$("#idle .plaque");bot.insertBefore(isig,pl);bot.insertBefore(igs,pl.nextSibling);isig.style.display="none";})();
+
+function paintNight(){
+  var l=$("#ngList");l.innerHTML="";
+  if(!N.guests.length){l.innerHTML='<span class="emp">Henüz kimse yok. Misafirleri ekle: çark isim seçsin, takımlar kurulsun, adisyon tutulsun.</span>';}
+  N.guests.forEach(function(g){var c=mk("span","gc");c.textContent=g;var w=N.wins[g]||0;if(w){var e=mk("em");e.textContent=w+" galibiyet";c.appendChild(e);}l.appendChild(c);});
+  igs.textContent=N.guests.length?("Hoş geldiniz — "+N.guests.join(" · ")):"";
+  if(X.tick)X.tick();
+}
+function editGuests(done){
+  var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];
+  modal('<h3>Bu gece kimler var?</h3><p class="mnote">İsimler oyunlarda kullanılır: çark isim seçer, takımlar kurulur, gece sonunda adisyon çıkar.</p><div class="vrow"><input class="inp" id="gname" placeholder="Misafir adı" maxlength="14" autocomplete="off"><button class="b primary" id="gadd">Ekle</button></div><div class="slab" style="margin-top:.9rem">Masadakiler — çıkarmak için dokun</div><div class="chips" id="glist" style="margin-top:.4rem;min-height:2.2rem"></div><div id="gregw"><div class="slab" style="margin-top:.9rem">Müdavimler — eklemek için dokun</div><div class="chips" id="greg" style="margin-top:.4rem"></div></div><div class="act"><button class="b primary" id="gok">Tamam</button></div>');
+  function add(v){v=(v||"").trim();if(!v)return;if(N.guests.indexOf(v)>-1){toast(v+" zaten masada.","warn");return;}if(N.guests.length>=10){toast("Masa doldu: en fazla 10 misafir.","warn");return;}
+    N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}saveN();draw();}
+  function draw(){
+    var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);saveN();draw();};gl.appendChild(c);});
+    var rest=reg.filter(function(r){return N.guests.indexOf(r)<0;}),gr=$("#greg");gr.innerHTML="";$("#gregw").style.display=rest.length?"":"none";
+    rest.forEach(function(r){var c=mk("button","chip");c.textContent=r;c.onclick=function(){add(r);};gr.appendChild(c);});
+    paintNight();
+  }
+  $("#gadd").onclick=function(){add($("#gname").value);$("#gname").value="";$("#gname").focus();};
+  $("#gname").addEventListener("keydown",function(e){if(e.key==="Enter")$("#gadd").click();});
+  $("#gok").onclick=function(){closeM();if(done)done();};
+  draw();
+}
+X.editGuests=editGuests;
+function fmtDate(d){var m=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];return d.getDate()+" "+m[d.getMonth()]+" "+d.getFullYear();}
+function bill(){
+  var d=new Date(),rows=N.guests.map(function(g){return {n:g,w:N.wins[g]||0,c:N.chips[g],d:N.debt[g]||0};});
+  var played=N.log.length>0,casino=rows.some(function(r){return r.c!=null;});
+  var rank=rows.slice().sort(function(a,b){return (b.w-a.w)||((b.c==null?1000:b.c)-(a.c==null?1000:a.c));});
+  var h='<h3>Adisyon</h3><div class="bill"><h4>KAFKAS LOUNGE BAR</h4><div class="c">Özel Kulüp · Kış Bahçesi</div><div class="c">'+fmtDate(d)+' · '+(""+d.getHours()).padStart(2,"0")+':'+(""+d.getMinutes()).padStart(2,"0")+'</div><hr>';
+  h+='<div>MASA: '+(N.guests.length?esc(N.guests.join(", ")):"—")+'</div><hr>';
+  if(!played)h+='<div class="c">Henüz oyun oynanmadı.</div>';
+  N.log.forEach(function(l){h+='<div class="ln"><span>'+esc(l.g)+'</span><i></i><span>'+esc(l.w)+'</span></div>';});
+  if(rows.length){h+='<hr>';rank.forEach(function(r){h+='<div class="ln"><span>'+esc(r.n)+'</span><i></i><span>'+r.w+' galibiyet'+(casino?' · '+(r.c==null?1000:r.c)+' fiş':'')+(r.d?' · '+r.d+' veresiye':'')+'</span></div>';});}
+  if(played&&rank.length>1){h+='<hr><div class="big">GECENİN ŞAMPİYONU: '+esc(rank[0].n.toLocaleUpperCase("tr"))+'</div><div class="big">HESABI ÖDER: '+esc(rank[rank.length-1].n.toLocaleUpperCase("tr"))+'</div>';}
+  h+='<hr><div class="c">Servis dahil değildir. Racon dahildir.</div></div><div class="act"><button class="b" id="bend">Geceyi kapat</button><button class="b primary" id="bok">Tamam</button></div>';
+  modal(h);
+  $("#bok").onclick=closeM;
+  $("#bend").onclick=function(){if(this.dataset.sure){N=freshNight();saveN();paintNight();closeM();toast("Gece kapandı. Yeni gece için misafirleri ekle.");}else{this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";this.classList.add("ox");}};
+}
+$("#ngEdit").onclick=function(){editGuests();};
+$("#ngBill").onclick=bill;
+
+/* ---------- misafir defteri ---------- */
+function book(){var b=load("klb.book",[]);return Array.isArray(b)?b:[];}
+function signPad(){
+  modal('<h3>Misafir defteri</h3><p class="mnote">Parmağınla imzanı at. İmzalar sonraki gecelerde bar tablosunda döner.</p><div class="chips" id="sgn"></div><input class="inp" id="sgname" placeholder="İsim" maxlength="14" autocomplete="off" style="margin-top:.6rem"><canvas id="sgc" class="sigpad" width="640" height="300"></canvas><div class="act"><button class="b" id="sgview">Defteri gör</button><button class="b" id="sgclr">Temizle</button><button class="b primary" id="sgsave">Kaydet</button></div>');
+  N.guests.forEach(function(g){var c=mk("button","chip");c.textContent=g;c.onclick=function(){$("#sgname").value=g;};$("#sgn").appendChild(c);});
+  var cv=$("#sgc"),x=cv.getContext("2d"),down=false,drawn=false,lx=0,ly=0;
+  x.lineWidth=4;x.lineCap="round";x.lineJoin="round";x.strokeStyle="#f3d9a0";
+  function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
+  cv.addEventListener("pointerdown",function(e){e.preventDefault();down=true;var p=pos(e);lx=p[0];ly=p[1];try{cv.setPointerCapture(e.pointerId);}catch(err){}});
+  cv.addEventListener("pointermove",function(e){if(!down)return;var p=pos(e);x.beginPath();x.moveTo(lx,ly);x.lineTo(p[0],p[1]);x.stroke();lx=p[0];ly=p[1];drawn=true;});
+  ["pointerup","pointercancel","pointerleave"].forEach(function(ev){cv.addEventListener(ev,function(){down=false;});});
+  $("#sgclr").onclick=function(){x.clearRect(0,0,cv.width,cv.height);drawn=false;};
+  $("#sgview").onclick=viewBook;
+  $("#sgsave").onclick=function(){
+    var nm=$("#sgname").value.trim();if(!nm){toast("Önce ismini yaz.","warn");return;}if(!drawn){toast("Önce imzanı at.","warn");return;}
+    var b=book();b.push({n:nm,d:fmtDate(new Date()),img:cv.toDataURL("image/png")});if(b.length>30)b=b.slice(b.length-30);save("klb.book",b);
+    X.sfx("ding");closeM();toast(nm+" deftere imzasını attı.");
+  };
+}
+function viewBook(){
+  var b=book();
+  modal('<h3>Misafir defteri</h3>'+(b.length?'<div class="book" id="bk"></div>':'<p class="mnote">Defter henüz boş. İlk imzayı sen at.</p>')+'<div class="act"><button class="b" id="bksign">İmza at</button><button class="b primary" id="bkok">Tamam</button></div>');
+  b.slice().reverse().forEach(function(e){var d=mk("div","e");var im=mk("img");im.src=e.img;im.alt="";var s=mk("span");s.textContent=e.n;var sm=mk("small");sm.textContent=e.d;d.appendChild(im);d.appendChild(s);d.appendChild(sm);
+    d.onclick=function(){if(d.dataset.sure){var all=book().filter(function(q){return !(q.n===e.n&&q.d===e.d&&q.img===e.img);});save("klb.book",all);viewBook();}else{d.dataset.sure="1";sm.textContent="Silmek için tekrar dokun";}};$("#bk").appendChild(d);});
+  $("#bkok").onclick=closeM;$("#bksign").onclick=signPad;
+}
+$("#ngSign").onclick=signPad;
+var sigI=0;
+function paintSig(){var b=book();if(!b.length){isig.style.display="none";return;}var e=b[sigI%b.length];sigI++;isig.style.display="";$("img",isig).src=e.img;$("span",isig).textContent=e.n+" · "+e.d;}
+paintSig();setInterval(function(){if(X.idleOn())paintSig();},11500);
+paintNight();
+
+/* ================= YENİ OYUNLAR ================= */
+X.IC.hat='<path d="M2.5 16.5c0 1.7 4.3 3 9.5 3s9.5-1.3 9.5-3M6 16V10a6 6 0 0 1 12 0v6M6 13.2c2.2 1.1 9.8 1.1 12 0"/>';
+X.IC.spade='<path d="M12 3c-3 4-7 6-7 10a3.5 3.5 0 0 0 6.3 2.1L10 20h4l-1.3-4.9A3.5 3.5 0 0 0 19 13c0-4-4-6-7-10z"/>';
+X.IC.roul='<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v5.8M12 15.2V21M3 12h5.8M15.2 12H21"/>';
+X.IC.mask='<path d="M4 5h16v6a8 8 0 0 1-16 0zM8.5 9.5h.01M15.5 9.5h.01M9 14c1.5 1.3 4.5 1.3 6 0"/>';
+X.IC.glass='<path d="M7 3h10l-1 9a4 4 0 0 1-8 0zM12 16v5M8.5 21h7M7.6 8h8.8"/>';
+X.IC.dice='<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>';
+
+var SIN={
+ "Yerli":["Eşkıya","Babam ve Oğlum","G.O.R.A.","Vizontele","Hababam Sınıfı","Selvi Boylum Al Yazmalım","Tosun Paşa","Züğürt Ağa","Kibar Feyzo","Recep İvedik","Organize İşler","Kış Uykusu","Ayla","Dedemin İnsanları","Issız Adam","Düğün Dernek","Neşeli Günler","Süt Kardeşler","Çöpçüler Kralı","Şaban Oğlu Şaban","Av Mevsimi","Kelebeğin Rüyası","Müslüm","Yedinci Koğuştaki Mucize","A.R.O.G.","Eyyvah Eyvah","Her Şey Çok Güzel Olacak","Propaganda","Ağır Roman","Bir Zamanlar Anadolu’da","Kolpaçino","Hokkabaz","Pek Yakında","Sevmek Zamanı","Davaro"],
+ "Yabancı":["Baba","Titanik","Esaretin Bedeli","Yüzüklerin Efendisi","Matrix","Gladyatör","Forrest Gump","Kuzuların Sessizliği","Yıldız Savaşları","Jurassic Park","Karayip Korsanları","Harry Potter","Yeşil Yol","Dövüş Kulübü","Başlangıç","Yıldızlararası","Joker","Örümcek Adam","Kara Şövalye","Rocky","Terminatör","Evde Tek Başına","Aslan Kral","Buz Devri","Hızlı ve Öfkeli","Görevimiz Tehlike","Truman Show","Cesur Yürek","Piyanist","Yaralı Yüz","Sıkı Dostlar","Ucuz Roman","Kill Bill","Avatar","Kayıp Balık Nemo","Geleceğe Dönüş","Hayalet Avcıları","Ölü Ozanlar Derneği","Casino","Kazablanka"],
+ "Dizi":["Kurtlar Vadisi","Ezel","Avrupa Yakası","Leyla ile Mecnun","Behzat Ç.","Aşk-ı Memnu","Muhteşem Yüzyıl","Yaprak Dökümü","Bizimkiler","Süper Baba","Çocuklar Duymasın","Breaking Bad","Game of Thrones","La Casa de Papel","Peaky Blinders","Sopranos","Friends","Prison Break","Lost","Gibi","Kardeş Payı","Yalan Dünya","İçerde","Çukur"]
+};
+var BENHIC=["yanlış kişiye mesaj atmadım.","bir düğünde halay başı olmadım.","patronuma yalan söylemedim.","bana gelen hediyeyi başkasına vermedim.","sinemada ağlamadım.","bir ünlüyle fotoğraf çektirmedim.","uçak kaçırmadım.","karaoke yapmadım.","bir dizi için sabahlamadım.","telefonumu tuvalete düşürmedim.","eski sevgilimin profiline bakmadım.","trafik cezası yemedim.","beğenmediğim yemeğe “eline sağlık” demedim.","gece yarısı buzdolabını basmadım.","otobüste durağı kaçırmadım.","kendi kendime konuşmadım.","bir şarkının sözlerini yıllarca yanlış söylemedim.","spor salonuna yazılıp gitmemezlik etmedim.","“yoldayım” deyip evden çıkmamış olmadım.","okuldan kaçmadım.","hesap gelince tuvalete gitmedim.","kaybettiğim bir bahsi ödememezlik etmedim.","bana el sallamayan birine el sallamadım.","asansörde mahsur kalmadım.","ehliyet sınavından kalmadım.","iş görüşmesine geç kalmadım.","çocukken evden kaçmayı denemedim.","denize kıyafetle girmedim.","gece üçte internetten bir şey almadım.","filmde uyuyup “çok güzeldi” demedim.","alarmı kapatıp işe geç kalmadım.","annemden gizli bir şey yapmadım.","doğum günü unutmadım.","yanlış arabaya binmeye çalışmadım.","haksız olduğumu bile bile tartışmaya devam etmedim.","yemek yakmadım.","telefonla konuşurken telefonumu aramadım.","kendi şakama en çok ben gülmedim.","misafir gelmeden beş dakika önce evi toplamadım.","toplantıda uyuyakalmadım."];
+
+function needGuests(game,min){
+  $("#gbody").innerHTML=X.medal(false)+'<div class="bigcard"><div class="k">Masa boş</div><div class="q" style="font-size:1.6rem">Önce bu gece kimler var, onu söyle</div><div class="fun">Bu oyun misafir isimleriyle oynanır'+(min>1?' (en az '+min+' kişi)':'')+'.</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="ngo">Misafirleri ekle</button></div>';
+  $("#ngo").onclick=function(){editGuests(game);};
+}
+
+/* ---- Sessiz Sinema ---- */
+function gSinema(){
+  var cfg=load("klb.cfg.sinema",{sec:90,cat:"Hepsi"});if([60,90,120].indexOf(cfg.sec)<0)cfg.sec=90;if(cfg.cat!=="Hepsi"&&!SIN[cfg.cat])cfg.cat="Hepsi";
+  X.teamSetup({min:2,extra:function(w){
+    var r1=mk("div","srow",'<div class="slab">Tur süresi</div><div class="chips" id="ssec"></div>');w.appendChild(r1);
+    X.chipRow($("#ssec"),[{l:"60 sn",v:60},{l:"90 sn",v:90},{l:"120 sn",v:120}],cfg.sec,function(v){cfg.sec=v;});
+    var r2=mk("div","srow",'<div class="slab">Kategori</div><div class="chips" id="scat"></div>');w.appendChild(r2);
+    X.chipRow($("#scat"),["Hepsi","Yerli","Yabancı","Dizi"],cfg.cat,function(v){cfg.cat=v;});
+  }},function(teams){
+    save("klb.cfg.sinema",cfg);
+    var src=cfg.cat==="Hepsi"?SIN["Yerli"].concat(SIN["Yabancı"],SIN["Dizi"]):SIN[cfg.cat];
+    var pool=shuffle(src),idx=0,ti=0,rs=0,time=0,tv=null;
+    function ready(){
+      clearInterval(tv);
+      $("#gbody").innerHTML=X.scoreHTML(teams,ti)+'<div class="bigcard"><div class="k">Sıradaki tur</div><div class="q">'+esc(teams[ti].n)+'</div><div class="fun">Anlatan öne çıksın. Konuşmak, ses çıkarmak, dudak oynatmak yok. '+cfg.sec+' saniye.</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="rgo">Turu başlat</button><button class="b" id="tend">Oyunu bitir</button></div>';
+      $("#rgo").onclick=round;$("#tend").onclick=function(){X.showWinner(teams,gSinema);};
+    }
+    function round(){rs=0;time=cfg.sec;card();
+      tv=every(function(){time--;var tm=$("#tm"),tb=$("#tb");if(tm)tm.textContent=time;if(tb)tb.style.width=(100*time/cfg.sec)+"%";if(time>0&&time<=5)X.sfx("beep");if(time<=0)endRound();},1000);}
+    function card(){
+      var title=pool[idx%pool.length];
+      $("#gbody").innerHTML='<div class="score"><div class="sc act"><span class="n">'+esc(teams[ti].n)+'</span><span class="p">'+rs+'</span></div><div class="sc"><span class="n">Süre</span><span class="p" id="tm">'+time+'</span></div></div><div class="tbar"><i id="tb" style="width:'+(100*time/cfg.sec)+'%"></i></div>'+
+        '<div class="taboocard hold" id="pk"><div class="k" style="font-size:.7rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold3)">Yalnızca anlatan görsün</div><div class="w" id="pkw">• • •</div><div class="fun">Görmek için karta basılı tut</div></div>'+
+        '<div class="brow" style="margin-top:1.1rem"><button class="b ox lg" id="pas">Pas</button><button class="b ok lg" id="dogru">Bildi</button></div><div class="brow" style="margin-top:.6rem"><button class="b sm" id="stopg">Turu bitir</button></div>';
+      var pk=$("#pk"),w=$("#pkw");
+      function show(e){if(e)e.preventDefault();w.textContent=title;}function hide(){w.textContent="• • •";}
+      pk.addEventListener("pointerdown",show);["pointerup","pointercancel","pointerleave"].forEach(function(ev){pk.addEventListener(ev,hide);});
+      pk.addEventListener("contextmenu",function(e){e.preventDefault();});
+      $("#dogru").onclick=function(){X.sfx("ok");rs++;idx++;card();};$("#pas").onclick=function(){X.sfx("pass");idx++;card();};$("#stopg").onclick=endRound;
+    }
+    function endRound(){
+      clearInterval(tv);X.sfx("end");teams[ti].s+=rs;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
+      $("#gbody").innerHTML=X.scoreHTML(teams,-1)+'<div class="bigcard"><div class="k">Tur bitti</div><div class="q">'+esc(who)+': '+got+' film</div><div class="fun">'+(got>=5?"Oscar’lık performans.":(got>=2?"Fena değil.":"Sahne korkusu olabilir."))+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="nextr">Sıradaki takım</button><button class="b" id="tend">Oyunu bitir</button></div>';
+      $("#nextr").onclick=ready;$("#tend").onclick=function(){X.showWinner(teams,gSinema);};
+    }
+    ready();
+  });
+}
+
+/* ---- Ben Hiç… ---- */
+function gBenHic(){
+  var pool=shuffle(BENHIC),idx=0;
+  function card(){$("#gbody").innerHTML='<div class="bigcard"><div class="k">Ben hiç…</div><div class="q">… '+esc(pool[idx%pool.length])+'</div><div class="fun">Yapmış olan bir yudum alır. En iyi hikâyeyi anlatan kurtulur.</div></div><div class="brow" style="margin-top:1.1rem"><button class="b primary lg" id="nx">Sonraki</button></div>';$("#nx").onclick=function(){idx++;card();};}
+  card();
+}
+
+/* ---- Mafya ---- */
+var ROLE={mafya:["Mafya","Gece kurbanını seç. Gündüz kendini ele verme."],doktor:["Doktor","Her gece bir kişiyi koru. Kendini de koruyabilirsin."],dedektif:["Dedektif","Her gece bir kişiyi sorgula: mafya mı, değil mi?"],vatandas:["Vatandaş","Gündüz konuş, dinle, mafyayı bul."]};
+function gMafya(){
+  var names=X.guests();
+  if(names.length<4){needGuests(gMafya,4);return;}
+  var mc=names.length>=10?3:(names.length>=7?2:1),useDoc=true,useDet=names.length>=5,ps=[],nightNo=0,kill=null,saved=null;
+  function alive(f){return ps.filter(function(p){return p.alive&&(!f||f(p));});}
+  function setup(){
+    $("#gbody").innerHTML=X.medal(false)+'<div class="bigcard"><div class="k">'+names.length+' oyuncu</div><div class="q" style="font-size:1.5rem">'+esc(names.join(" · "))+'</div><div class="fun" id="mroles"></div><div class="chips" style="justify-content:center;margin-top:.8rem" id="mopt"></div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="mdeal">Rolleri dağıt</button><button class="b" id="medit">Misafirleri düzenle</button></div>';
+    function paint(){var v=names.length-mc-(useDoc?1:0)-(useDet?1:0);$("#mroles").textContent=mc+" mafya"+(useDoc?", 1 doktor":"")+(useDet?", 1 dedektif":"")+", "+v+" vatandaş";
+      var o=$("#mopt");o.innerHTML="";[["Doktor",function(){return useDoc;},function(){useDoc=!useDoc;}],["Dedektif",function(){return useDet;},function(){useDet=!useDet;}]].forEach(function(r){var c=mk("button","chip"+(r[1]()?" on":""));c.textContent=r[0];c.onclick=function(){r[2]();if(names.length-mc-(useDoc?1:0)-(useDet?1:0)<1){r[2]();toast("En az bir vatandaş kalmalı.","warn");}paint();};o.appendChild(c);});}
+    paint();
+    $("#mdeal").onclick=deal;$("#medit").onclick=function(){editGuests(gMafya);};
+  }
+  function deal(){
+    var roles=[];for(var i=0;i<mc;i++)roles.push("mafya");if(useDoc)roles.push("doktor");if(useDet)roles.push("dedektif");while(roles.length<names.length)roles.push("vatandas");
+    roles=shuffle(roles);ps=names.map(function(n,i){return {n:n,role:roles[i],alive:true};});reveal(0);
+  }
+  function reveal(i){
+    if(i>=ps.length){night();return;}
+    var p=ps[i],seen=false;
+    $("#gbody").innerHTML='<div class="bigcard"><div class="k">Rol dağıtımı · '+(i+1)+' / '+ps.length+'</div><div class="q">'+esc(p.n)+'</div><div class="fun">Diğerleri gözlerini kapatsın ya da arkasını dönsün.</div><div class="rolebox" id="rb"><div class="rd">Rolün gizli</div></div></div><div class="brow" style="margin-top:1rem"><button class="b ox lg hold" id="rhold">Basılı tut: rolümü göster</button><button class="b primary lg" id="rnext">Gördüm, sıradaki</button></div>';
+    var rb=$("#rb"),h=$("#rhold");
+    function show(e){e.preventDefault();seen=true;var mates=p.role==="mafya"?ps.filter(function(q){return q.role==="mafya"&&q!==p;}).map(function(q){return q.n;}):[];
+      rb.innerHTML='<div class="rn">'+ROLE[p.role][0]+'</div><div class="rd">'+ROLE[p.role][1]+(mates.length?" Ortağın: "+esc(mates.join(", "))+".":"")+'</div>';}
+    function hide(){rb.innerHTML='<div class="rd">Rolün gizli</div>';}
+    h.addEventListener("pointerdown",show);["pointerup","pointercancel","pointerleave"].forEach(function(ev){h.addEventListener(ev,hide);});h.addEventListener("contextmenu",function(e){e.preventDefault();});
+    $("#rnext").onclick=function(){if(!seen){toast("Önce rolüne bak.","warn");return;}reveal(i+1);};
+  }
+  function stage(k,q,fun,list,onPick,extra){
+    $("#gbody").innerHTML='<div class="bigcard"><div class="k">'+k+'</div><div class="q">'+q+'</div><div class="fun" id="sfun">'+(fun||"")+'</div>'+(list?'<div class="plist" id="pl"></div>':'')+'</div>'+(extra||'');
+    if(list)list.forEach(function(p){var b=mk("button","b");b.textContent=p.n;b.onclick=function(){onPick(p,b);};$("#pl").appendChild(b);});
+  }
+  function night(){
+    nightNo++;kill=null;saved=null;X.sfx("night");
+    stage("Gece "+nightNo,"Şehir uyur","Herkes gözlerini kapatsın.");say("Şehir uyur. Herkes gözlerini kapatsın.");
+    later(mafStep,5000);
+  }
+  function mafStep(){
+    say("Mafya uyanır ve kurbanını seçer.");
+    stage("Gece "+nightNo,"Mafya uyanır","Kurbanını sessizce seç.",alive(function(p){return p.role!=="mafya";}),function(p){kill=p;X.sfx("chip");say("Mafya uyur.");stage("Gece "+nightNo,"Mafya uyur","");later(docStep,3200);});
+  }
+  function special(role,wake,prompt,onPick,next){
+    if(!ps.some(function(p){return p.role===role;})){next();return;}
+    var me=alive(function(p){return p.role===role;})[0];
+    say(wake);
+    if(!me){stage("Gece "+nightNo,wake.replace(/\.$/,""),prompt);later(function(){say(ROLE[role][0]+" uyur.");stage("Gece "+nightNo,ROLE[role][0]+" uyur","");later(next,3000);},7000);return;}
+    stage("Gece "+nightNo,wake.replace(/\.$/,""),prompt,role==="dedektif"?alive(function(p){return p!==me;}):alive(),function(p){onPick(p,function(){say(ROLE[role][0]+" uyur.");stage("Gece "+nightNo,ROLE[role][0]+" uyur","");later(next,3000);});});
+  }
+  function docStep(){special("doktor","Doktor uyanır.","Bu gece kimi koruyacaksın?",function(p,done){saved=p;X.sfx("chip");done();},detStep);}
+  function detStep(){special("dedektif","Dedektif uyanır.","Kimi sorgulayacaksın?",function(p,done){X.sfx("chip");stage("Gece "+nightNo,esc(p.n),p.role==="mafya"?"MAFYA.":"Mafya değil.");later(done,3500);},morning);}
+  function morning(){
+    var dead=(kill&&kill!==saved)?kill:null;if(dead)dead.alive=false;X.sfx("bell");
+    var msg=dead?(dead.n+" bu gece öldürüldü."):"Bu gece kimse ölmedi. Doktor iş başındaydı.";say("Şehir uyanır. "+msg);
+    if(checkWin())return;
+    day(msg);
+  }
+  function day(msg){
+    stage("Gündüz "+nightNo,esc(msg),"Tartışın, sonra oylayın. Asılacak kişiye dokunun.",alive(),function(p){lynch(p);},'<div class="brow" style="margin-top:1rem"><button class="b" id="dtimer">2 dakika tartışma</button><button class="b" id="dnone">Kimse asılmadı</button></div>');
+    $("#dnone").onclick=night;
+    $("#dtimer").onclick=function(){var b=this,t=120;b.disabled=true;every(function(){t--;if(!document.body.contains(b))return;b.textContent="Kalan: "+t+" sn";if(t<=5&&t>0)X.sfx("beep");if(t===0){X.sfx("end");b.textContent="Süre doldu, oylayın";}},1000);};
+  }
+  function lynch(p){
+    p.alive=false;X.sfx(p.role==="mafya"?"ok":"no");var m=p.n+" asıldı. "+(p.role==="mafya"?"Mafyaydı.":"Masumdu.");say(m);
+    if(checkWin())return;
+    stage("Gündüz "+nightNo,esc(m),"Gece çöküyor.",null,null,'<div class="brow" style="margin-top:1rem"><button class="b primary lg" id="mnight">Geceye geç</button></div>');
+    $("#mnight").onclick=night;
+  }
+  function checkWin(){
+    var m=alive(function(p){return p.role==="mafya";}).length,o=alive().length-m;
+    if(m===0){finish(false);return true;}
+    if(m>=o){finish(true);return true;}
+    return false;
+  }
+  function finish(mafWin){
+    clearAll();
+    var winners=ps.filter(function(p){return (p.role==="mafya")===mafWin;}).map(function(p){return p.n;});
+    $("#gbody").innerHTML='<div class="bigcard"><div class="k">Oyun bitti</div><div class="q">'+(mafWin?"Mafya kazandı":"Şehir kazandı")+'</div><div class="fun">'+(mafWin?"Şehir artık onların.":"Sokaklar bu gece güvenli.")+'</div><div class="rank">'+ps.map(function(p){return '<div class="r'+((p.role==="mafya")===mafWin?" w1":"")+'"><b>'+(p.alive?"✓":"†")+'</b><span>'+esc(p.n)+'</span><em>'+ROLE[p.role][0]+'</em></div>';}).join("")+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="again">Yeni oyun</button></div>';
+    $("#again").onclick=gMafya;X.sfx("win");X.confetti();say(mafWin?"Mafya kazandı.":"Şehir kazandı.");
+    X.onResult("Mafya",winners,(mafWin?"Mafya":"Şehir")+" ("+winners.join(", ")+")");
+  }
+  setup();
+}
+
+/* ---- kumarhane: ortak kapanış ---- */
+function casinoEnd(game,names,again){
+  clearAll();
+  var r=names.map(function(n){return {n:n,s:X.chips(n)};}).sort(function(a,b){return b.s-a.s;});
+  var clear=r.length>1&&r[0].s>r[1].s;
+  $("#gbody").innerHTML='<div class="bigcard"><div class="k">Kasa kapandı</div><div class="q">'+(clear?esc(r[0].n)+" masayı aldı":(r.length>1?"Berabere":esc(r[0].n)+": "+r[0].s+" fiş"))+'</div><div class="fun">Fişler gece boyunca cebinizde kalır; adisyonda görünür.</div><div class="rank">'+r.map(function(p,i){return '<div class="r'+(i===0&&clear?" w1":"")+'"><b>'+(i+1)+'</b><span>'+esc(p.n)+'</span><em>'+p.s+' fiş</em></div>';}).join("")+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="again">Yeni oyun</button></div>';
+  $("#again").onclick=again;
+  if(clear){X.sfx("win");X.confetti();X.onResult(game,[r[0].n],r[0].n+" · "+r[0].s+" fiş");}else{X.sfx("end");X.onResult(game,[],r.length>1?"Berabere":r[0].n+" · "+r[0].s+" fiş");}
+}
+
+/* ---- Yirmi Bir ---- */
+function gBJ(){
+  var names=X.guests().slice(0,6);
+  if(!names.length){needGuests(gBJ,1);return;}
+  var deck=[],P=names.map(function(n){return {n:n,bet:100,cur:0,h:[],res:"",cls:"",dbl:false};}),dealer=[],turn=-1,phase="bet",hideC=true;
+  function draw(){
+    if(deck.length<15){deck=[];["♠","♥","♦","♣"].forEach(function(s){["A","2","3","4","5","6","7","8","9","10","J","Q","K"].forEach(function(r){deck.push({r:r,s:s});});});deck=shuffle(deck.concat(deck));}
+    return deck.pop();
+  }
+  function val(h){var t=0,a=0;h.forEach(function(c){if(c.r==="A"){a++;t+=11;}else if(c.r==="K"||c.r==="Q"||c.r==="J"||c.r==="10")t+=10;else t+=+c.r;});while(t>21&&a){t-=10;a--;}return t;}
+  function cardH(c,back){if(back)return '<span class="pc back"></span>';var red=c.s==="♥"||c.s==="♦";return '<span class="pc'+(red?" red":"")+'"><b>'+c.r+'</b><i>'+c.s+'</i></span>';}
+  function render(){
+    var h='<div class="casino"><div class="felt"><div class="k">Kasa</div><div class="hand">'+dealer.map(function(c,i){return cardH(c,hideC&&i===1);}).join("")+'</div><div class="hv">'+(dealer.length?(hideC?"?":val(dealer)):"Bahisler alınıyor")+'</div></div><div class="seats">';
+    P.forEach(function(p,i){
+      var inner;
+      if(phase==="bet")inner='<div class="chips" data-i="'+i+'">'+[0,50,100,250,500].map(function(b){return '<button class="chip'+(p.bet===b?" on":"")+'" data-b="'+b+'">'+(b||"Pas")+'</button>';}).join("")+'</div>';
+      else inner='<div class="hand">'+p.h.map(function(c){return cardH(c);}).join("")+'</div><div class="hv">'+(p.h.length?val(p.h):"—")+(p.res?' · <em class="'+p.cls+'">'+p.res+'</em>':'')+'</div>';
+      h+='<div class="seat'+(i===turn?" act":"")+'"><div class="sn"><span>'+esc(p.n)+'</span><b>'+X.chips(p.n)+' fiş'+(phase!=="bet"&&p.cur?' · bahis '+p.cur:'')+'</b></div>'+inner+'</div>';
+    });
+    h+='</div>';
+    if(phase==="bet")h+='<div class="brow"><button class="b primary lg" id="bjdeal">Kartları dağıt</button><button class="b" id="bjleave">Masadan kalk</button></div>';
+    else if(phase==="play"){var p=P[turn];h+='<div class="turnlab">Sıra: '+esc(p.n)+'</div><div class="brow"><button class="b ok lg" id="bjhit">Kart</button><button class="b ox lg" id="bjstand">Dur</button>'+((p.h.length===2&&X.chips(p.n)>=p.cur*2)?'<button class="b lg" id="bjdbl">İkiye katla</button>':'')+'</div>';}
+    else if(phase==="dealer")h+='<div class="turnlab">Kasa oynuyor…</div>';
+    else h+='<div class="brow"><button class="b primary lg" id="bjnew">Yeni el</button><button class="b" id="bjleave">Masadan kalk</button></div>';
+    h+='</div>';$("#gbody").innerHTML=h;
+    $$("#gbody .seat .chips .chip").forEach(function(c){c.onclick=function(){P[+c.parentNode.dataset.i].bet=+c.dataset.b;X.sfx("chip");render();};});
+    var e;
+    if((e=$("#bjdeal")))e.onclick=deal;
+    if((e=$("#bjleave")))e.onclick=function(){casinoEnd("Yirmi Bir",names,gBJ);};
+    if((e=$("#bjnew")))e.onclick=function(){phase="bet";dealer=[];turn=-1;P.forEach(function(p){p.h=[];p.res="";p.cur=0;});render();};
+    if((e=$("#bjhit")))e.onclick=function(){var p=P[turn];p.h.push(draw());X.sfx("card");var v=val(p.h);if(v>21){X.sfx("no");next();}else if(v===21)next();else render();};
+    if((e=$("#bjstand")))e.onclick=next;
+    if((e=$("#bjdbl")))e.onclick=function(){var p=P[turn];p.cur*=2;p.dbl=true;p.h.push(draw());X.sfx("card");next();};
+  }
+  function deal(){
+    var any=false;
+    P.forEach(function(p){p.h=[];p.res="";p.cls="";p.dbl=false;p.cur=0;if(p.bet>0){var c=ensureChips(p.n,50);p.cur=Math.min(p.bet,c);any=true;}});
+    if(!any){toast("En az bir kişi bahis koymalı.","warn");return;}
+    dealer=[draw(),draw()];hideC=true;P.forEach(function(p){if(p.cur>0)p.h=[draw(),draw()];});X.sfx("card");
+    phase="play";turn=-1;next();
+  }
+  function next(){turn++;while(turn<P.length&&(P[turn].cur<=0||val(P[turn].h)===21))turn++;if(turn>=P.length)dealerPlay();else render();}
+  function dealerPlay(){
+    phase="dealer";turn=-1;hideC=false;render();
+    var live=P.some(function(p){return p.cur>0&&val(p.h)<=21;});
+    (function step(){if(live&&val(dealer)<17){later(function(){dealer.push(draw());X.sfx("card");render();step();},800);}else later(settle,700);})();
+  }
+  function settle(){
+    var dv=val(dealer),dbj=dv===21&&dealer.length===2,pos=false;
+    P.forEach(function(p){
+      if(p.cur<=0){p.res="Pas";p.cls="";return;}
+      var v=val(p.h),bj=v===21&&p.h.length===2&&!p.dbl,d;
+      if(v>21)d=-p.cur;else if(bj&&!dbj)d=Math.round(p.cur*1.5);else if(dbj&&!bj)d=-p.cur;else if(dv>21||v>dv)d=p.cur;else if(v===dv)d=0;else d=-p.cur;
+      X.setChips(p.n,X.chips(p.n)+d);p.res=d>0?"+"+d:(d<0?"−"+(-d):"Berabere");p.cls=d>0?"pos":(d<0?"neg":"");if(d>0)pos=true;
+    });
+    phase="done";X.sfx(pos?"ok":"end");render();
+  }
+  render();
+}
+
+/* ---- Rulet ---- */
+var RORD=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+var RRED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+function rcol(n){return n===0?"g":(RRED.indexOf(n)>-1?"r":"b");}
+var SPOT={d1:"1–12",d2:"13–24",d3:"25–36",lo:"1–18",odd:"Tek",red:"Kırmızı",black:"Siyah",even:"Çift",hi:"19–36"};
+function gRulet(){
+  var names=X.guests().slice(0,6);
+  if(!names.length){needGuests(gRulet,1);return;}
+  var bets={},out={},cur=0,amt=100,rot=0,busy=false,hit=null;
+  $("#gbody").innerHTML='<div class="casino"><div class="rwrap"><div class="wheelbox rbox"><canvas id="rc" width="1120" height="1120"></canvas><div class="wheelptr"></div><div class="wheelhub" id="rhub">ÇEVİR</div></div><div class="wresult" id="rres" style="min-height:2.4rem">Bahisler açık.</div></div><div class="rpl" id="rpl"></div><div class="chips" id="ramt" style="justify-content:center"></div><div class="rboard" id="rboard"></div><div class="brow"><button class="b primary lg" id="rspin">Çevir</button><button class="b" id="rclear">Bahisleri temizle</button><button class="b" id="rleave">Masadan kalk</button></div></div>';
+  X.chipRow($("#ramt"),[{l:"50 fiş",v:50},{l:"100 fiş",v:100},{l:"250 fiş",v:250}],amt,function(v){amt=v;});
+  function label(s){return s.charAt(0)==="n"?s.slice(1):SPOT[s];}
+  function players(){
+    var b=$("#rpl");b.innerHTML="";
+    names.forEach(function(n,i){var d=mk("button","rp"+(i===cur?" on":""));var bt=bets[n];
+      d.innerHTML='<b></b><small>'+X.chips(n)+' fiş</small><em class="'+(out[n]?out[n].c:"")+'"></em>';$("b",d).textContent=n;$("em",d).textContent=bt?(label(bt.s)+" · "+bt.a):(out[n]?out[n].t:"bahis yok");
+      d.onclick=function(){cur=i;players();};b.appendChild(d);});
+  }
+  function board(){
+    var b=$("#rboard");b.innerHTML="";
+    function cell(s,txt,cls){var c=mk("button","rc "+cls+(hit===s?" hit":""));c.textContent=txt;var who=names.filter(function(n){return bets[n]&&bets[n].s===s;});if(who.length){var u=mk("u");u.textContent=who.map(function(n){return n.charAt(0).toLocaleUpperCase("tr");}).join("");c.appendChild(u);}c.onclick=function(){place(s);};b.appendChild(c);}
+    cell("n0","0","g");
+    [3,2,1].forEach(function(row){for(var k=0;k<12;k++){var num=k*3+row;cell("n"+num,""+num,rcol(num));}});
+    ["d1","d2","d3"].forEach(function(s){cell(s,SPOT[s],"o s4");});
+    ["lo","odd","red","black","even","hi"].forEach(function(s){cell(s,SPOT[s],"o s2"+(s==="red"?" r":""));});
+  }
+  function place(s){
+    if(busy)return;var n=names[cur],c=ensureChips(n,50);
+    bets[n]={s:s,a:Math.min(amt,c)};delete out[n];hit=null;X.sfx("chip");
+    for(var k=1;k<=names.length;k++){var j=(cur+k)%names.length;if(!bets[names[j]]){cur=j;break;}}
+    players();board();
+  }
+  function wheel(){
+    var c=$("#rc");if(!c)return;var x=c.getContext("2d"),n=37,R=274,cx=280,cy=280,seg=2*Math.PI/n;
+    x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,560,560);
+    for(var i=0;i<n;i++){var a0=i*seg+rot,a1=a0+seg,num=RORD[i],k=rcol(num);
+      x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a1);x.closePath();x.fillStyle=k==="g"?"#1f5a3d":(k==="r"?"#8f2c35":"#14100c");x.fill();x.strokeStyle="rgba(222,180,104,.5)";x.lineWidth=1;x.stroke();
+      x.save();x.translate(cx,cy);x.rotate((a0+a1)/2);x.textAlign="right";x.fillStyle="#f1e6d0";x.font="700 17px Inter, sans-serif";x.fillText(""+num,R-10,6);x.restore();}
+    x.beginPath();x.arc(cx,cy,R,0,2*Math.PI);x.strokeStyle="#cfa55c";x.lineWidth=5;x.stroke();
+    x.beginPath();x.arc(cx,cy,R*.66,0,2*Math.PI);x.fillStyle="#1a120a";x.fill();x.strokeStyle="#8d6a33";x.lineWidth=3;x.stroke();
+    x.beginPath();x.arc(cx,cy,R*.5,0,2*Math.PI);x.strokeStyle="rgba(243,217,160,.3)";x.lineWidth=1;x.stroke();
+  }
+  function wins(s,r){
+    if(s.charAt(0)==="n")return +s.slice(1)===r?35:0;
+    if(r===0)return 0;
+    switch(s){case "d1":return r<=12?2:0;case "d2":return r>12&&r<=24?2:0;case "d3":return r>24?2:0;case "lo":return r<=18?1:0;case "hi":return r>18?1:0;case "odd":return r%2?1:0;case "even":return r%2?0:1;case "red":return rcol(r)==="r"?1:0;case "black":return rcol(r)==="b"?1:0;}
+    return 0;
+  }
+  function spin(){
+    if(busy||!$("#rc"))return;
+    if(!Object.keys(bets).length){toast("Önce bahis koyun: oyuncuyu seç, masaya dokun.","warn");return;}
+    busy=true;hit=null;board();
+    var res=Math.floor(Math.random()*37),idx=RORD.indexOf(res),seg=2*Math.PI/37,start=rot,fin=-Math.PI/2-(idx+.5)*seg;
+    while(fin<start+10*Math.PI)fin+=2*Math.PI;
+    var t0=performance.now(),dur=4600,ended=false,ls=-1,lt=0;$("#rres").textContent="…";
+    function finish(){
+      if(ended)return;ended=true;rot=fin%(2*Math.PI);busy=false;if(!$("#rc"))return;wheel();
+      var k=rcol(res),any=false;
+      names.forEach(function(n){var b=bets[n];if(!b)return;var m=wins(b.s,res),d=m?b.a*m:-b.a;X.setChips(n,X.chips(n)+d);out[n]={t:(d>0?"+":"−")+Math.abs(d),c:d>0?"pos":"neg"};if(d>0)any=true;});
+      bets={};hit="n"+res;$("#rres").textContent=res+(k==="g"?" · yeşil":(k==="r"?" · kırmızı":" · siyah"));
+      X.sfx(any?"ok":"end");say(""+res+(k==="r"?", kırmızı":(k==="b"?", siyah":"")));players();board();
+    }
+    function tick(t){
+      if(ended)return;if(!$("#rc")){ended=true;busy=false;return;}
+      var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);rot=start+(fin-start)*e;wheel();
+      var sg=Math.floor(rot/seg);if(sg!==ls&&t-lt>45){ls=sg;lt=t;X.sfx("tick");}
+      if(p<1)requestAnimationFrame(tick);else finish();
+    }
+    requestAnimationFrame(tick);later(finish,dur+300);
+  }
+  $("#rspin").onclick=spin;$("#rhub").onclick=spin;
+  $("#rclear").onclick=function(){if(busy)return;bets={};players();board();};
+  $("#rleave").onclick=function(){if(!busy)casinoEnd("Rulet",names,gRulet);};
+  players();board();wheel();
+}
+
+/* ---- kayıt ---- */
+function ins(after,g){var i=X.GAMES.map(function(x){return x.id;}).indexOf(after);X.GAMES.splice(i<0?X.GAMES.length:i+1,0,g);}
+ins("tabu",{id:"sinema",ic:"mask",nm:"Sessiz Sinema",gd:"Konuşmak yok. Filmi takımına anlat.",tag:"Yeni"});
+ins("sinema",{id:"mafya",ic:"hat",nm:"Mafya",gd:"Şehir uyur, mafya uyanır. Ekran anlatır.",tag:"Yeni"});
+ins("mafya",{id:"bj",ic:"spade",nm:"Yirmi Bir",gd:"Kasa ekranda. Fişler gece boyu sizde.",tag:"Yeni"});
+ins("bj",{id:"rulet",ic:"roul",nm:"Rulet",gd:"Bahsini koy, çark dönsün.",tag:"Yeni"});
+ins("kim",{id:"benhic",ic:"glass",nm:"Ben Hiç…",gd:"Yapmış olan bir yudum alır.",tag:"Yeni"});
+X.GAMES.push({id:"rastgele",ic:"dice",nm:"Barmen Seçsin",gd:"Kararsız masaya rastgele bir oyun."});
+X.GAMEFN.sinema=gSinema;X.GAMEFN.mafya=gMafya;X.GAMEFN.bj=gBJ;X.GAMEFN.rulet=gRulet;X.GAMEFN.benhic=gBenHic;
+X.HOW.sinema=["Takımları kur, süreyi ve kategoriyi seç.","Anlatan öne çıkar, karta basılı tutup filmi görür; kimseye göstermez.","Konuşmadan, ses çıkarmadan anlatır. Takımı bilirse “Bildi”, takılırsa “Pas”.","Süre bitince sıra diğer takıma geçer."];
+X.HOW.mafya=["En az 4, tercihen 6 ve üzeri kişiyle oynanır. Oyuncular misafir listesinden gelir.","Herkes sırayla ekrana gelir, düğmeye basılı tutup rolünü görür: Mafya, Doktor, Dedektif ya da Vatandaş.","Gece: herkes gözünü kapatır. Ekran sırayla Mafya’yı, Doktor’u ve Dedektif’i uyandırır; uyanan sessizce ekrandan seçimini yapar.","Gündüz: ekran gece olanı açıklar. Masa tartışır ve birini asar.","Mafya biterse şehir, mafya sayısı kalanlara yetişirse mafya kazanır.","İpucu: müzik açık olsun ve ekrana herkes uzanabilsin ki kimin dokunduğu anlaşılmasın."];
+X.HOW.bj=["Herkes 1.000 fişle başlar; fişler gece boyunca sizde kalır.","Bahsini seç (ya da “Pas”), “Kartları dağıt”a bas.","Sırası gelen “Kart” ister ya da “Dur” der. Amaç 21’i geçmeden kasadan yüksek olmak.","İlk iki kartla 21 yapan bir buçuk katı alır. Kasa 17’ye kadar çeker.","Batana kasa 500 fiş veresiye yazar; adisyonda görünür."];
+X.HOW.rulet=["Oyuncunu seç, bahis miktarını seç, masada bir yere dokun. Her turda bir bahis.","Tek sayı 35 katı, düzine 2 katı; renk, tek-çift ve yarılar 1 katı öder. Sıfır gelirse sayı dışındaki bahisler kaybeder.","Herkes koyunca “Çevir”.","Fişler Yirmi Bir ile ortaktır ve adisyona yazılır."];
+X.HOW.benhic=["Ekran “Ben hiç…” ile başlayan bir cümle gösterir.","O şeyi yapmış olan herkes bir yudum alır.","En iyi hikâyeyi anlatan o turdan muaf tutulabilir: masa karar verir."];
+X.renderGames();X.paintSug();
+})();
