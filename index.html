@@ -529,8 +529,8 @@ input[type=range]::-moz-range-thumb{width:1.2rem;height:1.2rem;border-radius:50%
 <!-- ekran koruyucu -->
 <div class="idle" id="idle">
   <div class="fr" id="idleFr">
-    <video id="scA" muted playsinline loop preload="none"></video>
-    <video id="scB" muted playsinline loop preload="none"></video>
+    <video id="scA" muted playsinline loop preload="none" poster="sc-poster.jpg"></video>
+    <video id="scB" muted playsinline loop preload="none" poster="sc-poster.jpg"></video>
     <div class="vg"></div><div class="grain"></div>
     <div class="topq"><figure class="quote" id="idleQuote"><blockquote></blockquote><figcaption></figcaption></figure></div>
     <div class="bot">
@@ -1071,21 +1071,26 @@ var scA=$("#scA"),scB=$("#scB"),scCur=scA,sci=0,scT=null,idleT=null;
 $("#idleFr").style.backgroundImage='url("sc-poster.jpg")';
 (function(){var d=$("#scDots");SC.forEach(function(){d.appendChild(mk("i"));});})();
 function scMark(){$$("#scDots i").forEach(function(e,i){e.classList.toggle("on",i===sci);});}
+/* Video ancak gerçekten oynamaya başlayınca gösterilir; başlamazsa arkadaki bar görseli kalır. */
 function scPlay(v,src,cb){
-  var fired=false;function go(){if(fired)return;fired=true;cb();}
-  v.addEventListener("playing",go,{once:true});
+  var done=false;function fin(ok){if(done)return;done=true;cb(ok);}
+  v.onplaying=function(){
+    if(!done){fin(true);return;}
+    if(idleOn()&&!$("#idle video.on")){v.classList.add("on");scCur=v;scMark();}
+  };
+  v.onerror=function(){fin(false);};
   v.src=src;try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
-  setTimeout(go,3500);
+  setTimeout(function(){fin(!v.paused&&v.readyState>=3&&v.currentTime>0);},7000);
 }
 function scNext(){
   var nxt=(scCur===scA)?scB:scA,old=scCur;sci=(sci+1)%SC.length;
-  scPlay(nxt,SC[sci],function(){if(!idleOn())return;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){try{old.pause();}catch(e){}},2000);});
+  scPlay(nxt,SC[sci],function(ok){if(!idleOn()||!ok)return;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){try{old.pause();}catch(e){}},2000);});
 }
 function idleOn(){return $("#idle").classList.contains("on");}
 function showIdle(){
   if(idleOn())return;clearTimeout(idleT);closeM();closeVoice();
   $("#idle").classList.add("on");sci=Math.floor(Math.random()*SC.length);scMark();
-  scPlay(scCur,SC[sci],function(){if(idleOn())scCur.classList.add("on");});
+  scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});
   scT=setInterval(scNext,11500);
 }
 function hideIdle(){
