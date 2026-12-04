@@ -50,6 +50,11 @@ css.textContent=[
 ".welov::before,.welov::after{content:'';position:absolute;top:0;bottom:0;width:50.5%;z-index:2;background:repeating-linear-gradient(90deg,#2a0a0f 0,#6b1f29 3.4vmin,#3a0f15 5.2vmin,#2a0a0f 6.8vmin);box-shadow:inset 0 0 9vmin #000,0 0 4vmin #000;transition:transform 2s cubic-bezier(.7,0,.2,1) .3s}",
 ".welov::before{left:0}.welov::after{right:0}.welov.open::before{transform:translateX(-101%)}.welov.open::after{transform:translateX(101%)}",
 "@media(prefers-reduced-motion:reduce){.wpn::before,.wpn .wn{animation:none}}",
+".idle .ifire{position:absolute;right:4vmin;bottom:calc(4vmin + var(--safe-b,0px));z-index:3;display:flex;align-items:center;gap:1.1vmin;padding:1.5vmin 2.6vmin;border-radius:999px;border:1px solid rgba(240,161,60,.75);background:rgba(10,7,5,.74);color:var(--gold1);font-family:Inter,sans-serif;font-weight:600;font-size:clamp(.7rem,1.8vmin,1.15rem);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 2.6vmin -.6vmin rgba(240,150,48,.75)}",
+".idle .ifire svg{width:1.35em;height:1.35em}",
+".fireov{position:fixed;inset:0;z-index:99;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}.fireov.on{opacity:1;pointer-events:auto}",
+".fireov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+".fireov .fx{position:absolute;left:0;right:0;bottom:calc(3vmin + var(--safe-b,0px));text-align:center;font-size:clamp(.6rem,1.5vmin,1rem);letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:rgba(241,230,208,.38);pointer-events:none}",
 "@media(min-height:561px){.idle .igs{display:none}}@media(max-height:560px){.idle .iwel{display:none}}",
 ".amb{width:100%;max-width:34rem;display:flex;flex-direction:column;gap:.7rem;border:1px solid var(--line);border-radius:1rem;padding:1rem;background:linear-gradient(165deg,var(--panel2),var(--panel))}",
 ".amb .r{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.amb .slab{width:4.4rem;flex:0 0 auto}",
@@ -341,6 +346,17 @@ function welFit(){
 window.addEventListener("resize",function(){if(X.idleOn())welFit();});
 function welPaint(){welFill(iwel,welCard());paintSig();welFit();iwel.classList.add("on");}
 function welNext(){iwel.classList.remove("on");setTimeout(function(){if(X.idleOn()&&N.guests.length)welPaint();},1500);}
+
+/* ---------- şömine: bekleme ekranındaki düğmeyle açılır, dokunana kadar döner ---------- */
+var fbtn=mk("button","ifire",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6-.6-3 .2-6 1.200-8.600z"/></svg><span>Şömine</span>');
+$("#idleFr").appendChild(fbtn);
+var fov=mk("div","fireov",'<video muted playsinline loop preload="none" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></video><div class="fx">dokun — kapat</div>');
+document.body.appendChild(fov);
+function fireOn(){var v=$("video",fov);if(!v.getAttribute("src"))v.src="fire.mp4";fov.classList.add("on");try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+function fireOff(){fov.classList.remove("on");setTimeout(function(){if(!fov.classList.contains("on")){try{$("video",fov).pause();}catch(e){}}},1300);}
+fbtn.addEventListener("click",function(e){e.stopPropagation();fireOn();});
+fov.addEventListener("click",function(e){e.stopPropagation();fireOff();});
+X.fire=fireOn;
 
 /* isimler girilince: perde açılır, levha belirir, zil çalar */
 var welov=mk("div","welov",'<div class="ww">'+WPN+'</div>'),welT=[];

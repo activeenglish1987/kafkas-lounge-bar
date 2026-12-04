@@ -9,7 +9,7 @@ const CORE = [
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
-const MEDIA = ["hero.mp4", "sc-1.mp4", "sc-2.mp4", "sc-3.mp4", "sc-4.mp4", "sc-5.mp4", "sc-6.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3"];
+const MEDIA = ["hero.mp4", "sc-1.mp4", "sc-2.mp4", "sc-3.mp4", "sc-4.mp4", "sc-5.mp4", "sc-6.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire.mp4"];
 const FRESH = /(\/|index\.html|games-data\.js|app2\.js|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
