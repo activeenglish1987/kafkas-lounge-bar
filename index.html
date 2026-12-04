@@ -81,7 +81,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .hero{position:relative;overflow:hidden;border-radius:1.3rem;display:flex;flex:1 0 auto;min-height:clamp(15rem,31vh,42rem);
   border:1px solid var(--line2);box-shadow:0 1.6rem 3.2rem -1.6rem #000,inset 0 1px 0 rgba(255,232,190,.1)}
 .hero::after{content:"";position:absolute;inset:.45rem;border:1px solid rgba(222,180,104,.2);border-radius:.95rem;pointer-events:none;z-index:4}
-.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 68%;background:#0c0806;animation:pan 46s ease-in-out infinite alternate}
+.hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 68%;background:#0c0806}
 @keyframes pan{0%{transform:scale(1.02)}100%{transform:scale(1.1) translate(-1%,-1.2%)}}
 .hero .shade{position:absolute;inset:0;background:
   radial-gradient(75% 62% at 50% 42%,rgba(6,4,3,.05),rgba(6,4,3,.6)),
@@ -355,7 +355,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .idle .fr{position:absolute;inset:2.2vmin;border-radius:1.2vmin;overflow:hidden;background:#0a0706 center/cover no-repeat;
   box-shadow:0 0 0 .35vmin #130c07,0 0 0 .6vmin var(--gold3),0 0 0 1vmin #0b0705,0 0 0 1.12vmin rgba(222,180,104,.35)}
 .idle video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.8s ease}
-.idle video.on{opacity:1;animation:pan 30s ease-in-out infinite alternate}
+.idle video.on{opacity:1}
 .idle .vg{position:absolute;inset:0;pointer-events:none;background:
   radial-gradient(120% 90% at 50% 46%,transparent 40%,rgba(0,0,0,.66)),
   linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,transparent 56%,rgba(0,0,0,.84))}
@@ -1102,6 +1102,9 @@ function scMark(){$$("#scDots i").forEach(function(e,i){e.classList.toggle("on",
 /* Video ancak gerçekten oynamaya başlayınca gösterilir; başlamazsa arkadaki bar görseli kalır. */
 /* cb(ok,neden): 7 sn içinde başlamazsa cb(false,"slow"); sonradan başlarsa bir kez daha cb(true) çağrılır.
    Yüklenemezse cb(false,"err"). Aynı klip için "başladı" yalnızca bir kez bildirilir. */
+/* Videoyu tümüyle bırakır: tablette aynı anda az sayıda video çözücü var, boşta duran yer tutmasın. */
+function vFree(v){try{v.pause();v.removeAttribute("src");v.load();}catch(e){}}
+X.vFree=vFree;
 function scPlay(v,src,cb){
   var done=false,started=false;function fin(ok,why){if(done)return;done=true;cb(ok,why);}
   v.onplaying=function(){if(started)return;started=true;if(!done)fin(true);else cb(true,"late");};
@@ -1117,13 +1120,14 @@ function scNext(){
   scPlay(nxt,SC[sci],function(ok,why){
     if(!idleOn()||X.idleHold){scBusy=0;if(nxt!==scCur){try{nxt.pause();}catch(e){}}return;}
     if(!ok){if(why==="err")scBusy=0;return;}
-    scBusy=0;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){if(old!==scCur){try{old.pause();}catch(e){}}},2000);
+    scBusy=0;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){if(old!==scCur)vFree(old);},2000);
   });
 }
 function idleOn(){return $("#idle").classList.contains("on");}
 function showIdle(){
   if(idleOn())return;clearTimeout(idleT);closeM();closeVoice();
   $("#idle").classList.add("on");sci=Math.floor(Math.random()*SC.length);scMark();
+  var hv=$("#heroVid");if(hv){try{hv.pause();}catch(e){}} /* arkadaki ana sayfa videosu boşuna çözülmesin */
   scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});
   /* 12 sn'lik klipler başa sarmadan önce geçiş biter: 9,5 sn + 1,8 sn solma < 12 sn. */
   scT=setInterval(scNext,9500);
@@ -1131,6 +1135,8 @@ function showIdle(){
 function hideIdle(){
   if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;scBusy=0;
   [scA,scB].forEach(function(v){v.classList.remove("on");try{v.pause();}catch(e){}});
+  setTimeout(function(){if(!idleOn())[scA,scB].forEach(vFree);},1900);
+  if(X.heroSync)X.heroSync();
   resetIdle();
 }
 function resetIdle(){clearTimeout(idleT);if(idleOn())return;var sec=$("#gameov").classList.contains("on")?Math.max(S.idleSec,300):S.idleSec;idleT=setTimeout(showIdle,sec*1000);}

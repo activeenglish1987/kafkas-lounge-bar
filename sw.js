@@ -5,11 +5,11 @@
 const CACHE = "klb-v5";
 const CORE = [
   "./", "index.html", "games-data.js", "app2.js", "manifest.webmanifest",
-  "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg",
+  "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
-const MEDIA = ["hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire2.mp4"];
+const MEDIA = ["fire3.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3"];
 const FRESH = /(\/|index\.html|games-data\.js|app2\.js|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
@@ -25,6 +25,8 @@ self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    // Eski, ağır şömine dosyası tablet önbelleğinde yer tutmasın.
+    try { const cc = await caches.open(CACHE); await cc.delete("fire2.mp4"); } catch (err) {}
     await self.clients.claim();
   })());
 });

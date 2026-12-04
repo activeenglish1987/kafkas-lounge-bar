@@ -52,7 +52,7 @@ css.textContent=[
 "@media(prefers-reduced-motion:reduce){.wpn::before,.wpn .wn{animation:none}}",
 ".idle .ifire{position:absolute;right:4vmin;bottom:calc(4vmin + var(--safe-b,0px));z-index:3;display:flex;align-items:center;gap:1.1vmin;padding:1.5vmin 2.6vmin;border-radius:999px;border:1px solid rgba(240,161,60,.75);background:rgba(10,7,5,.74);color:var(--gold1);font-family:Inter,sans-serif;font-weight:600;font-size:clamp(.7rem,1.8vmin,1.15rem);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 2.6vmin -.6vmin rgba(240,150,48,.75)}",
 ".idle .ifire svg{width:1.35em;height:1.35em}",
-".fireov{position:fixed;inset:0;z-index:99;background:#000;opacity:0;pointer-events:none;transition:opacity 1.2s ease}.fireov.on{opacity:1;pointer-events:auto}",
+".fireov{position:fixed;inset:0;z-index:99;background:#000 url(fire-poster.jpg) center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .45s ease}.fireov.on{opacity:1;pointer-events:auto}",
 ".fireov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
 ".fireov .fx{position:absolute;left:0;right:0;bottom:calc(3vmin + var(--safe-b,0px));text-align:center;font-size:clamp(.6rem,1.5vmin,1rem);letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:rgba(241,230,208,.38);pointer-events:none}",
 "@media(min-height:561px){.idle .igs{display:none}}@media(max-height:560px){.idle .iwel{display:none}}",
@@ -355,10 +355,34 @@ function welNext(){iwel.classList.remove("on");setTimeout(function(){if(X.idleOn
 /* ---------- şömine: bekleme ekranındaki düğmeyle açılır, dokunana kadar döner ---------- */
 var fbtn=mk("button","ifire",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6-.6-3 .2-6 1.200-8.600z"/></svg><span>Şömine</span>');
 $("#idleFr").appendChild(fbtn);
-var fov=mk("div","fireov",'<video muted playsinline loop preload="none" poster="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></video><div class="fx">dokun — kapat</div>');
+var fov=mk("div","fireov",'<video muted playsinline loop preload="auto" poster="fire-poster.jpg"></video><div class="fx">dokun — kapat</div>');
 document.body.appendChild(fov);
-function fireOn(){var v=$("video",fov);v.onerror=function(){v.removeAttribute("src");fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};if(!v.getAttribute("src"))v.src="fire2.mp4";fov.classList.add("on");X.idleHold=true;setTimeout(function(){if(X.idleHold)$$("#idle video").forEach(function(iv){try{iv.pause();}catch(e){}});},1300);try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
-function fireOff(){fov.classList.remove("on");X.idleHold=false;if(X.idleOn()){var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}setTimeout(function(){if(!fov.classList.contains("on")){try{$("video",fov).pause();}catch(e){}}},1300);}
+/* Ana sayfa videosu yalnızca görünürken oynar: bekleme ekranı, şömine ya da oyun açıkken çözücü boşta kalsın. */
+var hv=$("#heroVid");
+function heroSync(){
+  if(!hv)return;
+  var want=!document.hidden&&!X.idleOn()&&!fov.classList.contains("on")&&!$("#gameov").classList.contains("on")&&hv.getClientRects().length>0;
+  if(want){if(hv.paused){try{var p=hv.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}}
+  else if(!hv.paused){try{hv.pause();}catch(e){}}
+}
+X.heroSync=heroSync;setInterval(heroSync,1200);
+(new Image()).src="fire-poster.jpg"; /* dokununca ilk kare hazır olsun */
+/* Şömine: dokunur dokunmaz ilk kare (poster) görünür; diğer videolar hemen durur ki çözücü şömineye kalsın. */
+function fireOn(){
+  var v=$("video",fov);
+  X.idleHold=true;
+  $$("#idle video").forEach(function(iv){if(iv.classList.contains("on")){try{iv.pause();}catch(e){}}else X.vFree(iv);});
+  fov.classList.add("on");heroSync();
+  v.onerror=function(){v.onerror=null;X.vFree(v);fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};
+  if(!v.getAttribute("src"))v.src="fire3.mp4";
+  try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
+}
+function fireOff(){
+  fov.classList.remove("on");X.idleHold=false;
+  if(X.idleOn()){var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}
+  heroSync();
+  setTimeout(function(){if(!fov.classList.contains("on")){var v=$("video",fov);v.onerror=null;X.vFree(v);}},600);
+}
 fbtn.addEventListener("click",function(e){e.stopPropagation();fireOn();});
 fov.addEventListener("click",function(e){e.stopPropagation();fireOff();});
 X.fire=fireOn;
