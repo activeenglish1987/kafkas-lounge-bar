@@ -1,0 +1,94 @@
+/* Kafkas Lounge Bar — internetsiz çalışma.
+   Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
+   Yazı tipleri, görseller, videolar: önce önbellek.
+   Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
+const CACHE = "klb-v3";
+const CORE = [
+  "./", "index.html", "games-data.js", "manifest.webmanifest",
+  "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg",
+  "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
+  "fonts/inter.woff2", "fonts/inter-ext.woff2"
+];
+const MEDIA = ["hero.mp4", "sc-1.mp4", "sc-2.mp4", "sc-3.mp4", "sc-4.mp4", "sc-5.mp4", "sc-6.mp4"];
+const FRESH = /(\/|index\.html|games-data\.js|manifest\.webmanifest)$/;
+
+self.addEventListener("install", (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await c.addAll(CORE);
+    // Videolar tek tek: biri inmezse kurulum bozulmaz, sonraki açılışta tamamlanır.
+    await Promise.all(MEDIA.map((u) => c.add(u).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+async function ranged(req, res) {
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get("range") || "");
+  const buf = await res.arrayBuffer();
+  const size = buf.byteLength;
+  let start = 0, end = size - 1;
+  if (m) {
+    if (m[1] === "" && m[2] !== "") { start = Math.max(0, size - Number(m[2])); }
+    else { if (m[1] !== "") start = Number(m[1]); if (m[2] !== "") end = Math.min(size - 1, Number(m[2])); }
+  }
+  if (start >= size || start > end) {
+    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
+  }
+  return new Response(buf.slice(start, end + 1), {
+    status: 206, statusText: "Partial Content",
+    headers: {
+      "Content-Type": res.headers.get("Content-Type") || "application/octet-stream",
+      "Content-Range": "bytes " + start + "-" + end + "/" + size,
+      "Content-Length": String(end - start + 1),
+      "Accept-Ranges": "bytes"
+    }
+  });
+}
+
+function withTimeout(p, ms) {
+  return new Promise((ok, fail) => {
+    const t = setTimeout(() => fail(new Error("timeout")), ms);
+    p.then((v) => { clearTimeout(t); ok(v); }, (err) => { clearTimeout(t); fail(err); });
+  });
+}
+
+async function networkFirst(req) {
+  const c = await caches.open(CACHE);
+  try {
+    const res = await withTimeout(fetch(req, { cache: "no-cache" }), 4000);
+    if (res && res.status === 200) c.put(req, res.clone());
+    return res;
+  } catch (err) {
+    const hit = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+async function cacheFirst(req) {
+  const c = await caches.open(CACHE);
+  const hit = await c.match(req.url, { ignoreSearch: true });
+  const range = req.headers.has("range");
+  if (hit) return range ? ranged(req, hit) : hit;
+  const res = await fetch(req);
+  // Yalnızca tam (200) yanıtlar saklanır; parça (206) yanıt önbelleğe girmez.
+  if (res && res.status === 200 && !range) c.put(req.url, res.clone());
+  return res;
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (req.mode === "navigate" || FRESH.test(url.pathname)) e.respondWith(networkFirst(req));
+  else e.respondWith(cacheFirst(req));
+});
