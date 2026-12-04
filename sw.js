@@ -16,8 +16,11 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(CORE);
-    // Videolar tek tek: biri inmezse kurulum bozulmaz, sonraki açılışta tamamlanır.
-    await Promise.all(MEDIA.map((u) => c.add(u).catch(() => {})));
+    // Videolar tek tek: biri inmezse kurulum bozulmaz, oynatılırken arkada tamamlanır.
+    // Zaten saklı olan yeniden indirilmez (oynayan videonun bağlantısını bölüşmesin); eksikler sırayla iner.
+    for (const u of MEDIA) {
+      try { if (!(await c.match(u))) await c.add(u); } catch (err) {}
+    }
     await self.skipWaiting();
   })());
 });
@@ -65,8 +68,10 @@ async function networkFirst(req) {
   const c = await caches.open(CACHE);
   try {
     const res = await withTimeout(fetch(req, { cache: "no-cache" }), 4000);
-    if (res && res.status === 200) c.put(req, res.clone());
-    return res;
+    if (res && res.status === 200) { c.put(req, res.clone()); return res; }
+    // Sunucu hata döndürdüyse (yayın anı, geçici arıza) hata sayfası yerine elimizdeki kopya gösterilir.
+    const old = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    return old || res;
   } catch (err) {
     const hit = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
     if (hit) return hit;
@@ -74,11 +79,21 @@ async function networkFirst(req) {
   }
 }
 
-async function cacheFirst(req) {
+// Kurulumda inememiş video/müzik: parça parça istenirken dosyanın tamamı arkada bir kez indirilip saklanır.
+// Aynı anda yalnızca bir dosya iner; oynayan videonun bağlantısını bölüşmesin.
+const filling = new Set();
+function fill(c, url) {
+  if (filling.size) return Promise.resolve();
+  filling.add(url);
+  return fetch(url).then((r) => (r && r.status === 200 ? c.put(url, r) : null)).catch(() => {}).then(() => { filling.delete(url); });
+}
+
+async function cacheFirst(req, e) {
   const c = await caches.open(CACHE);
   const hit = await c.match(req.url, { ignoreSearch: true });
   const range = req.headers.has("range");
   if (hit) return range ? ranged(req, hit) : hit;
+  if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) e.waitUntil(fill(c, req.url.split("?")[0]));
   const res = await fetch(req);
   // Yalnızca tam (200) yanıtlar saklanır; parça (206) yanıt önbelleğe girmez.
   if (res && res.status === 200 && !range) c.put(req.url, res.clone());
@@ -91,5 +106,5 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate" || FRESH.test(url.pathname)) e.respondWith(networkFirst(req));
-  else e.respondWith(cacheFirst(req));
+  else e.respondWith(cacheFirst(req, e));
 });

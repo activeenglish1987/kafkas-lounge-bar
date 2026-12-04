@@ -182,7 +182,7 @@ function freshNight(){return {t:Date.now(),guests:[],wins:{},chips:{},debt:{},lo
 var N=load("klb.night",null);
 if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
 ["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
-function saveN(){save("klb.night",N);}
+function saveN(){N.t=Date.now();save("klb.night",N);} /* 16 saatlik süre son hareketten sayılır */
 X.guests=function(){return N.guests.slice();};
 X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
 X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
@@ -213,7 +213,11 @@ function paintNight(){
   if(X.tick)X.tick();
 }
 /* İlk dokunuş sorar, ikincisi yapar. */
-function twoTap(btn,fn){if(btn.dataset.sure){delete btn.dataset.sure;fn();}else{btn.dataset.sure="1";btn.textContent="Emin misin? Tekrar dokun";btn.classList.add("ox");}}
+function twoTap(btn,fn){
+  if(btn.dataset.sure){clearTimeout(btn._tt);delete btn.dataset.sure;fn();return;}
+  var old=btn.textContent;btn.dataset.sure="1";btn.textContent="Emin misin? Tekrar dokun";btn.classList.add("ox");
+  btn._tt=setTimeout(function(){if(!btn.dataset.sure)return;delete btn.dataset.sure;btn.textContent=old;btn.classList.remove("ox");},4000);
+}
 /* Misafirler gidince: masa, skorlar ve fişler sıfırlanır; ekran normale döner. Müdavim listesi kalır. */
 function clearGuests(){N=freshNight();saveN();paintNight();toast("Masa boşaldı. Ekran normale döndü.");}
 $("#ngGone").onclick=function(){twoTap(this,clearGuests);};
@@ -223,7 +227,7 @@ function editGuests(done){
   function add(v){v=(v||"").trim();if(!v)return;if(N.guests.indexOf(v)>-1){toast(v+" zaten masada.","warn");return;}if(N.guests.length>=10){toast("Masa doldu: en fazla 10 misafir.","warn");return;}
     N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}saveN();draw();}
   function draw(){
-    var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);saveN();draw();};gl.appendChild(c);});
+    var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);if(!N.guests.length)N=freshNight();saveN();draw();};gl.appendChild(c);});
     var rest=reg.filter(function(r){return N.guests.indexOf(r)<0;}),gr=$("#greg");gr.innerHTML="";$("#gregw").style.display=rest.length?"":"none";
     rest.forEach(function(r){var c=mk("button","chip");c.textContent=r;c.onclick=function(){add(r);};gr.appendChild(c);});
     $("#gclr").style.display=N.guests.length?"":"none";
@@ -231,8 +235,9 @@ function editGuests(done){
   }
   $("#gadd").onclick=function(){add($("#gname").value);$("#gname").value="";$("#gname").focus();};
   $("#gname").addEventListener("keydown",function(e){if(e.key==="Enter")$("#gadd").click();});
-  $("#gok").onclick=function(){closeM();if(done)done();};
-  $("#gclr").onclick=function(){twoTap(this,function(){closeM();clearGuests();});};
+  X.onCloseM=done||null;
+  $("#gok").onclick=function(){closeM();};
+  $("#gclr").onclick=function(){twoTap(this,function(){X.onCloseM=null;closeM();clearGuests();});};
   draw();
 }
 X.editGuests=editGuests;
@@ -329,7 +334,7 @@ var wStep=0,wSec=0,wWas=false,wG=[],wP=[];
 function welCard(){
   var g=N.guests,one=g.length===1,i=wStep++;
   if(i===0||one||i%2===0){
-    var s=wG[Math.floor(i/2)%wG.length];if(Array.isArray(s))s=s[one?1:0];
+    var s=wG[(one?i:Math.floor(i/2))%wG.length];if(Array.isArray(s))s=s[one?1:0];
     return {k:one?"Hoş geldin":"Hoş geldiniz",n:joinNames(g),s:s};
   }
   var p=wP[Math.floor(i/2)%wP.length];
@@ -374,7 +379,11 @@ function welMoment(){
 }
 welov.addEventListener("click",welClose);
 X.welcome=welMoment;
-$("#ngEdit").onclick=function(){var was=N.guests.join("|");editGuests(function(){if(N.guests.length&&N.guests.join("|")!==was)welMoment();});};
+$("#ngEdit").onclick=function(){var was=N.guests.slice();editGuests(function(){
+  var added=N.guests.some(function(g){return was.indexOf(g)<0;});
+  /* bekleme ekranı açılıyorsa karşılamayı oradaki levha yapar */
+  if(added)setTimeout(function(){if(!X.idleOn()&&N.guests.length)welMoment();},60);
+});};
 setInterval(function(){
   var on=X.idleOn()&&N.guests.length>0;
   if(!on){if(wWas){wWas=false;iwel.classList.remove("on");}return;}
@@ -700,7 +709,7 @@ X.renderGames();X.paintSug();
    açılıştakinden farklıysa ve kimseyi bölmeyecekse (oyun, pencere, şömine, müzik yokken; bekleme ekranında
    ya da 2 dakikadır dokunulmamışken) sayfa kendini yeniler. Misafirler, skorlar, imzalar tablette kalır. */
 (function(){
-  var FILES=[location.pathname,"app2.js","games-data.js"],base=null,pending=false,lastTouch=Date.now();
+  var FILES=[location.pathname,"app2.js","games-data.js"],base=null,pending=false,seen=null,lastTouch=Date.now();
   function hash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return (h>>>0)+":"+s.length;}
   function join(a){return a.map(hash).join("|");}
   function fromNet(){return Promise.all(FILES.map(function(f){return fetch(f,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text();});})).then(join);}
@@ -712,6 +721,8 @@ X.renderGames();X.paintSug();
     if($("#gameov").classList.contains("on")||$("#ov").classList.contains("on"))return true;
     if(fov.classList.contains("on")||welov.classList.contains("show"))return true;
     if(X.S.juke&&X.S.juke.playing)return true;
+    if(amb.rain||amb.fire)return true;
+    var vo=$("#vov");if(vo&&vo.classList.contains("on"))return true;
     return !(X.idleOn()||Date.now()-lastTouch>120000);
   }
   function apply(){
@@ -724,7 +735,12 @@ X.renderGames();X.paintSug();
   }
   function check(){
     if(document.hidden)return Promise.resolve();
-    return fromNet().then(function(s){if(base===null){base=s;return;}if(s!==base)pending=true;apply();},function(){});
+    return fromNet().then(function(s){if(base===null){base=s;return;}
+      /* Yayın sırasında sunucular kısa süre karışık sürüm verebilir: aynı yeni sürüm iki kez üst üste görülmeden yenileme yok. */
+      if(s===base){seen=null;pending=false;}
+      else if(seen===s)pending=true;
+      else{seen=s;pending=false;setTimeout(check,45000);}
+      apply();},function(){});
   }
   /* Açılışta ekrana gelen sürüm: önbellekteki kopya (yoksa ilk ağ okuması). */
   setTimeout(function(){fromCache().then(function(s){if(base===null)base=s;},function(){});},3000);

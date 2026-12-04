@@ -625,7 +625,8 @@ au.addEventListener("ended",function(){if(!S.juke.playing)return;var i=S.juke.i;
 /* ---------- bildirim + pencere ---------- */
 function toast(m,k){var t=mk("div","toast"+(k?" "+k:""));t.appendChild(document.createTextNode(m));$("#toasts").appendChild(t);setTimeout(function(){t.style.transition="opacity .4s";t.style.opacity="0";setTimeout(function(){t.remove();},400);},3000);}
 function modal(h){$("#sheet").innerHTML=h;$("#ov").classList.add("on");}
-function closeM(){$("#ov").classList.remove("on");}
+/* X.onCloseM: pencere nasıl kapanırsa kapansın (Tamam, dışına dokunma, bekleme ekranı) bir kez çalışır. */
+function closeM(){$("#ov").classList.remove("on");var h=X.onCloseM;X.onCloseM=null;if(h){try{h();}catch(e){}}}
 $("#ov").addEventListener("click",function(e){if(e.target===this)closeM();});
 
 /* ---------- sunucu sesi ---------- */
@@ -1099,20 +1100,25 @@ $("#idleFr").style.backgroundImage='url("sc-poster.jpg")';
 (function(){var d=$("#scDots");SC.forEach(function(){d.appendChild(mk("i"));});})();
 function scMark(){$$("#scDots i").forEach(function(e,i){e.classList.toggle("on",i===sci);});}
 /* Video ancak gerçekten oynamaya başlayınca gösterilir; başlamazsa arkadaki bar görseli kalır. */
+/* cb(ok,neden): 7 sn içinde başlamazsa cb(false,"slow"); sonradan başlarsa bir kez daha cb(true) çağrılır.
+   Yüklenemezse cb(false,"err"). Aynı klip için "başladı" yalnızca bir kez bildirilir. */
 function scPlay(v,src,cb){
-  var done=false;function fin(ok){if(done)return;done=true;cb(ok);}
-  v.onplaying=function(){
-    if(!done){fin(true);return;}
-    if(idleOn()&&!$("#idle video.on")){v.classList.add("on");scCur=v;scMark();}
-  };
-  v.onerror=function(){fin(false);};
+  var done=false,started=false;function fin(ok,why){if(done)return;done=true;cb(ok,why);}
+  v.onplaying=function(){if(started)return;started=true;if(!done)fin(true);else cb(true,"late");};
+  v.onerror=function(){fin(false,"err");};
   v.src=src;try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
-  setTimeout(function(){fin(!v.paused&&v.readyState>=3&&v.currentTime>0);},7000);
+  setTimeout(function(){var ok=!v.paused&&v.readyState>=3&&v.currentTime>0;if(ok)started=true;fin(ok,"slow");},7000);
 }
+var scBusy=0;
 function scNext(){
   if(X.idleHold)return; /* şömine açıkken arkada video çözülmez */
-  var nxt=(scCur===scA)?scB:scA,old=scCur;sci=(sci+1)%SC.length;
-  scPlay(nxt,SC[sci],function(ok){if(!idleOn()||X.idleHold||!ok){if(nxt!==scCur){try{nxt.pause();}catch(e){}}return;}nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){try{old.pause();}catch(e){}},2000);});
+  if(scBusy&&Date.now()-scBusy<30000)return; /* yavaş bağlantı: sıradaki klip hâlâ yükleniyor, yeniden başlatma */
+  var nxt=(scCur===scA)?scB:scA,old=scCur;sci=(sci+1)%SC.length;scBusy=Date.now();
+  scPlay(nxt,SC[sci],function(ok,why){
+    if(!idleOn()||X.idleHold){scBusy=0;if(nxt!==scCur){try{nxt.pause();}catch(e){}}return;}
+    if(!ok){if(why==="err")scBusy=0;return;}
+    scBusy=0;nxt.classList.add("on");old.classList.remove("on");scCur=nxt;scMark();setTimeout(function(){if(old!==scCur){try{old.pause();}catch(e){}}},2000);
+  });
 }
 function idleOn(){return $("#idle").classList.contains("on");}
 function showIdle(){
@@ -1123,7 +1129,7 @@ function showIdle(){
   scT=setInterval(scNext,9500);
 }
 function hideIdle(){
-  if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;
+  if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;scBusy=0;
   [scA,scB].forEach(function(v){v.classList.remove("on");try{v.pause();}catch(e){}});
   resetIdle();
 }
