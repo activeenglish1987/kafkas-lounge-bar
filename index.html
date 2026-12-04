@@ -10,10 +10,10 @@
 /* Casa Kafkas — ağır İngiliz barı: viski, puro, yeşil bankacı lambası, koyu meşe, pirinç. */
 :root{
   --ink:#0b0806; --ink2:#060403; --panel:#17110b; --panel2:#201810;
-  --oxblood:#5a1f22; --oxblood2:#83302f; --green:#1e3a2d; --green2:#3f7257;
-  --brass1:#eccb88; --brass2:#c49a54; --brass3:#8c6a34; --gold:#d8b06a; --gold-g:rgba(216,176,106,.5);
-  --cognac:#9a5f34; --fg:#efe2cc; --muted:#b29a78; --faint:#80694f;
-  --line:rgba(216,176,106,.17); --line2:rgba(216,176,106,.32);
+  --oxblood:#611f27; --oxblood2:#8d2f35; --green:#1d3a2c; --green2:#4f9068;
+  --brass1:#f0e4c7; --brass2:#cdc0a2; --brass3:#8f856a; --gold:#e6d8b4; --gold-g:rgba(79,144,104,.55);
+  --cognac:#8a5a3a; --fg:#f2e8d3; --muted:#b7aa8d; --faint:#867b64;
+  --line:rgba(240,228,200,.14); --line2:rgba(240,228,200,.27);
   --ok:#5f8f72; --warn:#e0b05a;
   --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
 }
@@ -21,10 +21,10 @@
 html,body{height:100%}
 body{margin:0;color:var(--fg);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
   background:
-    radial-gradient(70% 40% at 50% -6%, rgba(216,176,106,.10), transparent 60%),
-    radial-gradient(60% 40% at 86% 8%, rgba(90,31,34,.18), transparent 62%),
-    radial-gradient(50% 34% at 12% 20%, rgba(31,58,45,.16), transparent 60%),
-    linear-gradient(180deg,#120c07,var(--ink) 42%,var(--ink2));
+    radial-gradient(70% 42% at 50% -6%, rgba(97,31,39,.24), transparent 60%),
+    radial-gradient(58% 40% at 86% 10%, rgba(29,58,44,.20), transparent 62%),
+    radial-gradient(52% 34% at 14% 22%, rgba(97,31,39,.12), transparent 60%),
+    linear-gradient(180deg,#120b0c,var(--ink) 44%,var(--ink2));
   background-attachment:fixed;}
 .serif{font-family:"Cormorant Garamond",Georgia,serif}
 /* faint leather + grain */
@@ -85,6 +85,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .hero .ht{font-family:"Cormorant Garamond",serif;font-weight:700;font-size:33px;line-height:1.02;color:#f4e8d2;text-shadow:0 2px 10px rgba(0,0,0,.55)}
 .hero .ru{width:46px;height:2px;background:linear-gradient(90deg,var(--brass1),transparent);margin:11px 0}
 .hero .hs{font-size:12.5px;color:var(--brass1);letter-spacing:.02em}
+.quote{font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:600;transition:opacity .9s ease}
+.hero .quote{margin-top:9px;font-size:clamp(15px,2.6vw,19px);color:var(--fg);min-height:1.3em;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.idle .quote{position:absolute;left:0;right:0;top:calc(10vmin + var(--safe-t));padding:0 9vmin;text-align:center;font-size:clamp(17px,3.2vmin,32px);line-height:1.25;color:#f2e8d3;text-shadow:0 2px 16px #000,0 0 30px rgba(0,0,0,.8)}
 
 /* scenes */
 .scenes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -96,7 +99,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .scene.on .ic,.scene.on .nm{color:var(--brass1)}
 
 /* device tiles */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(176px,1fr));gap:11px}
+.tile>div:not(.ic):not(.tg){min-width:0;flex:1 1 auto}
 .tile{position:relative;overflow:hidden;cursor:pointer;border-radius:15px;padding:13px;display:flex;align-items:center;gap:11px;min-height:70px;
   background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);transition:.18s}
 .tile::before{content:"";position:absolute;top:0;left:-70%;width:55%;height:100%;z-index:1;pointer-events:none;
@@ -109,7 +113,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .tile .st{font-size:11px;color:var(--faint);margin-top:2px}.tile.on .st{color:var(--brass2)}
 .tg{--w:42px;position:relative;width:var(--w);height:24px;border-radius:999px;flex:0 0 auto;cursor:pointer;background:#241a10;border:1px solid var(--line);transition:.2s;margin-left:auto}
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:linear-gradient(160deg,#5a4830,#2a1f12);transition:.2s}
-.tg.on{background:linear-gradient(90deg,var(--brass3),var(--brass2));border-color:var(--brass2)}
+.tg.on{background:linear-gradient(90deg,#2f6a4b,var(--green2));border-color:var(--green2)}
 .tg.on::after{left:calc(var(--w) - 20px);background:linear-gradient(160deg,var(--brass1),var(--gold));box-shadow:0 0 10px var(--gold-g)}
 
 /* games grid */
@@ -272,7 +276,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <div class="hero">
       <video id="heroVid" autoplay muted loop playsinline poster="hero-poster.jpg"><source src="hero-hd.mp4" type="video/mp4"></video>
       <div class="grad"></div><div class="lamp"></div><div class="grain"></div>
-      <div class="in"><div class="heroSign neon" id="heroTitle"><span class="s1">KAFKAS</span><span class="s2">LOUNGE&nbsp;BAR</span></div><div class="hs" id="heroSub" style="margin-top:13px">İyi akşamlar, Kafkas · her şey yolunda</div></div>
+      <div class="in"><div class="heroSign neon" id="heroTitle"><span class="s1">KAFKAS</span><span class="s2">LOUNGE&nbsp;BAR</span></div><div class="hs" id="heroSub" style="margin-top:13px">İyi akşamlar, Kafkas · her şey yolunda</div><div class="quote" id="heroQuote"></div></div>
     </div>
     <div class="sech">Sahneler</div>
     <div class="scenes" id="scenes"></div>
@@ -328,6 +332,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <video id="idleVid" muted loop playsinline poster="hero-poster.jpg"><source src="hero-hd.mp4" type="video/mp4"></video>
     <canvas class="sm" id="idleSmoke"></canvas><div class="lp"></div><div class="vg"></div>
   </div>
+  <div class="quote" id="idleQuote"></div>
   <div class="plate neon">KAFKAS LOUNGE BAR</div>
   <div class="tap">dokun / konuş → geri dön</div>
 </div>
@@ -753,6 +758,12 @@ function openSettings(){
 
 /* ========================================================= INIT ========================================================= */
 (function(){var h=new Date().getHours();var g="İyi akşamlar";if(h<6)g="İyi geceler";else if(h<12)g="Günaydın";else if(h<18)g="İyi günler";$("#heroSub").textContent=g+", Kafkas · her şey yolunda";$("#clock").textContent=now();setInterval(function(){$("#clock").textContent=now();},30000);})();
+/* racon sözleri — özgün, arada bir döner */
+var RACON=["Söz verildiyse, mesele kapanmıştır.","Sessiz oturan, masayı en iyi okuyandır.","Dost, zor günün başında belli olur.","Acele eden kaybeder; bekleyen hesabı keser.","Saygı istenmez, kazanılır.","Az konuş, öz konuş; gerisini bakışın anlatsın.","Bu masada herkes misafirdir, kimse yabancı değildir.","Aile, her şeyden önce gelir.","İyilik unutulmaz; borç da.","Adamın hası, sözünün arkasında durandır.","Gece uzundur; sabreden kazanır.","Kadehini kaldır, derdini indir.","Sır, iki kişinin bildiği şey değildir.","Racon kesilmez, yaşanır.","Güç bağırmaz; fısıldar.","Hesabı ödeyen değil, hatırı bilen büyüktür.","Masadan ilk kalkan, sözü en son söyleyendir.","İyi viski de iyi dost da acele ettirilmez."];
+var rq=Math.floor(Math.random()*RACON.length);
+function showQuote(){var t="“"+RACON[rq%RACON.length]+"”";rq++;["heroQuote","idleQuote"].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.style.opacity="0";setTimeout(function(){e.textContent=t;e.style.opacity="1";},900);});}
+showQuote();setInterval(showQuote,12000);
+
 renderGames();render();paintJuke();resetIdle();
 })();
 </script>
