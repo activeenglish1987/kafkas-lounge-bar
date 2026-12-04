@@ -366,7 +366,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .idle .quote figcaption{font-size:clamp(.62rem,1.5vmin,.95rem)}
 .idle .quote figcaption b{font-size:clamp(.95rem,2.4vmin,1.5rem)}
 .idle .bot{position:absolute;left:0;right:0;bottom:calc(8vmin + var(--safe-b));display:flex;flex-direction:column;align-items:center;gap:1.6vmin;padding:0 6vmin}
-.idle .plaque{font-size:clamp(1.7rem,7vmin,5rem)}
+.idle .plaque{font-size:clamp(2.2rem,10.5vmin,7.6rem)}
 .scdots{display:flex;gap:1.1vmin;align-items:center}
 .scdots i{width:.9vmin;height:.9vmin;min-width:5px;min-height:5px;transform:rotate(45deg);background:rgba(241,230,208,.25);transition:.6s}
 .scdots i.on{background:var(--gold1);box-shadow:0 0 1.2vmin var(--gold-g);transform:rotate(45deg) scale(1.35)}
@@ -449,6 +449,39 @@ input[type=range]::-moz-range-thumb{width:1.2rem;height:1.2rem;border-radius:50%
   .note{font-size:.9rem}
 }
 @media(prefers-reduced-motion:reduce){.hero video,.idle video.on,.plaque,.plaque::after,.plaque .s1,.fab.live,.vmic.live,.hero .grain,.idle .grain,.sys .d,.orb,.gcard,#gbody>*{animation:none}.vinyl{animation-duration:40s}}
+
+/* ===== Gerçek barla uyum: ceviz çıtalar + çıta aralarından ve tezgâh altından amber LED ===== */
+:root{--amber:#f0a13c;--amber-g:rgba(240,150,48,.5)}
+body{background:
+    radial-gradient(95% 24% at 50% 104%, rgba(240,150,48,.17), transparent 72%),
+    radial-gradient(80% 36% at 50% -4%, rgba(240,161,60,.12), transparent 62%),
+    radial-gradient(60% 34% at 92% 30%, rgba(94,28,36,.20), transparent 64%),
+    radial-gradient(60% 34% at 6% 62%, rgba(94,28,36,.14), transparent 64%),
+    linear-gradient(180deg,#120c08,var(--ink) 40%,var(--ink2));
+  background-attachment:fixed}
+.tile,.tcard,.gcard{box-shadow:inset 0 -1.6rem 1.5rem -1.6rem rgba(240,150,48,.24)}
+.hero video{filter:sepia(.2) saturate(1.1)}
+/* alt menü: çıtalı tezgâh, üst kenarında LED */
+.nav{background:linear-gradient(180deg,rgba(10,7,5,0),rgba(7,5,4,.9) 30%)}
+.nav::before{content:"";position:absolute;left:0;right:0;bottom:0;top:1.15rem;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(255,176,84,.26) 0,rgba(8,5,3,.74) 24%,rgba(6,4,3,.96) 100%),
+    repeating-linear-gradient(90deg,#1c1109 0,#2b1a0e .6rem,#1a0f08 1.2rem,#e99a3a 1.24rem,#ffb95c 1.4rem,#e99a3a 1.56rem,#1c1109 1.6rem);
+  border-top:1px solid rgba(255,190,100,.7);box-shadow:0 -.9rem 2rem -.6rem var(--amber-g)}
+/* bekleme ekranı: videolar barın sıcak tonuna çekilir, altta ışıklı çıtalı tezgâh; tabela onun üstünde durur */
+.idle video{filter:sepia(.3) saturate(1.12)}
+.idle .vg{background:
+  linear-gradient(180deg,rgba(240,150,48,.05),rgba(240,150,48,.1)),
+  radial-gradient(120% 90% at 50% 46%,transparent 40%,rgba(0,0,0,.66)),
+  linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,transparent 56%,rgba(0,0,0,.7))}
+.idle .ctr{position:absolute;left:0;right:0;bottom:0;height:27%;pointer-events:none;
+  background:
+    linear-gradient(180deg,rgba(8,5,3,0) 0,rgba(8,5,3,.3) 34%,rgba(6,4,3,.92) 100%),
+    repeating-linear-gradient(90deg,#1c1109 0,#2e1c0f 1.5vmin,#1a0f08 3vmin,#f5a742 3.08vmin,#ffbe63 3.5vmin,#f5a742 3.92vmin,#1c1109 4vmin);
+  border-top:.8vmin solid #0d0806;
+  box-shadow:0 -.25vmin 0 rgba(255,190,100,.55),0 -3vmin 7vmin -1vmin var(--amber-g)}
+.idle .ctr::before{content:"";position:absolute;left:0;right:0;top:0;height:24%;background:linear-gradient(180deg,rgba(255,180,90,.4),transparent)}
+@media(max-height:560px){.idle .ctr{display:none}}
 </style>
 </head>
 <body>
@@ -531,7 +564,7 @@ input[type=range]::-moz-range-thumb{width:1.2rem;height:1.2rem;border-radius:50%
   <div class="fr" id="idleFr">
     <video id="scA" muted playsinline loop preload="none" poster="sc-poster.jpg"></video>
     <video id="scB" muted playsinline loop preload="none" poster="sc-poster.jpg"></video>
-    <div class="vg"></div><div class="grain"></div>
+    <div class="vg"></div><div class="grain"></div><div class="ctr"></div>
     <div class="topq"><figure class="quote" id="idleQuote"><blockquote></blockquote><figcaption></figcaption></figure></div>
     <div class="bot">
       <div class="plaque"><span class="s1">KAFKAS</span><span class="s2"><i></i>LOUNGE BAR<i></i></span></div>

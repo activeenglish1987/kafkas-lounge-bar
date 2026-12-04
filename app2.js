@@ -26,6 +26,31 @@ css.textContent=[
 ".idle .isig img{width:min(34vmin,22rem);filter:drop-shadow(0 0 1.2vmin rgba(222,176,98,.45))}",
 ".idle .isig span{font-family:var(--serif);font-style:italic;color:var(--gold1);font-size:clamp(.8rem,1.9vmin,1.3rem);text-shadow:0 .1rem .6rem #000}",
 ".idle .igs{font-family:var(--serif);font-style:italic;color:var(--fg);font-size:clamp(.9rem,2.2vmin,1.5rem);text-shadow:0 .1rem .8rem #000;text-align:center}",
+/* karşılama levhası: bekleme ekranında ve isimler girilince açılan perde anında kullanılır */
+".idle .iwel{position:absolute;left:0;right:0;top:45%;transform:translateY(-50%);display:flex;justify-content:center;padding:0 5vmin;pointer-events:none}",
+".wpn{position:relative;width:100%;max-width:64rem;padding:7vmin 5vmin 5.4vmin;display:flex;flex-direction:column;align-items:center;gap:2.4vmin;text-align:center;border:1px solid rgba(207,165,92,.75);border-radius:1.4vmin;background:linear-gradient(180deg,rgba(16,10,8,.86),rgba(8,5,4,.8));box-shadow:0 0 0 .8vmin rgba(8,5,4,.6),0 0 0 calc(.8vmin + 1px) rgba(207,165,92,.38),0 3vmin 8vmin -2vmin #000,0 0 10vmin rgba(222,176,98,.2);opacity:0;transform:scale(.93) translateY(1.6vmin);transition:opacity .7s ease,transform .7s ease}",
+".on>.wpn{opacity:1;transform:none;transition:opacity 1.2s ease,transform 1.8s cubic-bezier(.2,.8,.2,1)}",
+".wpn::before{content:'';position:absolute;inset:-12vmin -4vmin;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(222,176,98,.26),rgba(222,176,98,0) 60%);animation:wglow 4.5s ease-in-out infinite alternate}",
+"@keyframes wglow{from{opacity:.5}to{opacity:1}}@keyframes wshine{from{background-position:120% 0}to{background-position:-120% 0}}",
+".wpn .cn{position:absolute;width:4.2vmin;height:4.2vmin;border:2px solid var(--gold2);opacity:.9}",
+".wpn .cn.a{left:1.5vmin;top:1.5vmin;border-right:0;border-bottom:0}.wpn .cn.b{right:1.5vmin;top:1.5vmin;border-left:0;border-bottom:0}.wpn .cn.c{left:1.5vmin;bottom:1.5vmin;border-right:0;border-top:0}.wpn .cn.d{right:1.5vmin;bottom:1.5vmin;border-left:0;border-top:0}",
+".wpn .wk{display:flex;align-items:center;gap:1.8vmin;font-family:Inter,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.36em;text-indent:.36em;font-size:clamp(.74rem,2.1vmin,1.4rem);color:var(--gold1);opacity:0;transition:opacity .6s ease}",
+".wpn .wk::before,.wpn .wk::after{content:'';width:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold2));transition:width .6s ease}.wpn .wk::after{transform:scaleX(-1)}",
+".on>.wpn .wk{opacity:1;transition:opacity 1s ease .35s}.on>.wpn .wk::before,.on>.wpn .wk::after{width:10vmin;transition:width 1.4s ease .6s}",
+".wpn .wn{font-family:var(--serif);font-weight:700;line-height:1.1;font-size:clamp(2.3rem,11vmin,7.4rem);max-width:94%;text-wrap:balance;padding:0 .12em;color:var(--gold1);background:linear-gradient(100deg,#cfa55c 0%,#f3d9a0 34%,#fffaea 50%,#f3d9a0 66%,#cfa55c 100%);background-size:240% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 1.7vmin rgba(222,176,98,.6)) drop-shadow(0 .18rem .45rem #000);animation:wshine 5.5s linear infinite;clip-path:inset(-40% 100% -40% -6%);transition:clip-path .6s ease}",
+".on>.wpn .wn{clip-path:inset(-40% -6% -40% -6%);transition:clip-path 1.9s cubic-bezier(.3,.7,.2,1) .7s}",
+".wpn .wn.md{font-size:clamp(1.9rem,8.4vmin,5.8rem)}.wpn .wn.sm{font-size:clamp(1.5rem,6vmin,4.2rem)}",
+".wpn .wd{position:relative;width:42%;height:1px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);transform:scaleX(0);transition:transform .6s ease}.on>.wpn .wd{transform:scaleX(1);transition:transform 1.4s ease 1.6s}",
+".wpn .wd i{position:absolute;left:50%;top:50%;width:1.4vmin;height:1.4vmin;background:var(--gold1);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 1.6vmin var(--gold-g)}",
+".wpn .ws{font-family:var(--serif);font-style:italic;font-weight:600;line-height:1.25;font-size:clamp(1.25rem,4.4vmin,3.1rem);color:var(--fg);text-shadow:0 .1rem .8rem #000;text-wrap:balance;max-width:92%;opacity:0;transform:translateY(1.2vmin);transition:opacity .6s ease,transform .6s ease}",
+".on>.wpn .ws{opacity:1;transform:none;transition:opacity 1.3s ease 2s,transform 1.3s ease 2s}",
+".wpn .wr{font-family:Inter,sans-serif;font-weight:600;text-transform:uppercase;letter-spacing:.3em;text-indent:.3em;font-size:clamp(.58rem,1.5vmin,1rem);color:rgba(241,230,208,.6);opacity:0;transition:opacity .6s ease}.on>.wpn .wr{opacity:1;transition:opacity 1.2s ease 2.6s}",
+".welov{position:fixed;inset:0;z-index:98;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(58,32,16,.9),rgba(6,4,3,.97) 72%);opacity:0;pointer-events:none;transition:opacity .8s ease}",
+".welov.show{opacity:1;pointer-events:auto}.welov .ww{width:100%;display:flex;justify-content:center;padding:0 5vmin}",
+".welov::before,.welov::after{content:'';position:absolute;top:0;bottom:0;width:50.5%;z-index:2;background:repeating-linear-gradient(90deg,#2a0a0f 0,#6b1f29 3.4vmin,#3a0f15 5.2vmin,#2a0a0f 6.8vmin);box-shadow:inset 0 0 9vmin #000,0 0 4vmin #000;transition:transform 2s cubic-bezier(.7,0,.2,1) .3s}",
+".welov::before{left:0}.welov::after{right:0}.welov.open::before{transform:translateX(-101%)}.welov.open::after{transform:translateX(101%)}",
+"@media(prefers-reduced-motion:reduce){.wpn::before,.wpn .wn{animation:none}}",
+"@media(min-height:561px){.idle .igs{display:none}}@media(max-height:560px){.idle .iwel{display:none}}",
 ".amb{width:100%;max-width:34rem;display:flex;flex-direction:column;gap:.7rem;border:1px solid var(--line);border-radius:1rem;padding:1rem;background:linear-gradient(165deg,var(--panel2),var(--panel))}",
 ".amb .r{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}.amb .slab{width:4.4rem;flex:0 0 auto}",
 ".tsplit{font-size:.92rem;line-height:1.6;color:#e0d0b4}.tsplit b{color:var(--gold1);font-family:var(--serif);font-size:1.05rem}",
@@ -169,7 +194,7 @@ X.teamResult=function(gid,r,tie,solo){
   else X.onResult(nm,r[0].m||[],r[0].n+((r[0].m&&r[0].m.length&&r[0].m[0]!==r[0].n)?" ("+r[0].m.join(", ")+")":""));
 };
 
-var card=mk("div","tcard wide",'<div class="k">Bu gece masada</div><div class="ngl" id="ngList"></div><div class="rw"><button class="b primary sm" id="ngEdit">Misafirler</button><button class="b sm" id="ngBill">Adisyon</button><button class="b sm" id="ngSign">Deftere imza at</button></div>');
+var card=mk("div","tcard wide",'<div class="k">Bu gece masada</div><div class="ngl" id="ngList"></div><div class="rw"><button class="b primary sm" id="ngEdit">Misafirler</button><button class="b sm" id="ngBill">Adisyon</button><button class="b sm" id="ngSign">Deftere imza at</button><button class="b sm" id="ngGone">Misafirler gitti</button></div>');
 var tn=$(".tonight");tn.insertBefore(card,tn.firstChild);
 var igs=mk("div","igs");var isig=mk("div","isig",'<img alt=""><span></span>');
 (function(){var bot=$("#idle .bot"),pl=$("#idle .plaque");bot.insertBefore(isig,pl);bot.insertBefore(igs,pl.nextSibling);isig.style.display="none";})();
@@ -179,22 +204,30 @@ function paintNight(){
   if(!N.guests.length){l.innerHTML='<span class="emp">Henüz kimse yok. Misafirleri ekle: çark isim seçsin, takımlar kurulsun, adisyon tutulsun.</span>';}
   N.guests.forEach(function(g){var c=mk("span","gc");c.textContent=g;var w=N.wins[g]||0;if(w){var e=mk("em");e.textContent=w+" galibiyet";c.appendChild(e);}l.appendChild(c);});
   igs.textContent=N.guests.length?("Hoş geldiniz — "+N.guests.join(" · ")):"";
+  var gb=$("#ngGone");if(gb){gb.style.display=N.guests.length?"":"none";gb.textContent="Misafirler gitti";gb.classList.remove("ox");delete gb.dataset.sure;}
   if(X.tick)X.tick();
 }
+/* İlk dokunuş sorar, ikincisi yapar. */
+function twoTap(btn,fn){if(btn.dataset.sure){delete btn.dataset.sure;fn();}else{btn.dataset.sure="1";btn.textContent="Emin misin? Tekrar dokun";btn.classList.add("ox");}}
+/* Misafirler gidince: masa, skorlar ve fişler sıfırlanır; ekran normale döner. Müdavim listesi kalır. */
+function clearGuests(){N=freshNight();saveN();paintNight();toast("Masa boşaldı. Ekran normale döndü.");}
+$("#ngGone").onclick=function(){twoTap(this,clearGuests);};
 function editGuests(done){
   var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];
-  modal('<h3>Bu gece kimler var?</h3><p class="mnote">İsimler oyunlarda kullanılır: çark isim seçer, takımlar kurulur, gece sonunda adisyon çıkar.</p><div class="vrow"><input class="inp" id="gname" placeholder="Misafir adı" maxlength="14" autocomplete="off"><button class="b primary" id="gadd">Ekle</button></div><div class="slab" style="margin-top:.9rem">Masadakiler — çıkarmak için dokun</div><div class="chips" id="glist" style="margin-top:.4rem;min-height:2.2rem"></div><div id="gregw"><div class="slab" style="margin-top:.9rem">Müdavimler — eklemek için dokun</div><div class="chips" id="greg" style="margin-top:.4rem"></div></div><div class="act"><button class="b primary" id="gok">Tamam</button></div>');
+  modal('<h3>Bu gece kimler var?</h3><p class="mnote">İsimler oyunlarda kullanılır: çark isim seçer, takımlar kurulur, gece sonunda adisyon çıkar.</p><div class="vrow"><input class="inp" id="gname" placeholder="Misafir adı" maxlength="14" autocomplete="off"><button class="b primary" id="gadd">Ekle</button></div><div class="slab" style="margin-top:.9rem">Masadakiler — çıkarmak için dokun</div><div class="chips" id="glist" style="margin-top:.4rem;min-height:2.2rem"></div><div id="gregw"><div class="slab" style="margin-top:.9rem">Müdavimler — eklemek için dokun</div><div class="chips" id="greg" style="margin-top:.4rem"></div></div><div class="act"><button class="b" id="gclr">Misafirler gitti</button><button class="b primary" id="gok">Tamam</button></div>');
   function add(v){v=(v||"").trim();if(!v)return;if(N.guests.indexOf(v)>-1){toast(v+" zaten masada.","warn");return;}if(N.guests.length>=10){toast("Masa doldu: en fazla 10 misafir.","warn");return;}
     N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}saveN();draw();}
   function draw(){
     var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);saveN();draw();};gl.appendChild(c);});
     var rest=reg.filter(function(r){return N.guests.indexOf(r)<0;}),gr=$("#greg");gr.innerHTML="";$("#gregw").style.display=rest.length?"":"none";
     rest.forEach(function(r){var c=mk("button","chip");c.textContent=r;c.onclick=function(){add(r);};gr.appendChild(c);});
+    $("#gclr").style.display=N.guests.length?"":"none";
     paintNight();
   }
   $("#gadd").onclick=function(){add($("#gname").value);$("#gname").value="";$("#gname").focus();};
   $("#gname").addEventListener("keydown",function(e){if(e.key==="Enter")$("#gadd").click();});
   $("#gok").onclick=function(){closeM();if(done)done();};
+  $("#gclr").onclick=function(){twoTap(this,function(){closeM();clearGuests();});};
   draw();
 }
 X.editGuests=editGuests;
@@ -248,6 +281,81 @@ var sigI=0;
 function paintSig(){var b=book();if(!b.length){isig.style.display="none";return;}var e=b[sigI%b.length];sigI++;isig.style.display="";$("img",isig).src=e.img;$("span",isig).textContent=e.n+" · "+e.d;}
 paintSig();setInterval(function(){if(X.idleOn())paintSig();},11500);
 paintNight();
+
+/* ---------- bekleme ekranı: misafirlere isimli karşılama ---------- */
+var WPN='<div class="wpn"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="wk"></div><div class="wn"></div><div class="wd"><i></i></div><div class="ws"></div><div class="wr">Rezerve · Özel Masa</div></div>';
+var iwel=mk("div","iwel",WPN);
+$("#idleFr").insertBefore(iwel,$("#idle .topq"));
+function welFill(box,c){
+  var wn=$(".wn",box);$(".wk",box).textContent=c.k;wn.textContent=c.n;$(".ws",box).textContent=c.s;
+  wn.className="wn"+(c.n.length>44?" sm":c.n.length>20?" md":"");
+}
+/* [çoğul, tekil] ya da ikisine de uyan tek söz */
+var WG=[
+  ["Masanız hazır. Buyurun.","Masan hazır. Buyur."],
+  ["Barmen sizi bekliyordu.","Barmen seni bekliyordu."],
+  ["Her zamanki masanız ayrıldı.","Her zamanki masan ayrıldı."],
+  ["Kapıdaki listede adınız en üstteydi.","Kapıdaki listede adın en üstteydi."],
+  "Paltolar vestiyere, dertler kapının dışına.",
+  ["Bu gece masa sizin.","Bu gece masa senin."],
+  ["Kafkas Lounge Bar sizi ağırlamaktan onur duyar.","Kafkas Lounge Bar seni ağırlamaktan onur duyar."],
+  "Bu masada herkes aileden.",
+  "İyi müzik, iyi dostlar, uzun bir gece.",
+  "Dostlar burada. Gerisi teferruat.",
+  "Saat sorulmaz; iyi geceler uzun sürer.",
+  "Kadehler dolu, sohbet açık.",
+  "Kapı kapandı, gece bizim.",
+  ["Sizi burada görmek bu evin şerefi.","Seni burada görmek bu evin şerefi."],
+  "Acele yok. Bu barda zaman ağır akar."
+];
+/* [üst başlık, alt söz] — tek bir misafire */
+var WP=[
+  ["Gecenin onur konuğu","Yerin her zaman hazır."],
+  ["Baş köşe senin","Rahatına bak, gece uzun."],
+  ["Ailenin dostu","Seni burada görmek ne güzel."],
+  ["Bu gece şans senden yana","Kartlar açılınca söylemedi deme."],
+  ["Hoş geldin","İlk kadeh evden."],
+  ["Masanın gözdesi","Bu evin kapısı sana hep açık."],
+  ["Eski dost","Sen geldin, gece başladı."],
+  ["Özel misafir","Adın bu barın defterinde yazılı."]
+];
+function joinNames(a){if(a.length<2)return a.join("");return a.slice(0,-1).join(", ")+" ve "+a[a.length-1];}
+var wStep=0,wSec=0,wWas=false,wG=[],wP=[];
+function welCard(){
+  var g=N.guests,one=g.length===1,i=wStep++;
+  if(i===0||one||i%2===0){
+    var s=wG[Math.floor(i/2)%wG.length];if(Array.isArray(s))s=s[one?1:0];
+    return {k:one?"Hoş geldin":"Hoş geldiniz",n:joinNames(g),s:s};
+  }
+  var p=wP[Math.floor(i/2)%wP.length];
+  return {k:p[0],n:g[Math.floor(i/2)%g.length],s:p[1]};
+}
+function welPaint(){welFill(iwel,welCard());iwel.classList.add("on");}
+function welNext(){iwel.classList.remove("on");setTimeout(function(){if(X.idleOn()&&N.guests.length)welPaint();},1500);}
+
+/* isimler girilince: perde açılır, levha belirir, zil çalar */
+var welov=mk("div","welov",'<div class="ww">'+WPN+'</div>'),welT=[];
+document.body.appendChild(welov);
+function welClose(){welT.forEach(clearTimeout);welT=[];welov.classList.remove("show");welT.push(setTimeout(function(){welov.classList.remove("open");$(".ww",welov).classList.remove("on");},900));}
+function welMoment(){
+  var g=N.guests;if(!g.length)return;var one=g.length===1;
+  welT.forEach(clearTimeout);welT=[];
+  welov.classList.remove("open");$(".ww",welov).classList.remove("on");
+  welFill(welov,{k:one?"Hoş geldin":"Hoş geldiniz",n:joinNames(g),s:one?"Masan hazır. Buyur.":"Masanız hazır. Buyurun."});
+  welov.classList.add("show");
+  welT.push(setTimeout(function(){welov.classList.add("open");X.sfx("bell");},80));
+  welT.push(setTimeout(function(){$(".ww",welov).classList.add("on");},1100));
+  welT.push(setTimeout(welClose,9000));
+}
+welov.addEventListener("click",welClose);
+X.welcome=welMoment;
+$("#ngEdit").onclick=function(){var was=N.guests.join("|");editGuests(function(){if(N.guests.length&&N.guests.join("|")!==was)welMoment();});};
+setInterval(function(){
+  var on=X.idleOn()&&N.guests.length>0;
+  if(!on){if(wWas){wWas=false;iwel.classList.remove("on");}return;}
+  if(!wWas){wWas=true;wStep=0;wSec=0;wG=[WG[0]].concat(shuffle(WG.slice(1)));wP=shuffle(WP.slice());setTimeout(function(){if(X.idleOn()&&N.guests.length)welPaint();},1200);return;}
+  if(++wSec>=11){wSec=0;welNext();}
+},1000);
 
 /* ================= YENİ OYUNLAR ================= */
 X.IC.hat='<path d="M2.5 16.5c0 1.7 4.3 3 9.5 3s9.5-1.3 9.5-3M6 16V10a6 6 0 0 1 12 0v6M6 13.2c2.2 1.1 9.8 1.1 12 0"/>';
