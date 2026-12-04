@@ -2,14 +2,14 @@
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
    Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v4";
+const CACHE = "klb-v5";
 const CORE = [
   "./", "index.html", "games-data.js", "app2.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg",
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
-const MEDIA = ["hero.mp4", "sc-1.mp4", "sc-2.mp4", "sc-3.mp4", "sc-4.mp4", "sc-5.mp4", "sc-6.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire.mp4"];
+const MEDIA = ["hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "fire.mp4"];
 const FRESH = /(\/|index\.html|games-data\.js|app2\.js|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
