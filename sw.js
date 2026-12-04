@@ -104,7 +104,9 @@ async function cacheFirst(req, e) {
   const hit = await c.match(req.url, { ignoreSearch: true });
   const range = req.headers.has("range");
   if (hit) return range ? ranged(req, hit) : hit;
-  if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) e.waitUntil(fill(c, req.url.split("?")[0]));
+  if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) {
+    try { e.waitUntil(fill(c, req.url.split("?")[0])); } catch (err) {}
+  }
   const res = await fetch(req);
   // Yalnızca tam (200) yanıtlar saklanır; parça (206) yanıt önbelleğe girmez.
   if (res && res.status === 200 && !range) c.put(req.url, res.clone());
