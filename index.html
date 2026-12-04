@@ -1159,7 +1159,9 @@ var OFF_FILES=["index.html","games-data.js","app2.js","music/m1.mp3","music/m6.m
 var swState="none";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol)){swState="none";return;}
-  try{navigator.serviceWorker.register("sw.js").then(function(){swState="ok";},function(){swState="none";});}catch(e){swState="none";}
+  try{navigator.serviceWorker.register("sw.js").then(function(){swState="ok";},function(){swState="none";});
+    /* eksik video/müzik arkada, sırayla insin */
+    setTimeout(function(){navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage("fill");},function(){});},6000);}catch(e){swState="none";}
 })();
 function offlineStatus(cb){
   if(swState!=="ok"||!("caches" in window)){cb(null);return;}

@@ -16,11 +16,7 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
     await c.addAll(CORE);
-    // Videolar tek tek: biri inmezse kurulum bozulmaz, oynatılırken arkada tamamlanır.
-    // Zaten saklı olan yeniden indirilmez (oynayan videonun bağlantısını bölüşmesin); eksikler sırayla iner.
-    for (const u of MEDIA) {
-      try { if (!(await c.match(u))) await c.add(u); } catch (err) {}
-    }
+    // Videolar kurulumu bekletmez: sayfa açılınca "fill" iletisiyle arkada, sırayla iner (bkz. fillAll).
     await self.skipWaiting();
   })());
 });
@@ -79,11 +75,26 @@ async function networkFirst(req) {
   }
 }
 
+// Eksik video/müzik sırayla indirilir; zaten saklı olan yeniden inmez (oynayan videonun bağlantısını bölüşmesin).
+// Yarıda kesilirse sonraki açılışta kaldığı yerden sürer.
+let fillingAll = null;
+function fillAll() {
+  if (fillingAll) return fillingAll;
+  fillingAll = (async () => {
+    const c = await caches.open(CACHE);
+    for (const u of MEDIA) {
+      try { if (!(await c.match(u))) await c.add(u); } catch (err) {}
+    }
+  })().then(() => { fillingAll = null; });
+  return fillingAll;
+}
+self.addEventListener("message", (e) => { if (e.data === "fill") e.waitUntil(fillAll()); });
+
 // Kurulumda inememiş video/müzik: parça parça istenirken dosyanın tamamı arkada bir kez indirilip saklanır.
 // Aynı anda yalnızca bir dosya iner; oynayan videonun bağlantısını bölüşmesin.
 const filling = new Set();
 function fill(c, url) {
-  if (filling.size) return Promise.resolve();
+  if (filling.size || fillingAll) return Promise.resolve();
   filling.add(url);
   return fetch(url).then((r) => (r && r.status === 200 ? c.put(url, r) : null)).catch(() => {}).then(() => { filling.delete(url); });
 }
