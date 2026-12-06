@@ -1067,7 +1067,7 @@ X.renderGames();X.paintSug();
       else if(a==="tab"){wake();if(X.fireIsOn())X.fireOff();X.closeM();X.showTab(/^(oyunlar|muzik|menu|duvar)$/.test(c.k)?c.k:"salon");}
       else if(a==="game"){wake();X.closeM();if(c.id)X.openGame(c.id,!!c.direct);}
       else if(a==="closegame"){X.closeGame();}
-      else if(a==="close"){X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
+      else if(a==="close"){if(X.menuPrepClose)X.menuPrepClose();X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
       else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
