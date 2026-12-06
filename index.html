@@ -1051,12 +1051,15 @@ function openVoice(){
 function closeVoice(){$("#vov").classList.remove("on");stopListen();}
 $("#fab").onclick=openVoice;
 $("#vov").addEventListener("click",function(e){if(e.target===this)closeVoice();});
-$("#vsend").onclick=function(){var v=$("#vtext").value.trim();if(v){runCommand(v);$("#vtext").value="";}};
+/* Duyulan/yazılan cümle: yapay zekâ açıksa ona, değilse bilinen komutlara */
+function heard(t){if(X.aiCommand&&X.aiCommand(t))return;runCommand(t);}
+X.heard=heard;
+$("#vsend").onclick=function(){var v=$("#vtext").value.trim();if(v){heard(v);$("#vtext").value="";}};
 $("#vtext").addEventListener("keydown",function(e){if(e.key==="Enter")$("#vsend").click();});
 $("#vmic").onclick=function(){if(!SR){$("#vstatus").textContent="Mikrofon bu ekranda kapalı — yazarak dene.";$("#vtext").focus();return;}if(listening)stopListen();else startListen();};
 function startListen(){
   try{rec=new SR();rec.lang="tr-TR";rec.continuous=true;rec.interimResults=true;
-    rec.onresult=function(e){var txt="";for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){runCommand(e.results[i][0].transcript);}else{txt+=e.results[i][0].transcript;}}if(txt)$("#vstatus").textContent="“"+txt+"”";};
+    rec.onresult=function(e){var txt="";for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal){heard(e.results[i][0].transcript);}else{txt+=e.results[i][0].transcript;}}if(txt)$("#vstatus").textContent="“"+txt+"”";};
     rec.onerror=function(){$("#vstatus").textContent="Mikrofona ulaşılamadı — yazarak dene.";stopListen();};
     rec.onend=function(){if(listening){try{rec.start();}catch(e){stopListen();}}};
     rec.start();listening=true;$("#vmic").classList.add("live");$("#fab").classList.add("live");$("#vstatus").textContent="Dinliyorum…";
@@ -1083,6 +1086,17 @@ function runCommand(raw){
     if(has("başla")&&(click("#startg")||click("#tgo")||click("#rgo")))return ack("Başladı.");
     if(has("masaya dön","oyunu kapat","çık")){closeGame();return ack("Masaya dönüldü.");}
   }
+  /* genel müzik isteği (yapay zekâ yokken de): "güzel bir caz başlat", "bossa çal", "sakin bir şeyler koy", "müziği durdur" */
+  if(!gid&&!has("ses","kıs","azalt","alçalt","yükselt","artır","sessiz")&&has("müzi","muzi","şarkı","sarki","parça","jazz","caz","jaz","bossa","swing","blues","melodi")){ /* "müzi": müziği/müziğin (k→ğ) */
+    if(has("durdur","sustur","kes","kapat","kapa","yeter")||/\bdur\b/.test(t)){S.juke.playing=false;paintJuke();return ack("Müzik durdu.");}
+    if(has("sonraki","başka","değiştir","atla","geç")){jukeStep(1);return ack("Sıradaki parça.");}
+    if(has("önceki")){jukeStep(-1);return ack("Önceki parça.");}
+    var MG=[[["bossa"],2],[["swing","eski","nostalji"],3],[["new york"],4],[["sakin","yumuşak","hafif","romantik","rahat","slow"],5],[["sabah","kahvaltı"],6],[["restoran","yemek"],1],[["jazz","caz","jaz","lounge"],0]],yi=-1;
+    for(var q=0;q<MG.length&&yi<0;q++)if(has.apply(null,MG[q][0]))yi=MG[q][1];
+    closeVoice();closeGame();showTab("muzik");
+    if(has("kafkas","bizim")||yi<0||!X.ytGo){if(X.ytSrc&&has("kafkas","bizim"))X.ytSrc("loc");S.juke.playing=true;paintJuke();return ack("Müzik başladı.");}
+    X.ytGo(yi);return ack((X.YL&&X.YL[yi]?X.YL[yi][1]:"Caz")+" çalıyor.");
+  }
   if(gid){var direct=(["tabu","lie","mafya","bj","rulet","sinema"].indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
   if(has("oyun")){closeVoice();closeGame();showTab("oyunlar");return ack("Oyun masası.");}
   /* müzik sesi: "müziği kıs", "sesi aç", "sesi yüzde 40 yap", "sessiz" */
@@ -1096,7 +1110,7 @@ function runCommand(raw){
   if(has("şömine")){closeVoice();if(off){if(X.fireOff)X.fireOff();return ack("Şömine kapandı.");}if(X.fire)X.fire();return ack("Şömine yanıyor.");}
   if(has("youtube")){closeVoice();if(X.ytSrc)X.ytSrc("yt");showTab("muzik");return ack("YouTube caz listesi çalıyor.");}
   if(has("kafkas plak")){closeVoice();if(X.ytSrc)X.ytSrc("loc");S.juke.playing=true;paintJuke();showTab("muzik");return ack("Kafkas plakları çalıyor.");}
-  if(has("şarkı","müzik","plak")){
+  if(has("şarkı","müzi","plak","plağ")){
     if(has("sonraki","ileri")){jukeStep(1);return ack("Sonraki kanal: "+tracks[S.juke.i]);}
     if(has("önceki")){jukeStep(-1);return ack("Önceki kanal: "+tracks[S.juke.i]);}
     if(has("duraklat","durdur")||off){S.juke.playing=false;paintJuke();return ack("Plak durdu.");}
@@ -1110,7 +1124,7 @@ function runCommand(raw){
   if(has("bar")){S.bar=!off;render();return ack("Bar ışığı "+(S.bar?"açıldı.":"kapandı."));}
   if(has("akvaryum")){S.akv=!off;render();return ack("Akvaryum ışığı "+(S.akv?"açıldı.":"kapandı."));}
   if(has("televizyon","tv")){S.tv=!off;render();return ack("TV "+(S.tv?"açıldı.":"kapandı."));}
-  if(has("salon","abajur","ışık")){S.salon=!off;render();return ack("Tablo ve abajurlar "+(S.salon?"açıldı.":"kapandı."));}
+  if(has("salon","abajur","ışık","ışığ","lamba")){S.salon=!off;render();return ack("Tablo ve abajurlar "+(S.salon?"açıldı.":"kapandı."));}
   if(has("ses")){S.ses=!off;render();return ack("Ses sistemi "+(S.ses?"açıldı.":"kapandı."));}
   if(has("klima")){var m=t.match(/(\d{2})/);if(m)S.klima.temp=Math.min(30,Math.max(16,+m[1]));S.klima.on=!off;if(has("soğut"))S.klima.mode="soğutma";else if(has("ısıt"))S.klima.mode="ısıtma";render();return ack(klimaMsg());}
   if(has("salona dön","ana ekran")){closeVoice();closeGame();showTab("salon");return;}

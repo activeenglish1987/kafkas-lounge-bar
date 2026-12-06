@@ -881,11 +881,20 @@ X.renderGames();X.paintSug();
   }
   X.tapoScene=function(id){var map={lounge:"aksam",misafir:"aksam",sinema:"film",gece:"kapanis"};runScene(map[id]||id);return true;};
   /* Sesli komut: "film", "kapanış", "tv'yi kapat", "tablo ışığını aç" … */
+  /* Barmen'in aklı (yapay zekâ) için doğrudan priz/sahne işlemleri */
+  X.tapoSlot=function(slot,want){if(!st||!st.account){openSetup();return false;}var t=tiles[slot];if(!t)return false;if(t.classList.contains("on")!==!!want)toggle(slot);return true;};
+  X.tapoRun=function(id){if(!st||!st.account){openSetup();return false;}runScene(id,true);return true;};
+  X.tapoList=function(){return NM.map(function(n,i){return {slot:i,name:n,on:!!(tiles[i]&&tiles[i].classList.contains("on"))};});};
   X.tapoVoice=function(has,off){
     if(has("akşam","lounge","misafir")){runScene("aksam",true);return "Akşam sahnesi açılıyor.";}
     if(has("film","sinema")){runScene("film",true);return "Film sahnesi: tablo ışığı kapanıyor.";}
     if(has("kapanış","gece","iyi geceler")){runScene("kapanis",true);return "Kapanış: her şey kapanıyor, bar en son.";}
-    var slot=has("televizyon","tv")||has("ses sistemi","ses")?0:has("bar","kahve")?1:has("tablo","perde","ışık","abajur")?2:-1;
+    /* "ışıkları kapat" (hangisi denmeden) ya da "bütün ışıklar": oda ışıkları = Bar + Tablo & Perde */
+    if(has("ışık","ışığ","lamba")&&!has("bar","kahve","tablo","perde","televizyon","tv")){
+      if(!st||!st.account){openSetup();return "Önce prizleri kuralım.";}
+      var wl=!off;[1,2].forEach(function(s){if(tiles[s].classList.contains("on")!==wl)toggle(s);});return "Işıklar "+(wl?"açılıyor.":"kapanıyor.");
+    }
+    var slot=has("televizyon","tv")||has("ses sistemi","ses")?0:has("bar","kahve")?1:has("tablo","perde","ışık","ışığ","abajur","lamba")?2:-1;
     if(slot<0)return "";
     if(slot===LOCK&&off)return "Bar prizi tableti besliyor; buradan kapatılmaz.";
     if(!st||!st.account){openSetup();return "Önce prizleri kuralım.";}
@@ -1036,7 +1045,8 @@ X.renderGames();X.paintSug();
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
         var vs=document.getElementById("vstatus"),before=vs?vs.textContent:"";if(vs)vs.textContent="";
-        wake();X.runCommand(t);msg=(vs&&vs.textContent)||"";if(!msg&&vs)vs.textContent=before;
+        wake();if(X.aiCommand&&X.aiCommand(t)){msg="Barmen düşünüyor… yanıtı ekranda.";}
+        else{X.runCommand(t);msg=(vs&&vs.textContent)||"";if(!msg&&vs)vs.textContent=before;}
       }else if(a!=="state")return {ok:false,err:"Bilinmeyen komut"};
     }catch(e){return {ok:false,err:String(e&&e.message||e)};}
     var o=st();if(msg)o.msg=msg;return o;
@@ -1343,7 +1353,7 @@ X.renderGames();X.paintSug();
     vmic.classList.remove("live");$("#fab").classList.remove("live");
     if(fail){vs.textContent="Konuşma tanıma açılamadı — yazarak dene.";return;}
     t=String(t||"").trim();if(!t){vs.textContent="Duyamadım. Mikrofona tekrar dokun.";return;}
-    vs.textContent="“"+t+"”";X.runCommand(t);
+    vs.textContent="“"+t+"”";X.heard(t);
   };
   if(!ok)return;
   /* "Barmen ..." diye çağrılınca: arkasından komut geldiyse hemen uygula, yalnızca "Barmen" dendiyse dinle */
@@ -1434,4 +1444,102 @@ X.back=function(){
   /* TV ilk açılış: tabletle eşleşmemişse (ve "şimdilik geç" denmemişse) eşleştirme ekranı */
   setTimeout(function(){try{var I=JSON.parse(window.KLBTapo.info()||"{}");if(!I.paired&&!load("klb.pairSkip",0)&&X.pairSetup)X.pairSetup();}catch(e){}},1500);
 })();
+})();
+
+/* ---------- Barmen'in aklı: yapay zekâ (Claude) her cümleyi uygulamanın işlerine çevirir; yoksa/olmazsa bilinen komutlar ---------- */
+(function(){
+  var X=window.KLBX,B=window.KLBTapo;if(!X||!(B&&typeof B.ai==="function"))return;
+  function ready(){try{return !!B.aiReady();}catch(e){return false;}}
+  var N=function(t){return {type:[t,"null"]};};
+  var SCHEMA={type:"object",additionalProperties:false,required:["reply","actions"],properties:{
+    reply:{type:"string"},
+    actions:{type:"array",items:{type:"object",additionalProperties:false,required:["type","op","slot","on","index","value","phrase"],properties:{
+      type:{type:"string",enum:["plug","lights","scene","music","volume","fire","saver","tab","game","game_cmd","youtube"]},
+      op:N("string"),slot:N("integer"),on:N("boolean"),index:N("integer"),value:N("integer"),phrase:N("string")}}}}};
+  var SYS=null;
+  function sys(){
+    if(SYS)return SYS;
+    var yl=(X.YL||[]).map(function(y,i){return i+" "+y[1];}).join("; ");
+    var st=X.STN.map(function(s,i){return i+" "+s.n;}).join("; ");
+    var gm=X.GAMES.map(function(g){return g.id+" ("+g.nm+": "+g.gd+")";}).join("\n");
+    SYS=["You are the barman brain of KAFKAS LOUNGE BAR, a private home lounge (winter garden) app on a TV and a tablet.",
+    "The host or a guest speaks Turkish through speech-to-text: expect recognition errors, missing suffixes, English words like 'jazz'. Understand the intent like a smart barman would.",
+    "Turn what they say into app actions plus a short, warm reply in Turkish (one short sentence, barman tone, no emojis). Return JSON matching the schema; in every action set unused fields to null.",
+    "",
+    "Actions:",
+    "- plug: slot 0 = TV & Ses (TV and sound system; turning it off powers off the TV itself), 1 = Bar (coffee machine and bar LED lights), 2 = Tablo & Perde (painting and curtain lights, the main room lights). on = true/false.",
+    "- lights: on = true/false. Room lights = Bar (1) and Tablo & Perde (2) together. Use for generic requests: 'ışıkları kapat', 'karanlık olsun' (off), 'ortalığı aydınlat' (on).",
+    "- scene: op = 'aksam' (evening: everything on), 'film' (movie: painting light off, the rest on; also for 'loş', 'sinema keyfi'), 'kapanis' (closing: everything off, bar last; 'iyi geceler', 'her şeyi kapat').",
+    "- music: op = 'play' | 'pause' | 'next' | 'prev'. For play choose phrase = 'youtube' with index = YouTube list, or phrase = 'kafkas' with index = Kafkas record, or phrase = null to resume what was playing.",
+    "  Mood guide: a nice jazz → youtube 0; dinner/restaurant → 1; bossa → 2 or 7; old/swing/nostalgic → 3; New York → 4; calm/romantic/soft/relaxing → 5; morning/breakfast → 6; 'bizim plaklar' or 'Kafkas plakları' → kafkas.",
+    "- volume: value = absolute 0-100, or op = 'up' / 'down' for a relative change. Use for 'sesi kıs/aç', 'çok bağırıyor', 'duyamıyorum'.",
+    "- fire: on = true/false. The fireplace video (şömine) on the screen.",
+    "- saver: op = 'show' to show the screensaver now, or op = 'sahne' | 'somine' | 'youtube' to choose what the screensaver shows.",
+    "- tab: op = 'salon' | 'oyunlar' | 'muzik' to switch screens.",
+    "- game: op = a game id below to open it, or op = 'close' to leave the game.",
+    "- game_cmd: phrase = one of 'çevir', 'sonraki', 'cevabı göster', 'doğru', 'pas', 'başla', 'a şıkkı', 'b şıkkı', 'c şıkkı', 'd şıkkı'. Only while a game is open.",
+    "- youtube: op = 'full' | 'small' | 'app' (video full screen, small, or open in the YouTube app with Premium).",
+    "",
+    "Rules:",
+    "- Several actions in one reply are fine ('ışıkları kıs, caz aç' → scene film + music).",
+    "- Use the current state: skip actions that change nothing and answer questions from it (what is playing, which lights are on, the time).",
+    "- Only turn off plug 0 when the TV or sound system is explicitly named.",
+    "- If the request is unclear or not something the app can do, return no actions and ask one short question or say what you can do.",
+    "- Greetings, thanks, small talk: reply only.",
+    "",
+    "YouTube lists: "+yl,
+    "Kafkas records: "+st,
+    "Games:",gm].join("\n");
+    return SYS;
+  }
+  function state(){
+    var S=X.S,g=X.curGame&&X.curGame(),now=X.ytNowInfo?X.ytNowInfo():null,d=new Date();
+    return {time:("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2),screen:X.curTab?X.curTab():"salon",game_open:g||null,
+      music:{playing:!!S.juke.playing,source:S.juke.src==="yt"?"youtube":"kafkas",youtube_list:S.juke.y|0,kafkas_record:S.juke.i|0,now:now&&now.t?now.t:null,volume:Math.round(X.au.volume*100)},
+      plugs:X.tapoList?X.tapoList():[],fire:!!(X.fireIsOn&&X.fireIsOn()),screensaver_style:S.saver||"sahne"};
+  }
+  function vol(v){v=Math.max(0,Math.min(100,Math.round(v)));X.au.volume=v/100;X.save("klb.vol",X.au.volume);var r=document.getElementById("jvol");if(r)r.value=v;if(X.onJuke)X.onJuke();X.paintJuke();}
+  function exec(a){
+    var t=a.type,op=a.op||"",S=X.S;
+    if(t==="plug"){if(a.slot>=0&&a.slot<=2&&a.on!==null&&X.tapoSlot)X.tapoSlot(a.slot,a.on);}
+    else if(t==="lights"){if(a.on!==null&&X.tapoSlot){X.tapoSlot(1,a.on);X.tapoSlot(2,a.on);}}
+    else if(t==="scene"){if(/^(aksam|film|kapanis)$/.test(op)&&X.tapoRun)X.tapoRun(op);}
+    else if(t==="music"){
+      if(op==="pause"){S.juke.playing=false;X.paintJuke();}
+      else if(op==="next")X.jukeStep(1);
+      else if(op==="prev")X.jukeStep(-1);
+      else{
+        var n=a.index;
+        if(a.phrase==="youtube"&&X.ytGo)X.ytGo(n>=0&&n<(X.YL||[]).length?n:(S.juke.y|0));
+        else if(a.phrase==="kafkas"){if(n>=0&&n<X.STN.length)X.jukeGo(n);else{if(X.ytSrc)X.ytSrc("loc");S.juke.playing=true;X.paintJuke();}}
+        else{S.juke.playing=true;X.paintJuke();}
+        X.closeGame();X.showTab("muzik");
+      }
+    }
+    else if(t==="volume"){var v=Math.round(X.au.volume*100);if(a.value!==null)v=a.value;else if(op==="down")v-=15;else if(op==="up")v+=15;vol(v);}
+    else if(t==="fire"){if(a.on)X.fire();else if(a.on===false)X.fireOff();}
+    else if(t==="saver"){if(op==="show")X.showIdle();else if(/^(sahne|somine|youtube)$/.test(op)){S.saver=op;X.save("klb.saver",op);if(X.putSet)X.putSet();}}
+    else if(t==="tab"){if(/^(salon|oyunlar|muzik)$/.test(op)){X.closeGame();X.showTab(op);}}
+    else if(t==="game"){if(op==="close")X.closeGame();else if(X.GAMES.some(function(x){return x.id===op;})){X.showTab("oyunlar");X.openGame(op,["tabu","lie","mafya","bj","rulet","sinema"].indexOf(op)<0);}}
+    else if(t==="game_cmd"){if(a.phrase)X.runCommand(a.phrase);}
+    else if(t==="youtube"){if(op==="full"&&X.ytFull)X.ytFull(true);else if(op==="small"&&X.ytFull)X.ytFull(false);else if(op==="app"&&X.ytApp)X.ytApp();}
+  }
+  var seq=0,pend={};
+  function status(m){var vs=document.getElementById("vstatus");if(vs)vs.textContent=m;}
+  X.aiCommand=function(t){
+    t=String(t||"").trim();if(!t||!ready())return false;
+    var id=++seq;pend[id]=t;status("“"+t+"” — düşünüyorum…");
+    try{B.ai(id,sys(),"Current state: "+JSON.stringify(state())+"\nThey said: "+t,JSON.stringify(SCHEMA));}catch(e){delete pend[id];return false;}
+    setTimeout(function(){if(pend[id]){delete pend[id];X.runCommand(t);}},35000);
+    return true;
+  };
+  X.aiResult=function(id,json,err){
+    var t=pend[id];if(t===undefined)return;delete pend[id];
+    var r=null;if(json){try{r=JSON.parse(json);}catch(e){r=null;}}
+    if(!r||!Array.isArray(r.actions)){X.runCommand(t);if(err)X.toast(err+" — bilinen komutlarla denedim.");return;}
+    var acts=r.actions;
+    if(acts.some(function(a){return ["scene","music","fire","saver","tab","game"].indexOf(a.type)>-1;}))X.closeVoice();
+    acts.forEach(function(a){try{exec(a);}catch(e){}});
+    var msg=String(r.reply||"").trim()||"Tamam.";status(msg);X.toast(msg);if(X.resetIdle)X.resetIdle();
+  };
 })();
