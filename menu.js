@@ -586,7 +586,7 @@ function aliasesR(r){var a=[nrm(r.n).trim()].concat((r.a||[]).map(function(x){re
 function best(t,list,al){var b=null,bl=0;list.forEach(function(x){al(x).forEach(function(a){a=a.trim();if(a.length>2&&a.length>bl&&new RegExp(" "+a.replace(/ /g," ")+"[a-z]{0,4} ").test(t)){b=x;bl=a.length;}});});return b;}
 function findInv(t){return best(t,INV,function(v){return v.a.concat([nrm(v.n).trim()]);});}
 function findRec(t){return best(t,R,aliasesR);}
-function moodOf(t){var m=[];[["ferah","ferah|serin|hafif bir sey|ferahlat"],["tatli","tatli"],["eksi","eksi"],["sert","sert|guclu|kuvvetli"],["meyveli","meyveli|meyve"],["hafif","hafif|az alkol"],["sicak","sicak|isit|usudum"],["bitkisel","bitkisel"],["paylasim","paylas|surahi|hep beraber"],["kopuklu","kopuklu|kutlama"]].forEach(function(p){if(new RegExp(" ("+p[1]+")").test(t))m.push(p[0]);});return m;}
+function moodOf(t){var m=[];[["ferah","ferah|serin|hafif bir sey|ferahlat"],["tatli","tatli"],["eksi","eksi"],["sert","sert|guclu|kuvvetli"],["meyveli","meyveli|meyve"],["hafif","hafif|az alkol"],["sicak","sicak|isit|usudum"],["bitkisel","bitkisel"],["paylasim","paylas|surahi|hep beraber"],["kopuklu","kopuklu|kutlama"],["kahve","kahve|kafein|espresso|uyandir"]].forEach(function(p){if(new RegExp(" ("+p[1]+")").test(t))m.push(p[0]);});return m;}
 function findGuest(t){var g=X.guests?X.guests():[];return g.filter(function(n){return t.indexOf(nrm(n).trim())>-1;})[0]||"";}
 function menuCmd(raw){
   var t=nrm(raw);
