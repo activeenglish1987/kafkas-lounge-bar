@@ -786,7 +786,7 @@ X.renderGames();X.paintSug();
   function sync(fn,args){try{return JSON.parse(B[fn].apply(B,args||[]))||{};}catch(e){return {ok:false,err:String(e&&e.message||e)};}}
   X.tapoOn=true;
 
-  var NM=["TV & Ses","Bar","Tablo & Perde"],LOCK=1;
+  var NM=["TV & Ses","Bar","Tablo & Perde"],LOCK=-1;
   var ICS=[X.IC.tv,X.IC.bar,'<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M4 15l4-4 4 4 3-3 5 5M9 3h6"/>'];
   var SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>';
   var PLUG='<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>';
@@ -881,7 +881,7 @@ X.renderGames();X.paintSug();
   X.tapoVoice=function(has,off){
     if(has("akşam","lounge","misafir")){runScene("aksam",true);return "Akşam sahnesi açılıyor.";}
     if(has("film","sinema")){runScene("film",true);return "Film sahnesi: tablo ışığı kapanıyor.";}
-    if(has("kapanış","gece","iyi geceler")){runScene("kapanis",true);return "Kapanış: TV ve tablo ışığı kapanıyor, bar açık kalıyor.";}
+    if(has("kapanış","gece","iyi geceler")){runScene("kapanis",true);return "Kapanış: her şey kapanıyor, bar en son.";}
     var slot=has("televizyon","tv")||has("ses sistemi","ses")?0:has("bar","kahve")?1:has("tablo","perde","ışık","abajur")?2:-1;
     if(slot<0)return "";
     if(slot===LOCK&&off)return "Bar prizi tableti besliyor; buradan kapatılmaz.";
@@ -943,7 +943,7 @@ X.renderGames();X.paintSug();
     box.innerHTML=NM.map(function(n,i){
       var p=st&&st.plugs&&st.plugs[i],sv=p?(p.ok?(p.on?"Açık":"Kapalı")+(p.nick?" · "+esc(p.nick):""):esc(short(p))):"—";
       return '<div class="row"><span class="nm">'+n+'</span><input class="inp" id="tsIp'+i+'" inputmode="decimal" placeholder="192.168.1.x" value="'+esc(ips[i]||"")+'"><span class="sv '+(p?(p.ok?"ok":"bad"):"")+'">'+sv+'</span></div>';
-    }).join("")+'<p class="mnote" style="margin:.6rem 0 0">Bar prizi tableti de beslediği için buradan kapatılmaz; yalnızca durumu görünür.</p>';
+    }).join("")+'<p class="mnote" style="margin:.6rem 0 0">Bar prizi tableti de besler; kapanınca tablet kendi pilinden çalışır. Kapanış sahnesi Bar prizini en son kapatır.</p>';
   }
   function paintPhone(I){
     var b=$("#tsPh");if(!b)return;
