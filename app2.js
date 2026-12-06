@@ -1086,7 +1086,9 @@ X.back=function(){
     /* yatay TV: Salon iki sütun — solda vitrin, sağda sahneler, prizler, bu gece */
     "@media (orientation:landscape){body.tvmode #v-salon.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:1.4rem;align-items:start}"+
     "body.tvmode #v-salon>.hero{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 8.5rem);min-height:0;position:sticky;top:4.6rem;margin:0}"+
-    "body.tvmode #v-salon>:not(.hero){grid-column:2}body.tvmode #v-salon>.sech:first-of-type{margin-top:0}}";
+    "body.tvmode #v-salon>:not(.hero){grid-column:2}body.tvmode #v-salon>.sech:first-of-type{margin-top:0}"+
+    /* Plak: plak küçülür ki parça adı ve düğmeler ekrana sığsın */
+    "body.tvmode .vinyl{width:30vh;height:30vh}body.tvmode .juke{gap:.7rem;padding:0 0 1rem}}";
   document.head.appendChild(css);
   var NATIVE={BUTTON:1,A:1,INPUT:1,SELECT:1,TEXTAREA:1};
   function on(id){var e=document.getElementById(id);return e&&e.classList.contains("on")?e:null;}
