@@ -385,7 +385,7 @@ function fireOff(){
 }
 fbtn.addEventListener("click",function(e){e.stopPropagation();fireOn();});
 fov.addEventListener("click",function(e){e.stopPropagation();fireOff();});
-X.fire=fireOn;
+X.fire=fireOn;X.fireOff=fireOff;X.fireIsOn=function(){return fov.classList.contains("on");};
 
 /* isimler girilince: perde açılır, levha belirir, zil çalar */
 var welov=mk("div","welov",'<div class="ww">'+WPN+'</div>'),welT=[];
@@ -958,5 +958,53 @@ X.renderGames();X.paintSug();
   X.tapoSetup=openSetup;
 
   loop();
+})();
+
+/* ---------- klavye: Enter/Bitti'de ve yazı alanı dışına dokununca kapansın ---------- */
+(function(){
+  function isField(el){return el&&(el.tagName==="INPUT"||el.tagName==="TEXTAREA"||el.isContentEditable);}
+  document.addEventListener("focusin",function(e){var t=e.target;if(t&&t.tagName==="INPUT"&&!t.getAttribute("enterkeyhint"))t.setAttribute("enterkeyhint","done");});
+  var KEEP={gname:1,pname:1}; /* art arda isim eklenen kutular: Enter ekler, klavye açık kalır */
+  document.addEventListener("keydown",function(e){var t=e.target;if((e.key==="Enter"||e.keyCode===13)&&t&&t.tagName==="INPUT"&&!KEEP[t.id]){e.preventDefault();t.blur();}});
+  document.addEventListener("pointerdown",function(e){var a=document.activeElement;if(isField(a)&&!isField(e.target)&&!(e.target.closest&&e.target.closest("label")))a.blur();},true);
+})();
+
+/* ---------- iPhone kumandası: tabletin uygulaması :8787/api/tab üzerinden buraya komut iletir ---------- */
+(function(){
+  if(!(window.KLBTapo&&window.KLBTapo.version))return;
+  function wake(){if(X.idleOn&&X.idleOn())X.hideIdle();}
+  function st(){
+    var S=X.S,g=X.curGame&&X.curGame(),gm=g?X.GAMES.filter(function(x){return x.id===g;})[0]:null;
+    return {ok:true,juke:{i:S.juke.i,playing:!!S.juke.playing,list:X.STN.map(function(s){return {n:s.n,g:s.g,live:!s.loc};})},
+      vol:Math.round(X.au.volume*100),fire:!!(X.fireIsOn&&X.fireIsOn()),idle:!!(X.idleOn&&X.idleOn()),tab:X.curTab?X.curTab():"salon",
+      game:gm?{id:gm.id,nm:gm.nm}:null,games:X.GAMES.map(function(x){return {id:x.id,nm:x.nm,gd:x.gd};}),guests:X.guests?X.guests():[]};
+  }
+  window.KLBRemote=function(q){
+    var c;try{c=JSON.parse(q||"{}");}catch(e){return {ok:false,err:"Komut okunamadı"};}
+    var a=c.a||"state",msg="";
+    try{
+      if(a==="juke"){
+        if(c.op==="toggle")X.jukeToggle();
+        else if(c.op==="play"){if(!X.S.juke.playing)X.jukeToggle();}
+        else if(c.op==="pause"){if(X.S.juke.playing)X.jukeToggle();}
+        else if(c.op==="next")X.jukeStep(1);
+        else if(c.op==="prev")X.jukeStep(-1);
+        else if(c.op==="go"&&c.i>=0&&c.i<X.STN.length)X.jukeGo(+c.i);
+      }else if(a==="vol"){
+        var v=Math.max(0,Math.min(100,+c.v||0));X.au.volume=v/100;X.save("klb.vol",X.au.volume);var r=document.getElementById("jvol");if(r)r.value=v;
+      }else if(a==="fire"){if(c.on)X.fire();else X.fireOff();}
+      else if(a==="idle"){if(c.on)X.showIdle();else wake();}
+      else if(a==="tab"){wake();if(X.fireIsOn())X.fireOff();X.closeM();X.showTab(c.k==="oyunlar"||c.k==="muzik"?c.k:"salon");}
+      else if(a==="game"){wake();X.closeM();if(c.id)X.openGame(c.id,!!c.direct);}
+      else if(a==="closegame"){X.closeGame();}
+      else if(a==="close"){X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
+      else if(a==="say"){
+        var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
+        var vs=document.getElementById("vstatus"),before=vs?vs.textContent:"";if(vs)vs.textContent="";
+        wake();X.runCommand(t);msg=(vs&&vs.textContent)||"";if(!msg&&vs)vs.textContent=before;
+      }else if(a!=="state")return {ok:false,err:"Bilinmeyen komut"};
+    }catch(e){return {ok:false,err:String(e&&e.message||e)};}
+    var o=st();if(msg)o.msg=msg;return o;
+  };
 })();
 })();

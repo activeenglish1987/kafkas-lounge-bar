@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kafkas Lounge Bar</title>
 <meta name="theme-color" content="#0a0807">
+<meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1209,6 +1210,8 @@ X.GAMES=GAMES;X.HOW=HOW;X.GAMEFN=GAMEFN;X.openGame=openGame;X.closeGame=closeGam
 X.showWinner=showWinner;X.chipRow=chipRow;X.confetti=confetti;X.medal=medal;X.onStop=function(h){stopHooks.push(h);};X.au=au;X.STN=STN;X.idleOn=idleOn;
 X.showIdle=showIdle;
 X.jukeGo=function(i){S.juke.i=i;S.juke.playing=true;save("klb.stn",i);paintJuke();};
+X.jukeToggle=jukeToggle;X.jukeStep=jukeStep;X.paintJuke=paintJuke;X.showTab=showTab;X.hideIdle=hideIdle;X.runCommand=runCommand;X.closeVoice=closeVoice;
+X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");return v?v.id.replace("v-",""):"salon";};
 })();
 </script>
 <script src="app2.js"></script>
