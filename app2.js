@@ -125,7 +125,7 @@ function tone(f,t,dur,type,vol,f2){var o=AC.createOscillator(),g=AC.createGain()
 function burst(t,dur,freq,q,vol,dest){var s=AC.createBufferSource();s.buffer=noise();var f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=q||1;var g=AC.createGain();
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(dest||AC.destination);s.start(t,Math.random());s.stop(t+dur+.05);}
 X.sfx=function(n){
-  if(!sfxOn||!ac())return;var t=AC.currentTime+.01,i;
+  if(!sfxOn||(X.quiet&&X.quiet())||!ac())return;var t=AC.currentTime+.01,i;
   switch(n){
     case "tick":burst(t,.03,2600,3,.22);break;
     case "ding":tone(1318,t,.5,"sine",.2);tone(1976,t+.08,.7,"sine",.12);break;
@@ -182,7 +182,7 @@ function freshNight(){return {t:Date.now(),guests:[],wins:{},chips:{},debt:{},lo
 var N=load("klb.night",null);
 if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
 ["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
-function saveN(){N.t=Date.now();save("klb.night",N);} /* 16 saatlik süre son hareketten sayılır */
+function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} /* 16 saatlik süre son hareketten sayılır */
 X.guests=function(){return N.guests.slice();};
 X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
 X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
@@ -291,6 +291,8 @@ var sigI=0;
 function paintSig(){var b=book();if(!b.length||N.guests.length){isig.style.display="none";return;}var e=b[sigI%b.length];sigI++;isig.style.display="";$("img",isig).src=e.img;$("span",isig).textContent=e.n+" · "+e.d;}
 paintSig();setInterval(function(){if(X.idleOn())paintSig();},11500);
 paintNight();
+/* diğer ekrandan gelen gece durumu (misafirler, skorlar, fişler) */
+X.setNight=function(v){if(!v||!Array.isArray(v.guests))return;N=v;["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];save("klb.night",N);paintNight();};
 
 /* ---------- bekleme ekranı: misafirlere isimli karşılama ---------- */
 var WPN='<div class="wpn"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="wk"></div><div class="wn"></div><div class="wd"><i></i></div><div class="ws"></div><div class="wr">Rezerve · Özel Masa</div></div>';
@@ -372,13 +374,14 @@ function fireOn(){
   var v=$("video",fov);
   X.idleHold=true;
   $$("#idle video").forEach(function(iv){if(iv.classList.contains("on")){try{iv.pause();}catch(e){}}else X.vFree(iv);});
-  fov.classList.add("on");heroSync();
+  fov.classList.add("on");heroSync();if(X.mirror)X.mirror("fire",true);if(X.ytSync)X.ytSync();
   v.onerror=function(){v.onerror=null;X.vFree(v);fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};
   if(!v.getAttribute("src"))v.src="fire3.mp4";
   try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
 }
 function fireOff(){
-  fov.classList.remove("on");X.idleHold=false;
+  var was=fov.classList.contains("on");
+  fov.classList.remove("on");X.idleHold=false;if(X.mirror)X.mirror("fire",false);if(X.ytSync)X.ytSync();if(was&&X.resetIdle&&!X.idleOn())X.resetIdle();
   if(X.idleOn()){var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}
   heroSync();
   setTimeout(function(){if(!fov.classList.contains("on")){var v=$("video",fov);v.onerror=null;X.vFree(v);}},600);
@@ -846,7 +849,7 @@ X.renderGames();X.paintSug();
     $("#sysTxt").textContent=!st.account?"Prizler: kurulum":anyOk?(on+" priz açık"):"Prizlere ulaşılamıyor";
   }
   X.tapoPaint=paint;
-  function refresh(age,done){call("state",[age==null?1500:age],function(o){if(o&&o.plugs){st=o;paint();}else if(X.role==="tv"){var e=$("#sysTxt");if(e)e.textContent=info().paired?"Tablete ulaşılamıyor":"TV: tablete bağlan";}if(done)done(o);});}
+  function refresh(age,done){call("state",[age==null?1500:age],function(o){if(o&&o.plugs){st=o;paint();}if(done)done(o);});}
   var pollT=null;
   function loop(){
     clearTimeout(pollT);
@@ -893,33 +896,40 @@ X.renderGames();X.paintSug();
   /* ---- Kurulum penceresi ---- */
   var qrLoaded=false;
   function withQr(cb){if(window.qrcode){cb();return;}if(qrLoaded)return;qrLoaded=true;var s=document.createElement("script");s.src="qr.js";s.onload=cb;s.onerror=function(){qrLoaded=false;};document.head.appendChild(s);}
-  /* TV: prizler ve her şey tablet üzerinden; burada yalnızca tablete bağlanılır. */
-  function tvSetup(I){
-    modal('<h3>TV · Tablete bağlan</h3><p class="mnote">Bu TV; prizleri, müziği ve iPhone komutlarını evdeki tablet üzerinden paylaşır. Tablette <b>Salon → Prizler → iPhone</b> bölümündeki 6 karakterlik kodu girin.</p>'+
-      '<div class="tset"><div class="blk"><div class="slab">Durum</div><div id="tvSt" style="margin:.4rem 0 .8rem"></div>'+
-      '<input class="inp" id="tvCode" maxlength="6" autocomplete="off" placeholder="Kod" style="text-transform:uppercase;letter-spacing:.3em;max-width:14rem">'+
-      '<div class="act" style="justify-content:flex-start;margin-top:.8rem"><button class="b primary" id="tvGo">Bağlan</button><button class="b" id="tvOff">Bağlantıyı kaldır</button></div>'+
-      '<p class="mnote" id="tvMsg" style="margin-top:.6rem"></p></div></div><div class="act"><button class="b primary" id="tvOk">Kapat</button></div>');
-    function st(I){$("#tvSt").textContent=I.paired?("Bağlı · tablet "+String(I.hub||"").split(":")[0]):"Bağlı değil";$("#tvOff").style.display=I.paired?"":"none";}
-    st(I);$("#tvOk").onclick=closeM;
-    $("#tvOff").onclick=function(){sync("tvUnpair",[]);st(info());};
-    $("#tvGo").onclick=function(){
-      var c=$("#tvCode").value.trim().toUpperCase();if(c.length!==6){$("#tvMsg").textContent="Kod 6 karakter.";return;}
-      $("#tvMsg").textContent="Ağda tablet aranıyor…";$("#tvGo").disabled=true;
-      call("tvPair",[c],function(o){$("#tvGo").disabled=false;if(o&&o.ok!==false&&o.paired){$("#tvMsg").textContent="Bağlandı.";st(o);refresh(0);if(X.syncNow)X.syncNow();setTimeout(closeM,900);}else $("#tvMsg").textContent=(o&&o.err)||"Olmadı.";});
+  /* Tablet ⇄ TV: eşit iki ekran. Biri diğerinin kodunu bir kez girer; hesap, prizler, kod ve durum paylaşılır.
+     Sonra hangisi açıksa o çalışır; ikisi açıkken her şey aynı anda olur. */
+  function otherName(I){return I.peerRole==="tv"?"TV":I.peerRole==="tablet"?"Tablet":(X.role==="tv"?"Tablet":"TV");}
+  X.peerText=function(){var I=info();if(!I.paired)return "Eşleşmedi";return otherName(I)+(I.peerOnline?" bağlı":" şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0];};
+  function pairSetup(){
+    var I=info(),me=X.role==="tv"?"TV":"tablet",other=X.role==="tv"?"tabletteki":"TV'deki";
+    modal('<h3>Tablet ⇄ TV</h3><p class="mnote">İki ekran eşittir: hangisi açıksa prizler, müzik, oyunlar ve iPhone kumandası onunla çalışır. İkisi açıkken dokunduğunuz her şey diğerinde de olur. Eşleştirmek için '+other+' Kafkas uygulamasında <b>Salon → Prizler → iPhone</b> bölümündeki 6 karakterlik kodu buraya girin.</p>'+
+      '<div class="tset"><div class="blk"><div class="slab">Durum</div><div id="prSt" style="margin:.4rem 0 .8rem"></div>'+
+      '<input class="inp" id="prCode" maxlength="6" autocomplete="off" placeholder="Kod" style="text-transform:uppercase;letter-spacing:.3em;max-width:14rem">'+
+      '<div class="act" style="justify-content:flex-start;margin-top:.8rem"><button class="b primary" id="prGo">Eşleştir</button><button class="b" id="prOff">Eşleşmeyi kaldır</button></div>'+
+      '<p class="mnote" id="prMsg" style="margin-top:.6rem"></p></div>'+
+      '<div class="blk"><div class="slab">Bu '+me+'</div><p class="mnote" style="margin:.4rem 0 0">Kod: <b class="code" style="font-size:1.1rem">'+esc(I.token||"")+'</b> · Adres: '+esc(String(I.phoneUrl||"").replace(/^http:\/\//,"").replace(/\/\?k=.*$/,"")||"Wi-Fi yok")+'</p></div></div>'+
+      '<div class="act"><button class="b" id="prSkip">Şimdilik geç</button><button class="b primary" id="prOk">Kapat</button></div>');
+    function paintSt(I){$("#prSt").textContent=I.paired?(otherName(I)+(I.peerOnline?" ile eşleşti, bağlı ✓":" ile eşleşti — şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0]):"Eşleşmedi. Bu ekran tek başına da tam çalışır.";$("#prOff").style.display=I.paired?"":"none";$("#prSkip").style.display=I.paired?"none":"";}
+    paintSt(I);$("#prOk").onclick=closeM;$("#prSkip").onclick=function(){save("klb.pairSkip",1);closeM();};
+    $("#prOff").onclick=function(){if(!this.dataset.sure){this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";return;}var J=sync("unpair",[]);paintSt(J);toast("Eşleşme kaldırıldı. Bu ekranın kodu yenilendi.");};
+    $("#prGo").onclick=function(){
+      var c=$("#prCode").value.trim().toUpperCase();if(c.length!==6){$("#prMsg").textContent="Kod 6 karakter.";return;}
+      if(c===String(I.token||"").toUpperCase()){$("#prMsg").textContent="Bu, bu ekranın kendi kodu. Diğer ekranın kodunu girin.";return;}
+      $("#prMsg").textContent="Ağda diğer ekran aranıyor (10–20 sn)…";$("#prGo").disabled=true;
+      call("pair",[c],function(o){$("#prGo").disabled=false;if(o&&o.ok!==false&&o.paired){$("#prMsg").textContent="Eşleşti. Hesap, prizler ve durum alındı.";paintSt(o);refresh(0);setTimeout(closeM,1200);}else $("#prMsg").textContent=(o&&o.err)||"Olmadı.";});
     };
-    setTimeout(function(){var e=$("#tvCode");if(e&&!I.paired)e.focus();},300);
+    setTimeout(function(){var e=$("#prCode");if(e&&!I.paired)e.focus();},300);
   }
-  X.tvSetup=function(){tvSetup(info());};
+  X.pairSetup=pairSetup;X.tvSetup=pairSetup;
   function openSetup(){
     var I=info();
-    if(I.role==="tv"){tvSetup(I);return;}
     modal('<h3>Prizler · Işık &amp; Güç</h3><p class="mnote">Üç Tapo prizi ev Wi-Fi\'si üzerinden doğrudan bu tabletten yönetilir; buluta gitmez.</p><div class="tset">'+
       '<div class="blk" id="tsAcc"></div>'+
       '<div class="blk"><div class="slab">Prizler</div><div id="tsRows"></div><div class="act" style="justify-content:flex-start;margin-top:.8rem"><button class="b primary" id="tsScan">Prizleri otomatik bul</button><button class="b" id="tsSave">IP\'leri kaydet</button></div><p class="mnote" id="tsMsg" style="margin:.6rem 0 0"></p></div>'+
       '<div class="blk"><div class="slab">iPhone</div><div id="tsPh"></div></div>'+
+      '<div class="blk"><div class="slab">Tablet ⇄ TV</div><div class="row"><span id="tsPeer"></span><span style="flex:1"></span><button class="b sm" id="tsPair">Eşleştir…</button></div></div>'+
       '</div><div class="act"><button class="b primary" id="tsOk">Kapat</button></div>');
-    $("#tsOk").onclick=closeM;
+    $("#tsOk").onclick=closeM;$("#tsPeer").textContent=X.peerText();$("#tsPair").onclick=function(){closeM();pairSetup();};
     paintAcc(I);paintRows(I);paintPhone(I);
     $("#tsSave").onclick=function(){
       var bad=null;for(var i=0;i<3;i++){var r=sync("setIp",[i,$("#tsIp"+i).value]);if(!r.ok)bad=NM[i]+": "+(r.err||"olmadı");}
@@ -948,7 +958,8 @@ X.renderGames();X.paintSug();
     }
     b.innerHTML='<div class="slab">Tapo hesabı</div><p class="mnote" style="margin:.4rem 0 .2rem">Tapo uygulamasına girdiğiniz e-posta ve şifre. Prizler bunu ister.</p>'+
       '<div class="row"><input class="inp" id="tsEm" type="email" placeholder="Tapo e-postası" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
-      '<div class="row"><input class="inp" id="tsPw" type="password" placeholder="Tapo şifresi" autocomplete="off"><button class="b primary" id="tsAccOk">Kaydet</button></div>';
+      '<div class="row"><input class="inp" id="tsPw" type="password" placeholder="Tapo şifresi" autocomplete="off"><button class="b primary" id="tsAccOk">Kaydet</button></div>'+
+      '<p class="mnote" style="margin:.5rem 0 0">Tablet ve TV eşleşmişse bir kez girmeniz yeter; diğerine de geçer.</p>';
     $("#tsAccOk").onclick=function(){
       var em=$("#tsEm").value.trim(),pw=$("#tsPw").value;
       if(!em||!pw){toast("E-posta ve şifre gerekli.","warn");return;}
@@ -970,9 +981,9 @@ X.renderGames();X.paintSug();
     b.innerHTML='<div class="qr"><div class="q" id="tsQr"></div><div><div class="url">'+esc(I.phoneUrl.replace(/^http:\/\//,""))+'</div><div class="mnote" style="margin:.5rem 0 .2rem">Bağlantı kodu</div><div class="code">'+esc(I.token||"")+'</div>'+
       '<button class="b sm" id="tsTok" style="margin-top:.7rem">Kodu yenile</button></div></div>'+
       '<ol><li>iPhone evdeki Wi-Fi\'de olsun, kamerayla karekodu okutun.</li><li>Safari\'de açılan sayfada <b>Paylaş → Ana Ekrana Ekle</b>.</li><li>Ana ekrandaki <b>Kafkas</b> simgesiyle ışıkları yönetin (ev dışında çalışmaz; orada Tapo uygulaması).</li></ol>'+
-      '<p class="mnote" style="margin:.5rem 0 0">Kodu yenilerseniz eski bağlantılar çalışmaz. Tabletin IP\'si değişmesin diye modemden sabitlemeniz önerilir.</p>';
+      '<p class="mnote" style="margin:.5rem 0 0">Tablet ve TV aynı kodu kullanır; iPhone hangisi açıksa ona bağlanır. Kodu yenilerseniz eski bağlantılar çalışmaz. Tablet ve TV\'nin IP\'si değişmesin diye modemden sabitlemeniz önerilir.</p>';
     withQr(function(){try{var q=window.qrcode(0,"M");q.addData(I.phoneUrl);q.make();var el=$("#tsQr");if(el)el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});}catch(e){}});
-    $("#tsTok").onclick=function(){var J=sync("newToken",[]);if(J.token){toast("Yeni kod: "+J.token);paintPhone(J);}};
+    $("#tsTok").onclick=function(){var J=sync("newToken",[]);if(J.token){toast("Yeni kod: "+J.token+" (diğer ekrana da geçer)");paintPhone(J);}};
   }
   X.tapoSetup=openSetup;
 
@@ -994,7 +1005,8 @@ X.renderGames();X.paintSug();
   function wake(){if(X.idleOn&&X.idleOn())X.hideIdle();}
   function st(){
     var S=X.S,g=X.curGame&&X.curGame(),gm=g?X.GAMES.filter(function(x){return x.id===g;})[0]:null;
-    return {ok:true,juke:{i:S.juke.i,playing:!!S.juke.playing,list:X.STN.map(function(s){return {n:s.n,g:s.g,live:!s.loc};})},
+    return {ok:true,juke:{i:S.juke.i,playing:!!S.juke.playing,src:S.juke.src||"loc",y:S.juke.y|0,list:X.STN.map(function(s){return {n:s.n,g:s.g,live:!s.loc};}),
+      yl:(X.YL||[]).map(function(y){return y[1];}),now:X.ytNowInfo?X.ytNowInfo():null},saver:S.saver||"sahne",
       vol:Math.round(X.au.volume*100),fire:!!(X.fireIsOn&&X.fireIsOn()),idle:!!(X.idleOn&&X.idleOn()),tab:X.curTab?X.curTab():"salon",
       game:gm?{id:gm.id,nm:gm.nm}:null,games:X.GAMES.map(function(x){return {id:x.id,nm:x.nm,gd:x.gd};}),guests:X.guests?X.guests():[]};
   }
@@ -1009,9 +1021,13 @@ X.renderGames();X.paintSug();
         else if(c.op==="next")X.jukeStep(1);
         else if(c.op==="prev")X.jukeStep(-1);
         else if(c.op==="go"&&c.i>=0&&c.i<X.STN.length)X.jukeGo(+c.i);
+        else if(c.op==="ygo"&&X.ytGo)X.ytGo(+c.i);
+        else if(c.op==="src"&&X.ytSrc)X.ytSrc(c.v==="yt"?"yt":"loc");
       }else if(a==="vol"){
         var v=Math.max(0,Math.min(100,+c.v||0));X.au.volume=v/100;X.save("klb.vol",X.au.volume);var r=document.getElementById("jvol");if(r)r.value=v;if(X.onJuke)X.onJuke();
       }else if(a==="fire"){if(c.on)X.fire();else X.fireOff();}
+      else if(a==="yt"){if(c.op==="full"&&X.ytFull)X.ytFull(true);else if(c.op==="small"&&X.ytFull)X.ytFull(false);else if(c.op==="app"&&X.ytApp)X.ytApp();}
+      else if(a==="saver"){var sv=String(c.v||"");if(/^(sahne|somine|youtube)$/.test(sv)){S.saver=sv;X.save("klb.saver",sv);if(X.putSet)X.putSet();}}
       else if(a==="idle"){if(c.on)X.showIdle();else wake();}
       else if(a==="tab"){wake();if(X.fireIsOn())X.fireOff();X.closeM();X.showTab(c.k==="oyunlar"||c.k==="muzik"?c.k:"salon");}
       else if(a==="game"){wake();X.closeM();if(c.id)X.openGame(c.id,!!c.direct);}
@@ -1026,47 +1042,319 @@ X.renderGames();X.paintSug();
     var o=st();if(msg)o.msg=msg;return o;
   };
 })();
-/* ---------- senkron: tablet (merkez) · TV · iPhone — ortak müzik, ses TV'den ---------- */
+/* ---------- Plak: YouTube caz listeleri — gömülü oynatıcı (plakta, köşede, tam ekran, ekran koruyucuda) ----------
+   Ses tek ekrandan çıkar (TV açıksa TV). O ekranda oynatıcı görünür; diğerinde videonun kapağı ve adı durur.
+   Reklamsız/Premium için "YouTube uygulamasında aç": aynı liste cihazın kendi YouTube uygulamasında açılır. */
 (function(){
-  var B=window.KLBTapo;if(!(B&&typeof B.role==="function"&&X.tapoCall))return;
-  var role=X.role=B.role(),rev=-1,applying=false,tvOn=false,pend=null,busy=false;
-  X.audioHere=function(){return role==="tv"||!tvOn;};
-  function cur(){return {i:X.S.juke.i,playing:!!X.S.juke.playing,vol:Math.round(X.au.volume*100)};}
-  X.onJuke=function(){if(applying)return;pend=cur();poll();};
-  function repaint(){applying=true;try{X.paintJuke();}finally{applying=false;}}
-  function apply(m){
-    applying=true;
-    try{
-      if(typeof m.i==="number"&&m.i>=0&&m.i<X.STN.length&&m.i!==X.S.juke.i){X.S.juke.i=m.i;X.save("klb.stn",m.i);}
-      if(typeof m.playing==="boolean")X.S.juke.playing=m.playing;
-      if(typeof m.vol==="number"){var v=Math.max(0,Math.min(100,m.vol))/100;if(Math.abs(X.au.volume-v)>.005){X.au.volume=v;X.save("klb.vol",v);var r=document.getElementById("jvol");if(r)r.value=m.vol;}}
-      X.paintJuke(); /* jukeSync: bu cihaz çalacaksa çalar, değilse susar */
-    }finally{applying=false;}
+  var YL=[["PL-mzrQ96YAOR9tN06bD1SxqCcVuGv8Clq","Jazz Lounge"],["PLctAZRvPWPwMlrib-8YRD92Kl9lZStxeX","Caz & Lounge Restoran"],
+    ["PL-mzrQ96YAOTsg5YQGZWvwJ0ZKWvkJQiB","Café Bossa Nova"],["PLSlAxLSP3WflW_B842JojLQz3rh2bPtNE","Eski caz & swing"],
+    ["PLWYCv2ArcATz7iuUm3VnY7HWtRhHDp3zz","New York Jazz Lounge"],["PLI435nYuogYq1Uro43H4xKYAGtFymZRdJ","Sakin caz"],
+    ["PLdKtZr-uwwSs6uUJFS8uUybCHa-2_RD0-","Sabah cazı & bossa"],["PLPhdWVy7B3-p3LKt2t0Jc99npq5ki5XrJ","Bossa Nova Jazz"]];
+  X.YL=YL;
+  var J=X.S.juke,B=window.KLBTapo;
+  if(J.y>=YL.length)J.y=0;
+  var css=document.createElement("style");
+  css.textContent=[
+    ".srcsw{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}",
+    ".ytslot{display:none;position:relative;width:min(92vw,52rem);aspect-ratio:16/9;border-radius:1rem;overflow:hidden;background:#000 center/cover no-repeat;border:1px solid var(--line);box-shadow:0 1.5rem 4rem rgba(0,0,0,.55)}",
+    ".ytslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}",
+    ".ytslot .yc{position:absolute;left:0;right:0;bottom:0;padding:1.2rem 1.2rem .9rem;background:linear-gradient(transparent,rgba(0,0,0,.8));font-family:Inter,sans-serif;color:#f1e6d0;display:flex;flex-direction:column;gap:.2rem}",
+    ".ytslot .yc b{font-family:var(--serif);font-weight:500;font-size:1.1rem;color:var(--gold1)}.ytslot .yc span{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.75}",
+    ".ybox{position:fixed;z-index:86;background:#000;border-radius:.8rem;overflow:hidden;box-shadow:0 1rem 3rem rgba(0,0,0,.6);display:none}",
+    ".ybox .ysh,.ybox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+    ".ybox.m-plak,.ybox.m-mini,.ybox.m-full,.ybox.m-saver,.ybox.m-hide{display:block}.ybox.m-plak{z-index:30}",
+    ".ybox.m-hide{visibility:hidden;left:0;top:0;width:356px;height:200px;pointer-events:none}",
+    ".ybox.m-mini{right:2vmin;bottom:calc(6rem + var(--safe-b,0px));width:356px;height:200px;border:1px solid rgba(207,165,92,.5)}",
+    ".ybox.m-full,.ybox.m-saver{left:0;top:0;width:100vw;height:100vh;border-radius:0;z-index:97}",
+    ".ybox .ycatch{position:absolute;inset:0;display:none;z-index:2;cursor:pointer}.ybox.m-saver .ycatch,.ybox.m-mini .ycatch{display:block}",
+    ".ybox .ybar{position:absolute;top:1.2rem;right:1.2rem;z-index:3;display:none;gap:.6rem}.ybox.m-full .ybar{display:flex}",
+    ".ytb{flex-wrap:wrap;justify-content:center}",
+    "body.ytsrc #v-muzik .np .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+    /* yatay TV: video solda, başlık ve düğmeler sağda */
+    "@media (orientation:landscape){body.tvmode.ytsrc #juke{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:1.6rem;row-gap:.7rem;align-items:center;justify-items:center}",
+    "body.tvmode.ytsrc #juke>*{grid-column:2}body.tvmode.ytsrc #juke>.srcsw,body.tvmode.ytsrc #juke>.amb,body.tvmode.ytsrc #juke>.note{grid-column:1 / -1}",
+    "body.tvmode.ytsrc #juke>.ytslot{grid-column:1;grid-row:2 / span 3;width:auto;height:44vh;max-width:100%;align-self:start}",
+    "body.tvmode.ytsrc #v-muzik .np .t{font-size:1.25rem}}"
+  ].join("");
+  document.head.appendChild(css);
+
+  /* Plak arayüzü: kaynak seçimi, liste çipleri, video alanı */
+  var sw=mk("div","srcsw",'<button class="chip" data-s="loc">Kafkas plakları</button><button class="chip" data-s="yt">YouTube caz</button>');
+  var juke=$("#juke");juke.insertBefore(sw,$("#vinyl"));
+  var slot=mk("div","ytslot",'<img alt=""><div class="yc"><b></b><span></span></div>');juke.insertBefore(slot,$("#vinyl"));
+  var yb=mk("div","brow ytb",'<button class="b sm" id="ytFull">Tam ekran</button><button class="b sm" id="ytApp">YouTube uygulamasında aç</button>');
+  var br=$("#juke .brow");br.parentNode.insertBefore(yb,br.nextSibling);
+  var amb=$("#juke .amb"),stnRow=amb?amb.children[0]:null;
+  var ytRow=mk("div","r",'<div class="slab">YouTube</div><div class="chips" id="ytChips"></div>');
+  if(amb)amb.insertBefore(ytRow,amb.children[1]);
+  YL.forEach(function(y,i){var c=mk("button","chip");c.textContent=y[1];c.onclick=function(){ytGo(i);};$("#ytChips").appendChild(c);});
+  $$(".chip",sw).forEach(function(c){c.onclick=function(){ytSrc(c.dataset.s);};});
+  var ybox=mk("div","ybox",'<div class="ysh"></div><div class="ycatch" tabindex="-1"></div><div class="ybar"><button class="b sm" id="ytSmall">Küçült</button><button class="b sm" id="ytNextV">Sonraki video</button></div>');
+  document.body.appendChild(ybox);
+
+  var player=null,ready=false,creating=false,apiLoading=false,apiWait=[],curList=null,shuffled=false,full=false,mode="off",now={id:"",t:""},ourPause=0;
+  function here(){return !X.audioHere||X.audioHere();}
+  function api(cb){
+    if(window.YT&&window.YT.Player){cb();return;}
+    apiWait.push(cb);
+    window.onYouTubeIframeAPIReady=function(){var w=apiWait;apiWait=[];w.forEach(function(f){try{f();}catch(e){}});};
+    if(apiLoading)return;apiLoading=true;
+    var sc=document.createElement("script");sc.src="https://www.youtube.com/iframe_api";
+    sc.onerror=function(){apiLoading=false;apiWait=[];creating=false;toast("YouTube yüklenemedi. İnternet bağlantısını kontrol et.","warn");};
+    document.head.appendChild(sc);
   }
-  function tvState(){try{var s=window.KLBRemote&&window.KLBRemote('{"a":"state"}');return s&&{tab:s.tab,fire:s.fire,idle:s.idle,game:s.game};}catch(e){return null;}}
-  function poll(){
-    if(busy)return;busy=true;
-    var p={},sent=pend;pend=null;
-    if(sent){p.music=sent;p.by=role;}
-    if(role==="tv"){var ts=tvState();if(ts)p.tvState=ts;}
-    X.tapoCall("hub",[JSON.stringify(p)],function(o){
-      busy=false;
-      if(!o||o.ok===false||!o.music){if(sent&&!pend)pend=sent;return;}
-      var was=tvOn;tvOn=!!o.tvOnline;
-      if(o.music.rev!==rev){rev=o.music.rev;if(!pend)apply(o.music);}
-      else if(was!==tvOn)repaint();
-      if(o.cmds&&o.cmds.length&&window.KLBRemote)o.cmds.forEach(function(c){try{window.KLBRemote(JSON.stringify(c));}catch(e){}});
-      if(pend)setTimeout(poll,0);
+  function list(){return YL[(J.y|0)%YL.length][0];}
+  function create(){
+    if(player||creating)return;creating=true;
+    api(function(){
+      if(player||J.src!=="yt"||!here()){creating=false;return;}
+      var o=encodeURIComponent(location.origin),f=document.createElement("iframe");
+      f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");f.setAttribute("allowfullscreen","");f.setAttribute("frameborder","0");
+      f.setAttribute("referrerpolicy","strict-origin-when-cross-origin"); /* sayfa referans göndermiyor; YouTube ise kaynağı ister (hata 153) */
+      curList=list();shuffled=false;
+      f.src="https://www.youtube.com/embed/videoseries?list="+curList+"&enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&origin="+o+"&widget_referrer="+o;
+      $(".ysh",ybox).appendChild(f);
+      try{player=new YT.Player(f,{events:{onReady:onReady,onStateChange:onState,onError:onErr}});}catch(e){player=null;}
+      creating=false;place(want());
     });
   }
-  X.syncNow=poll;
-  if(role==="hub")pend=cur(); /* merkez yeniden açıldı: tabletteki son durum geçerli */
-  poll();setInterval(poll,1500);
+  function destroy(){
+    if(player){try{player.destroy();}catch(e){}}
+    player=null;ready=false;curList=null;shuffled=false;$(".ysh",ybox).innerHTML="";
+  }
+  function onReady(){ready=true;apply();}
+  function onState(e){
+    if(e.data===1){
+      if(!shuffled){shuffled=true;try{player.setShuffle(true);var pl=player.getPlaylist();if(pl&&pl.length>2){player.playVideoAt(Math.floor(Math.random()*pl.length));return;}}catch(x){}}
+      if(!J.playing){ourPause=Date.now();try{player.pauseVideo();}catch(x){}}
+      publish();
+    }
+  }
+  function onErr(e){
+    var c=e&&e.data;
+    if(c===153||c===152){toast("YouTube bu ekranda oynatmaya izin vermedi ("+c+"). \"YouTube uygulamasında aç\"ı deneyin.","warn");return;}
+    try{player.nextVideo();}catch(x){} /* gömülemeyen ya da kalkmış video: sıradakine */
+  }
+  function apply(){
+    if(!player||!ready)return;
+    var L=list();
+    if(L!==curList){curList=L;shuffled=false;try{player.loadPlaylist({list:L,listType:"playlist",index:0});}catch(x){}}
+    try{player.setVolume(Math.round(X.au.volume*100));}catch(x){}
+    var st=-1;try{st=player.getPlayerState();}catch(x){}
+    if(J.playing&&st!==1&&st!==3){try{player.playVideo();}catch(x){}}
+    else if(!J.playing&&(st===1||st===3)){ourPause=Date.now();try{player.pauseVideo();}catch(x){}}
+  }
+  function publish(){
+    if(!player||!ready)return;var d=null;try{d=player.getVideoData();}catch(x){}
+    if(d&&d.video_id&&(d.video_id!==now.id||(d.title&&d.title!==now.t))){now={id:d.video_id,t:d.title||""};if(X.put)X.put("ytnow",now);paintUI();}
+  }
+  function want(){
+    if(J.src!=="yt")return "off";
+    if(!here())return "remote";
+    if(!player&&!J.playing)return "off";
+    if(X.idleOn()&&J.playing&&X.S.saver==="youtube")return "saver";
+    if(X.idleOn()||(X.fireIsOn&&X.fireIsOn()))return "hide";
+    if(full)return "full";
+    var ov=document.getElementById("ov");
+    if(X.curTab()==="muzik"&&!X.curGame()&&!(ov&&ov.classList.contains("on")))return "plak";
+    return J.playing?"mini":"hide";
+  }
+  function place(m){
+    mode=m;ybox.className="ybox m-"+m;
+    if(m==="plak"){var r=slot.getBoundingClientRect();ybox.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";}
+    else ybox.style.cssText="";
+  }
+  function paintUI(){
+    var yt=J.src==="yt",y=YL[(J.y|0)%YL.length];
+    document.body.classList.toggle("ytsrc",yt);
+    $$(".chip",sw).forEach(function(c){c.classList.toggle("on",c.dataset.s===(yt?"yt":"loc"));});
+    $$("#ytChips .chip").forEach(function(c,i){c.classList.toggle("on",yt&&i===(J.y|0));});
+    $("#vinyl").style.display=yt?"none":"";slot.style.display=yt?"block":"none";
+    ytRow.style.display=yt?"":"none";if(stnRow)stnRow.style.display=yt?"none":"";
+    yb.style.display=yt?"":"none";$("#ytFull").style.display=here()?"":"none";
+    if(!yt)return;
+    var t=now.t||y[1];
+    ["#trk","#npT"].forEach(function(id){var e=$(id);if(e)e.textContent=t;});
+    ["#trkG","#npG"].forEach(function(id){var e=$(id);if(e)e.textContent="YouTube · "+y[1];});
+    var img=$("img",slot),src=now.id?"https://i.ytimg.com/vi/"+now.id+"/hqdefault.jpg":"";
+    if(img.getAttribute("src")!==src){if(src)img.src=src;else img.removeAttribute("src");}
+    $(".yc b",slot).textContent=t;$(".yc span",slot).textContent=here()?(J.playing?"Yükleniyor…":"Duraklatıldı"):"Ses "+(X.role==="tv"?"tabletten":"TV'den")+" çıkıyor";
+  }
+  function ytSync(){
+    paintUI();
+    var m=want();
+    if(m==="off"||m==="remote"){destroy();place("off");return m;}
+    if(J.playing&&!player)create();
+    apply();place(m);
+    return m;
+  }
+  function ytSrc(s){if(s!=="yt"&&s!=="loc")return;J.src=s;X.save("klb.src",s);if(s==="yt")J.playing=true;full=false;X.paintJuke();}
+  function ytGo(i){if(!(i>=0&&i<YL.length))return;J.y=i;J.src="yt";J.playing=true;now={id:"",t:""};X.save("klb.y",i);X.save("klb.src","yt");X.paintJuke();}
+  function ytStep(d){
+    if(player&&ready){try{if(d<0)player.previousVideo();else player.nextVideo();}catch(x){}return;}
+    if(X.emit)X.emit({t:"yt",op:d<0?"prev":"next"}); /* oynatıcı diğer ekranda */
+  }
+  function ytApp(){
+    var L=list(),url="https://www.youtube.com/"+(now.id?"watch?v="+now.id+"&list="+L:"playlist?list="+L);
+    J.playing=false;X.paintJuke(); /* plak susar, YouTube uygulaması çalar */
+    if(B&&B.openYt){B.openYt(url);}else{window.open(url,"_blank");}
+  }
+  X.ytSync=ytSync;X.ytSrc=ytSrc;X.ytGo=ytGo;X.ytStep=ytStep;X.ytApp=ytApp;
+  X.ytFull=function(on){full=!!on&&J.src==="yt";if(full&&!J.playing){J.playing=true;X.paintJuke();}else ytSync();};
+  X.ytBack=function(){if(mode==="full"){full=false;ytSync();return true;}return false;};
+  X.ytOp=function(e){if(!player||!ready)return;try{if(e.op==="next")player.nextVideo();else if(e.op==="prev")player.previousVideo();}catch(x){}};
+  X.ytNow=function(v){if(v&&typeof v.id==="string"&&!player){now={id:v.id,t:String(v.t||"")};paintUI();}};
+  X.ytNowInfo=function(){return J.src==="yt"?{t:now.t||YL[(J.y|0)%YL.length][1],id:now.id}:null;};
+  X.saverFire=function(){if(X.S.saver!=="somine"||!X.fire||X.fireIsOn())return false;X.fire();return true;};
+  $("#ytFull").onclick=function(){X.ytFull(true);};
+  $("#ytApp").onclick=ytApp;
+  $("#ytSmall").onclick=function(){X.ytFull(false);};
+  $("#ytNextV").onclick=function(){ytStep(1);};
+  $(".ycatch",ybox).addEventListener("click",function(e){e.stopPropagation();if(mode==="saver")X.hideIdle();else if(mode==="mini")X.ytFull(true);});
+  var jv=$("#jvol");if(jv)jv.addEventListener("input",function(){if(player&&ready){try{player.setVolume(+jv.value);}catch(x){}}});
+  window.addEventListener("resize",function(){if(mode==="plak")place("plak");});
+  window.addEventListener("scroll",function(){if(mode==="plak")place("plak");},{passive:true});
+  /* oynatıcı kendiliğinden durduysa (reklam sonrası, ağ) plak durumuna geri getir; kumanda bizim düğmelerimiz */
+  setInterval(function(){if(mode==="plak")place("plak");if(player&&ready){if(J.playing)publish();if(Date.now()-ourPause>3000)apply();}if(J.src==="yt"&&want()!==mode)ytSync();},1000);
+  ytSync();
+})();
+
+/* ---------- senkron 1.9: tablet ⇄ TV eşit — biri kapalıysa diğeri tek başına çalışır, ikisi açıkken ayna ----------
+   Ortak kayıtlar: music (plak), view (sekme + açık oyun), screen (koruyucu, şömine), night (misafirler/skor), set (ayarlar).
+   Oyun içindeki her dokunuş, aynı rastgelelik tohumuyla diğer ekranda tekrarlanır. */
+(function(){
+  var B=window.KLBTapo;if(!(B&&typeof B.pull==="function"))return;
+  var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,ridN=0,lastN=null;
+  var view={tab:"salon",g:null,n:null},scr={idle:false,fire:false};
+  var NOMIRROR={mafya:1}; /* gizli roller: diğer ekranda gösterilmez */
+  function J(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
+  function rid(){return Date.now().toString(36)+"-"+(++ridN);} /* Math.random yok: tohumlu diziyi bozmasın */
+  function put(n,v){if(applying)return;try{B.put(n,JSON.stringify(v));}catch(e){}}
+  function emit(e){if(applying)return;try{B.emit(JSON.stringify(e));}catch(x){}}
+  X.put=put;X.emit=emit;X.syncing=function(){return applying>0;};
+  X.audioHere=function(){return audio;};
+  X.quiet=function(){return !audio;};
+  X.peer=function(){return peer;};
+
+  /* aynı rastgelelik: dokunan ekran tohum seçer, diğeri aynı tohumla tekrarlar */
+  var R0=Math.random,seeded=false;
+  function prng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  X.seedBegin=function(sd){if(seeded)return null;seeded=true;if(sd==null)sd=Math.floor(R0()*4294967296);Math.random=prng(sd);return sd;};
+  X.seedEnd=function(){if(seeded){seeded=false;Math.random=R0;}};
+
+  function pathOf(el){var p=[];while(el&&el.nodeType===1){if(el.id){p.unshift(el.id);return p.join("/");}var i=0,x=el;while((x=x.previousElementSibling))i++;p.unshift(i);el=el.parentElement;}return null;}
+  function byPath(s){var a=String(s).split("/"),el=document.getElementById(a[0]);for(var i=1;el&&i<a.length;i++)el=el.children[+a[i]];return el||null;}
+  var open=false;
+  function endSeed(){if(open){open=false;X.seedEnd();}}
+  document.addEventListener("click",function(e){
+    if(applying)return;var go=document.getElementById("gameov");if(!go||!go.classList.contains("on"))return;
+    if(view.g&&NOMIRROR[view.g])return;
+    var t=e.target;if(!t||t.nodeType!==1||!go.contains(t)||(t.closest&&t.closest("#gback")))return;
+    var p=pathOf(t);if(!p)return;
+    var sd=X.seedBegin();if(sd==null)return;open=true;setTimeout(endSeed,0);
+    var vals=[];Array.prototype.forEach.call(go.querySelectorAll("input,textarea,select"),function(i){var ip=pathOf(i);if(ip)vals.push([ip,i.type==="checkbox"?(i.checked?1:0):i.value]);});
+    emit({t:"c",p:p,sd:sd,v:vals});
+  },true);
+  window.addEventListener("click",endSeed,false);
+  function aClick(e){
+    var go=document.getElementById("gameov");if(!go||!go.classList.contains("on"))return;
+    (e.v||[]).forEach(function(x){var i=byPath(x[0]);if(i){if(i.type==="checkbox")i.checked=!!x[1];else if(i.value!==x[1])i.value=x[1];}});
+    var el=byPath(e.p);if(!el)return;
+    X.seedBegin(e.sd);try{el.click();}finally{X.seedEnd();}
+  }
+
+  X.mirror=function(k,v){
+    if(applying)return;
+    if(k==="tab"){if(view.tab===v)return;view.tab=v;view.at=Date.now();put("view",view);}
+    else if(k==="open"){view.g=v.id;view.d=!!v.d;view.sd=v.sd;view.n=lastN=rid();view.priv=!!NOMIRROR[v.id];view.at=Date.now();put("view",view);}
+    else if(k==="close"){view.g=null;view.n=lastN=rid();view.at=Date.now();put("view",view);}
+    else if(k==="idle"||k==="fire"){if(scr[k]===!!v)return;scr[k]=!!v;scr.at=Date.now();put("screen",scr);}
+    else if(k==="act"){var t=Date.now();if(t-actAt>10000){actAt=t;emit({t:"act"});}}
+  };
+  var NOLS=/^klb\.(stn|vol|night|idle|sfx|saver|src|y|book|ambvol|k|pane|dev|pairSkip)$|^klb\.(upd|tapo|base|sw)/;
+  X.onSave=function(k,v){if(applying||NOLS.test(k))return;var t=JSON.stringify(v);if(t&&t.length<20000)emit({t:"ls",k:k,v:v});};
+  X.putSet=function(){put("set",{idle:X.S.idleSec,sfx:X.sfxOn?X.sfxOn():true,saver:X.S.saver||"sahne"});};
+  function cur(){var j=X.S.juke;return {i:j.i,playing:!!j.playing,vol:Math.round(X.au.volume*100),src:j.src||"loc",y:j.y|0};}
+  X.onJuke=function(){if(!applying)put("music",cur());};
+
+  function aMusic(m){
+    var j=X.S.juke;
+    if(typeof m.i==="number"&&m.i>=0&&m.i<X.STN.length&&m.i!==j.i){j.i=m.i;X.save("klb.stn",m.i);}
+    if((m.src==="yt"||m.src==="loc")&&j.src!==m.src){j.src=m.src;X.save("klb.src",m.src);}
+    if(typeof m.y==="number"&&m.y!==j.y){j.y=m.y;X.save("klb.y",m.y);}
+    if(typeof m.playing==="boolean")j.playing=m.playing;
+    if(typeof m.vol==="number"){var v=Math.max(0,Math.min(100,m.vol))/100;if(Math.abs(X.au.volume-v)>.005){X.au.volume=v;X.save("klb.vol",v);var r=document.getElementById("jvol");if(r)r.value=m.vol;}}
+    X.paintJuke(); /* bu ekran çalacaksa çalar, değilse susar */
+  }
+  function stale(o){return Date.now()-((o&&o.at)||0)>30*60e3;}
+  function aView(v,first){
+    view=v;if(first&&stale(v)){lastN=v.n;return;}
+    if(v.tab&&X.curTab()!==v.tab)X.showTab(v.tab);
+    if(v.n===lastN)return;lastN=v.n;
+    if(v.g&&!v.priv){if(X.curGame()!==v.g){X.closeM();X.seedBegin(v.sd);try{X.openGame(v.g,v.d);}finally{X.seedEnd();}}}
+    else if(!v.g&&X.curGame())X.closeGame();
+  }
+  function aScreen(s,first){
+    scr=s;if(first&&stale(s))return;
+    if(s.fire&&!X.fireIsOn())X.fire();else if(!s.fire&&X.fireIsOn())X.fireOff();
+    if(s.idle&&!X.idleOn())X.showIdle();else if(!s.idle&&X.idleOn())X.hideIdle();
+  }
+  function aSet(v){
+    if(typeof v.idle==="number"&&v.idle!==X.S.idleSec){X.S.idleSec=v.idle;X.save("klb.idle",v.idle);if(X.resetIdle)X.resetIdle();}
+    if(typeof v.sfx==="boolean"&&X.setSfx&&X.sfxOn&&X.sfxOn()!==v.sfx)X.setSfx(v.sfx);
+    if(typeof v.saver==="string"&&v.saver!==X.S.saver){X.S.saver=v.saver;X.save("klb.saver",v.saver);}
+  }
+  function aEv(e){
+    if(!e||!e.t)return;
+    if(e.t==="c")aClick(e);
+    else if(e.t==="ls"&&typeof e.k==="string"&&/^klb\./.test(e.k)&&!NOLS.test(e.k)){try{localStorage.setItem(e.k,JSON.stringify(e.v));}catch(x){}}
+    else if(e.t==="act"){if(X.resetIdle&&!X.idleOn())X.resetIdle();}
+    else if(e.t==="yt"&&X.ytOp)X.ytOp(e);
+  }
+  function tick(){
+    var o=J(B.pull(ver,ss));if(o.ver==null)return;
+    var first=ver===0,r=o.regs||{};peer=o.peer||{};
+    applying++;
+    try{
+      if(!!o.audio!==audio){audio=!!o.audio;X.paintJuke();}
+      if(r.set)aSet(r.set);
+      if(r.night&&X.setNight)X.setNight(r.night);
+      if(r.music)aMusic(r.music);
+      if(r.ytnow&&X.ytNow)X.ytNow(r.ytnow);
+      if(r.view)aView(r.view,first);
+      if(r.screen)aScreen(r.screen,first);
+      if(!first)(o.evs||[]).forEach(function(e){try{aEv(e);}catch(x){}});
+    }catch(x){}finally{applying--;}
+    ver=o.ver;ss=o.seq;
+    if(first){if(!r.music)put("music",cur());if(!r.set)X.putSet();}
+  }
+  X.syncNow=tick;
+  X.onHide=function(){tick();};
+  X.onShow=function(){tick();};
+  tick();setInterval(tick,400);
+})();
+
+/* ---------- Barmen'in kulağı: uygulamada Android'in konuşma tanıması (TV kumandası mikrofonu, tablet) ---------- */
+(function(){
+  var B=window.KLBTapo;if(!(B&&typeof B.canListen==="function"))return;
+  var ok=false;try{ok=B.canListen();}catch(e){}
+  var vmic=$("#vmic"),vs=$("#vstatus");
+  X.voiceResult=function(t,fail){
+    vmic.classList.remove("live");$("#fab").classList.remove("live");
+    if(fail){vs.textContent="Konuşma tanıma açılamadı — yazarak dene.";return;}
+    t=String(t||"").trim();if(!t){vs.textContent="Duyamadım. Mikrofona tekrar dokun.";return;}
+    vs.textContent="“"+t+"”";X.runCommand(t);
+  };
+  if(!ok)return;
+  vmic.onclick=function(){vs.textContent="Dinliyorum…";vmic.classList.add("live");$("#fab").classList.add("live");B.listen();};
+  /* Barmen düğmesi: pencere açılır ve hemen dinler */
+  $("#fab").addEventListener("click",function(){setTimeout(function(){$("#vinfo").textContent="Söyle: “barı aç”, “ışıkları kapat”, “müziği kıs”, “YouTube caz”, “şömine”, “trivia başlat”…";vmic.click();},200);});
 })();
 
 /* ---------- geri tuşu (TV kumandası / tablet) ---------- */
 X.back=function(){
   var ov=document.getElementById("ov"),vov=document.getElementById("vov");
+  if(X.ytBack&&X.ytBack())return true;
   if(X.fireIsOn&&X.fireIsOn()){X.fireOff();return true;}
   if(ov&&ov.classList.contains("on")){X.closeM();return true;}
   if(vov&&vov.classList.contains("on")){X.closeVoice();return true;}
@@ -1134,7 +1422,7 @@ X.back=function(){
     }
     if((e.key==="Enter"||e.keyCode===23)&&a&&a!==document.body&&!NATIVE[a.tagName]){e.preventDefault();a.click();}
   },true);
-  /* TV ilk açılış: tablete bağlı değilse bağlantı ekranı */
-  setTimeout(function(){try{var I=JSON.parse(window.KLBTapo.info()||"{}");if(!I.paired&&X.tvSetup)X.tvSetup();}catch(e){}},1500);
+  /* TV ilk açılış: tabletle eşleşmemişse (ve "şimdilik geç" denmemişse) eşleştirme ekranı */
+  setTimeout(function(){try{var I=JSON.parse(window.KLBTapo.info()||"{}");if(!I.paired&&!load("klb.pairSkip",0)&&X.pairSetup)X.pairSetup();}catch(e){}},1500);
 })();
 })();
