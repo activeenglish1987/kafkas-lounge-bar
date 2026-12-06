@@ -615,7 +615,8 @@ var tracks=STN.map(function(x){return x.n;});
 S.juke.i=Math.min(STN.length-1,Math.max(0,+load("klb.stn",0)||0));
 var au=new Audio();au.preload="none";au.volume=load("klb.vol",.8);var auU="";
 function jukeSync(){
-  if(S.juke.playing){var st=STN[S.juke.i];if(auU!==st.u){au.src=st.u;auU=st.u;}
+  /* Senkron: ses tek cihazdan çıkar (TV bağlıysa TV). Diğerleri yalnızca durumu gösterir. */
+  if(S.juke.playing&&(!X.audioHere||X.audioHere())){var st=STN[S.juke.i];if(auU!==st.u){au.src=st.u;auU=st.u;}
     try{var p=au.play();if(p&&p.catch)p.catch(function(){jukeFail();});}catch(e){jukeFail();}}
   else if(auU){au.pause();au.removeAttribute("src");try{au.load();}catch(e){}auU="";}
 }
@@ -1025,6 +1026,7 @@ function paintJuke(){
   $("#trk").textContent=t;$("#npT").textContent=t;$("#trkG").textContent=STN[S.juke.i].g;$("#npG").textContent=STN[S.juke.i].g;jukeSync();if(X.paintStn)X.paintStn();
   $("#vinyl").classList.toggle("paused",!p);$("#juke").classList.toggle("playing",p);$("#npCard").classList.toggle("playing",p);
   $("#jpp").textContent=p?"Duraklat":"Çal";$("#npPP").textContent=p?"Duraklat":"Çal";
+  if(X.onJuke)X.onJuke();
 }
 function jukeStep(d){S.juke.i=(S.juke.i+d+tracks.length)%tracks.length;save("klb.stn",S.juke.i);paintJuke();}
 function jukeToggle(){S.juke.playing=!S.juke.playing;paintJuke();}
