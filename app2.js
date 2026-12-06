@@ -909,6 +909,7 @@ X.renderGames();X.paintSug();
   /* Barmen'in aklı (yapay zekâ) için doğrudan priz/sahne işlemleri */
   X.tapoSlot=function(slot,want){if(!st||!st.account){openSetup();return false;}var t=tiles[slot];if(!t)return false;if(t.classList.contains("on")!==!!want)toggle(slot);return true;};
   X.tapoRun=function(id){if(!st||!st.account){openSetup();return false;}runScene(id,true);return true;};
+  X.tapoReady=function(){return !!(st&&st.account);};
   X.tapoList=function(){return NM.map(function(n,i){return {slot:i,name:n,on:!!(tiles[i]&&tiles[i].classList.contains("on"))};});};
   X.tapoVoice=function(has,off){
     if(has("akşam","lounge","misafir")){runScene("aksam",true);return "Akşam sahnesi açılıyor.";}

@@ -31,15 +31,17 @@ var INV=[
  {id:"choc",n:"Rioba Çikolata",k:"Şurup",col:"#4a2614",syr:1,a:["cikolata","cikolata surubu"]},
  {id:"peach",n:"Fo Şeftali",k:"Şurup",col:"#f3a253",syr:1,a:["seftali","seftali surubu","peach"]},
  {id:"rasp",n:"Fo Ahududu",k:"Şurup",col:"#c5214a",syr:1,a:["ahududu","frambuaz","ahududu surubu"]},
+ {id:"kahve",n:"Çekirdek kahve",k:"Siemens EQ makinede taze çekilir",col:"#3b2416",a:["kahve","cekirdek","espresso"]},
+ {id:"sut",n:"Süt",k:"Makinenin süt sistemi",col:"#f3ede2",a:["sut"]},
  {id:"sotb",n:"Fo Sex on the Beach",k:"Kokteyl karışımı (alkolsüz)",col:"#f2683a",syr:1,a:["sex on the beach","seks on di bic","sotb"]}
 ];
 var IV={};INV.forEach(function(v){IV[v.id]=v;});
 
 /* ================= menü ================= */
-var CATS=[["imza","İmza"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
+var CATS=[["imza","İmza"],["sicak","Sıcak & Kahve"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
 var CN={};CATS.forEach(function(c){CN[c[0]]=c[1];});
-var TAG={ferah:"ferah",tatli:"tatlı",eksi:"ekşi",sert:"sert",meyveli:"meyveli",hafif:"hafif",sicak:"sıcak",bitkisel:"bitkisel",paylasim:"paylaşımlık",kopuklu:"köpüklü"};
-var GL={highball:"Uzun bardak",rocks:"Tumbler",wine:"Şarap kadehi",flute:"Flüt",coupe:"Coupe kadeh",shot:"Shot bardağı",raki:"Rakı kadehi",pitcher:"Sürahi",mug:"Isıya dayanıklı bardak"};
+var TAG={ferah:"ferah",tatli:"tatlı",eksi:"ekşi",sert:"sert",meyveli:"meyveli",hafif:"hafif",sicak:"sıcak",bitkisel:"bitkisel",paylasim:"paylaşımlık",kopuklu:"köpüklü",kahve:"kahveli"};
+var GL={highball:"Uzun bardak",rocks:"Tumbler",wine:"Şarap kadehi",flute:"Flüt",coupe:"Coupe kadeh",shot:"Shot bardağı",raki:"Rakı kadehi",pitcher:"Sürahi",mug:"Isıya dayanıklı bardak",cup:"Fincan",demi:"Espresso fincanı",latte:"Latte bardağı"};
 var SL=["Alkolsüz","Hafif","Orta","Sert"];
 /* i: [şişe ("a|b" = hangisi varsa), ml] · x: stok dışı ek (su, buz…) · m: yöntem · st: özel adımlar */
 var R=[
@@ -60,6 +62,58 @@ var R=[
   d:"Sex on the Beach karışımı gin ile buluşur: tropik, pembe, ferah."},
  {id:"nane",n:"Nane Bahçesi",c:"imza",g:"coupe",m:"shake",s:2,t:["ferah","eksi"],i:[["tanq",50],["lime",20],["nane",10]],img:"c_southside",
   d:"Southside'dan ilham: gin, misket limonu ve nane. Çalkalanır, buz gibi süzülür."},
+ /* --- sıcak & kahve: Siemens EQ (tuşlar: Espresso · Caffè Crema · Cappuccino · Latte Macchiato · 2 fincan; diğerleri ekran menüsünde) --- */
+ {id:"k_esp",n:"Espresso",c:"sicak",g:"demi",m:"machine",s:0,t:["sicak","kahve"],i:[["kahve","1 shot · 40 ml"]],a:["espresso"],
+  d:"Taze çekilmiş, kaymaklı, kısa ve yoğun.",
+  st:["Espresso fincanını ısıt (birkaç saniye sıcak suyla çalkala).","Makinede ilk tuşa, Espresso'ya bas.","Yanına küçük bir bardak su koy; hemen servis et."]},
+ {id:"k_dop",n:"Double Espresso",c:"sicak",g:"demi",m:"machine",s:0,t:["sicak","kahve"],i:[["kahve","2 shot · 80 ml"]],a:["double espresso","duble espresso","duble"],
+  d:"Uzun gecelerin kahvesi: iki shot espresso.",
+  st:["Fincanı yerleştir.","Espresso tuşuna iki kez bas (makine iki shot ayrı çeker; ikinci shot için yeniden bas).","Yanına su, hemen servis."]},
+ {id:"k_macch",n:"Espresso Macchiato",c:"sicak",g:"demi",m:"machine",s:0,t:["sicak","kahve"],i:[["kahve","1 shot"],["sut","bir kaşık köpük"]],a:["macchiato","makyato","espresso macchiato"],
+  d:"Espresso, üstünde bir kaşık süt köpüğü.",
+  st:["Süt hortumunu soğuk süte daldır.","Ekrandaki içecek menüsünden Espresso Macchiato'yu seç.","Makine 'Süt sistemi temizlensin' derse onayla; hortumu suya daldır."]},
+ {id:"k_crema",n:"Caffè Crema",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","hafif"],i:[["kahve","125 ml"]],a:["caffe crema","kafe krema","crema","filtre kahve","sade kahve"],
+  d:"Kremalı, yumuşak, uzun içimli kahve. Filtre kahve sevenlere.",
+  st:["Fincanı yerleştir.","İkinci tuşa, Caffè Crema'ya bas.","Şeker ya da süt isteyene sor."]},
+ {id:"k_amer",n:"Americano",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","hafif"],i:[["kahve","1 shot"]],x:[["Sıcak su",120]],a:["americano","amerikano"],
+  d:"Espresso ve sıcak su: sade, temiz bir fincan.",
+  st:["Fincana makinenin sıcak su seçeneğiyle (ekran menüsü) 120 ml su al.","Fincanı yeniden yerleştir, Espresso tuşuna bas; kaymak üstte kalsın.","Sade servis et."]},
+ {id:"k_capp",n:"Cappuccino",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve"],i:[["kahve","1 shot"],["sut","100 ml köpük"]],a:["cappuccino","kapucino","kapicino","kapuccino"],
+  d:"Espresso, sıcak süt ve kalın, ipeksi köpük.",
+  st:["Süt hortumunu soğuk süte daldır (süt ne kadar soğuksa köpük o kadar iyi).","Fincanı çıkışın altına koy.","Üçüncü tuşa, Cappuccino'ya bas: önce süt köpüğü, sonra espresso gelir.","İstersen üstüne bir damla çikolata şurubuyla desen çiz.","Makine 'Süt sistemi temizlensin' derse onayla; hortumu suya daldır."]},
+ {id:"k_latte",n:"Latte Macchiato",c:"sicak",g:"latte",m:"machine",s:0,t:["sicak","kahve","hafif"],i:[["kahve","1 shot"],["sut","200 ml"]],a:["latte macchiato","latte makyato","latte"],
+  d:"Uzun bardakta üç kat: süt, espresso, köpük.",
+  st:["Süt hortumunu soğuk süte daldır.","Uzun latte bardağını çıkışın altına koy (çıkışı yukarı kaldır).","Dördüncü tuşa, Latte Macchiato'ya bas; katlar kendiliğinden oluşur.","Karıştırmadan, uzun kaşıkla servis et.","Makine 'Süt sistemi temizlensin' derse onayla."]},
+ {id:"k_cl",n:"Caffè Latte",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","hafif"],i:[["kahve","1 shot"],["sut","150 ml"]],a:["caffe latte","kafe latte","sutlu kahve"],
+  d:"Bol sıcak süt, az köpük: yumuşacık sütlü kahve.",
+  st:["Süt hortumunu soğuk süte daldır.","Büyük fincanı yerleştir.","Ekrandaki içecek menüsünden Caffè Latte'yi seç.","Makine 'Süt sistemi temizlensin' derse onayla."]},
+ {id:"k_mocha",n:"Kafkas Mocha",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","tatli"],i:[["choc",20],["kahve","1 shot"],["sut","100 ml köpük"]],a:["mocha","moka","cikolatali kahve"],
+  d:"Rioba çikolata, espresso ve süt köpüğü. Tatlı sevenlerin kahvesi.",
+  st:["Fincanın dibine 20 ml çikolata şurubu koy.","Süt hortumunu soğuk süte daldır, fincanı yerleştir.","Cappuccino tuşuna bas.","Kaşıkla bir kez karıştır; üstüne bir damla çikolata."]},
+ {id:"k_nmocha",n:"Naneli Mocha",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","tatli","ferah"],i:[["choc",15],["nane",8],["kahve","1 shot"],["sut","100 ml köpük"]],a:["naneli mocha","nane mocha","naneli kahve"],
+  d:"Çikolata ve nane: kışın en sevilen ikili, espressoyla.",
+  st:["Fincana 15 ml çikolata ve 8 ml nane şurubu koy.","Süt hortumunu süte daldır, fincanı yerleştir.","Cappuccino tuşuna bas.","Bir kez karıştır, servis et."]},
+ {id:"k_amocha",n:"Ahududulu Mocha",c:"sicak",g:"cup",m:"machine",s:0,t:["sicak","kahve","tatli","meyveli"],i:[["choc",15],["rasp",10],["kahve","1 shot"],["sut","100 ml köpük"]],a:["ahududulu mocha","ahududu mocha"],
+  d:"Bitter çikolata ve ahududu, kadife gibi süt köpüğüyle.",
+  st:["Fincana 15 ml çikolata ve 10 ml ahududu şurubu koy.","Süt hortumunu süte daldır, fincanı yerleştir.","Cappuccino tuşuna bas.","Bir kez karıştır, servis et."]},
+ {id:"k_hcik",n:"Sıcak Çikolata",c:"sicak",g:"mug",m:"machine",s:0,t:["sicak","tatli"],i:[["choc",35],["sut","200 ml sıcak süt"]],a:["sicak cikolata"],
+  d:"Rioba çikolata ve makinenin sıcak sütü. Kahvesiz, çocuklar da içer.",
+  st:["Bardağa 35 ml çikolata şurubu koy.","Süt hortumunu süte daldır.","Ekrandaki menüden Sıcak süt'ü seç (200 ml).","İyice karıştır; istersen üstüne süt köpüğü (menüden Süt köpüğü)."]},
+ {id:"k_hnane",n:"Naneli Sıcak Çikolata",c:"sicak",g:"mug",m:"machine",s:0,t:["sicak","tatli","ferah"],i:[["choc",30],["nane",10],["sut","200 ml sıcak süt"]],a:["naneli sicak cikolata","naneli cikolata"],
+  d:"After Eight tadında: çikolata, nane, sıcak süt.",
+  st:["Bardağa 30 ml çikolata ve 10 ml nane şurubu koy.","Süt hortumunu süte daldır.","Ekran menüsünden Sıcak süt'ü seç.","Karıştır, servis et."]},
+ {id:"k_esoda",n:"Espresso Soda Limon",c:"sicak",g:"highball",m:"machine",s:0,t:["ferah","kahve"],i:[["soda",120],["kahve","1 shot"]],a:["espresso soda","espresso tonik","kahveli soda"],
+  d:"Buz, Uludağ limonlu soda ve üstüne taze espresso. Soğuk ve ferah.",
+  st:["Uzun bardağı buzla doldur, 120 ml Uludağ limonlu soda koy.","Espressoyu ayrı bir fincana çek (Espresso tuşu).","Espressoyu sodanın üstüne yavaşça dök; katlar ayrı dursun.","Karıştırmadan servis et."]},
+ {id:"k_tenn",n:"Tennessee Kahvesi",c:"sicak",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli"],i:[["jdh",40],["kahve","125 ml"],["sut","köpük"]],a:["tennessee kahvesi","balli kahve","viskili kahve"],
+  d:"Jack Daniel's Honey, Caffè Crema ve süt köpüğü: Irish coffee'nin ballı Tennessee kuzeni.",
+  st:["Isınmış fincana 40 ml Tennessee Honey koy.","Caffè Crema tuşuna bas.","Ekran menüsünden üstüne Süt köpüğü al.","Karıştırmadan servis et; köpüğün içinden içilir."]},
+ {id:"k_jmocha",n:"Jack Mocha",c:"sicak",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli","sert"],i:[["jd",30],["choc",15],["kahve","1 shot"],["sut","100 ml köpük"]],a:["jack mocha","viskili mocha"],
+  d:"Old No.7, çikolata ve cappuccino. Gece yarısı tatlısı.",
+  st:["Fincana 30 ml Jack Daniel's ve 15 ml çikolata şurubu koy.","Süt hortumunu süte daldır, fincanı yerleştir.","Cappuccino tuşuna bas.","Bir kez karıştır, servis et."]},
+ {id:"k_jager",n:"Jäger Espresso",c:"sicak",g:"demi",m:"machine",s:2,t:["kahve","bitkisel","sert"],i:[["jager",20],["kahve","1 shot"]],a:["jager espresso","jagerli espresso"],
+  d:"Espressonun üstüne buz gibi Jägermeister. Sıcak-soğuk tek yudum.",
+  st:["Espresso fincanına Espresso tuşuyla bir shot çek.","Üstüne dondurucudan 20 ml Jägermeister ekle.","Hemen servis: sıcakla soğuk karışmadan."]},
  /* --- klasikler --- */
  {id:"hb",n:"Whisky Highball",c:"klasik",g:"highball",m:"build",s:1,t:["ferah","hafif"],i:[["dimple|jd",50],["pell",150]],img:"c_highball",
   d:"Japon usulü: bol buz, iyi viski, çok soğuk maden suyu."},
@@ -158,7 +212,7 @@ X.setMenuStore=function(v){
 /* ================= renk ve bardak çizimi ================= */
 function hex(c){c=c.replace("#","");return [parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)];}
 function mixCol(r){
-  var s=[0,0,0],w=0;r.i.forEach(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]],ml=+e[1]||60,k=v.mix?.35:v.syr?2.2:1,c=hex(v.col);for(var j=0;j<3;j++)s[j]+=c[j]*ml*k;w+=ml*k;});
+  var s=[0,0,0],w=0;r.i.forEach(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]],ml=+e[1]||(v.id==="kahve"?45:v.id==="sut"?(/\d+/.test(e[1])?+String(e[1]).match(/\d+/)[0]:30):60),k=v.mix?.35:v.syr?2.2:v.id==="kahve"?3:1,c=hex(v.col);for(var j=0;j<3;j++)s[j]+=c[j]*ml*k;w+=ml*k;});
   if(r.x)r.x.forEach(function(e){if(+e[1]){var k=.25;[240,240,236].forEach(function(c,j){s[j]+=c*e[1]*k;});w+=e[1]*k;}});
   return "rgb("+s.map(function(x){return Math.round(x/w);}).join(",")+")";
 }
@@ -166,7 +220,7 @@ var gid=0;
 function shade(c,f){var m=c.match(/\d+/g).map(Number);return "rgb("+m.map(function(x){return Math.max(0,Math.min(255,Math.round(x*f)));}).join(",")+")";}
 function glassSVG(r){
   var col=mixCol(r),g=r.g,id="mg"+(++gid),has=function(k){return r.i.some(function(e){return e[0].indexOf(k)>-1;});};
-  var fizz=r.i.some(function(e){var v=IV[e[0].split("|")[0]];return v.mix||v.id==="brut";}),ice=/highball|rocks|raki|pitcher/.test(g)&&r.m!=="pour",mint=has("nane"),lime=has("lime")||has("soda");
+  var fizz=r.i.some(function(e){var v=IV[e[0].split("|")[0]];return v.mix||v.id==="brut";}),ice=/highball|rocks|raki|pitcher/.test(g)&&r.m!=="pour"&&r.t.indexOf("sicak")<0,mint=has("nane"),lime=has("lime")||has("soda");
   var S={ /* [bardak yolu, sıvı yolu, sıvının üst y'si, kenar x1,x2] */
     highball:["M32 16 L36 110 Q50 114 64 110 L68 16","M34.5 40 L37.5 107 Q50 111 62.5 107 L65.5 40Z",40,34,66],
     rocks:["M26 52 L30 108 Q50 113 70 108 L74 52","M28 66 L31.5 105 Q50 110 68.5 105 L72 66Z",66,28,72],
@@ -176,6 +230,9 @@ function glassSVG(r){
     shot:["M36 64 L39 108 Q50 111 61 108 L64 64","M37.5 76 L40 106 Q50 109 60 106 L62.5 76Z",76,38,62],
     raki:["M39 12 L40 110 Q50 113 60 110 L61 12","M39.6 34 L40.6 107 Q50 110 59.4 107 L60.4 34Z",34,40,60],
     pitcher:["M28 22 L24 108 Q50 114 76 108 L72 22 L80 16 M76 40 Q92 44 90 64 Q88 80 74 84","M27.2 42 L25.6 105 Q50 111 74.4 105 L72.8 42Z",42,27,73],
+    cup:["M24 62 L28 100 Q50 106 72 100 L76 62 M75 70 Q90 71 88 82 Q86 92 73 92 M14 106 Q50 114 86 106","M25.4 70 L28.6 98 Q50 103 71.4 98 L74.6 70Z",70,26,74],
+    demi:["M32 72 L35 102 Q50 106 65 102 L68 72 M67 78 Q78 79 77 87 Q76 94 66 94 M22 108 Q50 114 78 108","M33.2 80 L35.6 100 Q50 104 64.4 100 L66.8 80Z",80,34,66],
+    latte:["M36 10 L38 110 Q50 113 62 110 L64 10","M36.8 30 L38.6 107 Q50 110 61.4 107 L63.2 30Z",30,37,63],
     mug:["M28 34 L30 108 Q50 112 70 108 L72 34 M71 50 Q88 52 86 70 Q84 86 70 88","M29.2 50 L31 105 Q50 109 69 105 L70.8 50Z",50,29,71]
   }[g]||null;if(!S)S=["M32 16 L36 110 Q50 114 64 110 L68 16","M34.5 40 L37.5 107 Q50 111 62.5 107 L65.5 40Z",40,34,66];
   var o='<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+shade(col,1.12)+'" stop-opacity=".95"/><stop offset="1" stop-color="'+shade(col,.62)+'"/></linearGradient>'+
@@ -188,6 +245,9 @@ function glassSVG(r){
   o+='<path d="M'+(x1+1)+' '+top+' Q50 '+(top+2.5)+' '+(x2-1)+' '+top+'" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none"/>';
   if(ice){for(var k=0;k<(g==="rocks"?2:3);k++){var ix=x1+4+((k*13)%Math.max(8,w-16)),iy=top+4+k*(g==="rocks"?12:15);o+='<rect x="'+ix+'" y="'+iy+'" width="'+Math.min(13,w*.42)+'" height="'+Math.min(12,w*.38)+'" rx="2.5" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".45" stroke-width=".8" transform="rotate('+(k%2?12:-9)+' '+(ix+6)+' '+(iy+6)+')"/>';}}
   if(fizz){for(var b=0;b<9;b++){var bx=x1+3+((b*37)%Math.max(6,w-6)),by=top+8+((b*23)%60);if(by<106)o+='<circle cx="'+bx+'" cy="'+by+'" r="'+(0.8+(b%3)*.45)+'" fill="#fff" opacity=".55"><animate attributeName="cy" values="'+by+';'+(top+2)+'" dur="'+(2.2+(b%4)*.6)+'s" repeatCount="indefinite"/></circle>';}}
+  if(has("kahve")||has("sut")){if(has("sut")&&r.g!=="demi")o+='<path d="M'+(x1+1)+' '+top+' L'+(x2-1)+' '+top+' L'+(x2-1.4)+' '+(top+(g==="latte"?24:9))+' L'+(x1+1.4)+' '+(top+(g==="latte"?24:9))+'Z" fill="#f6efe2" opacity=".92"/>'+(g==="latte"?'<path d="M'+(x1+1.6)+' '+(top+46)+' L'+(x2-1.6)+' '+(top+46)+' L'+(x2-2)+' '+(top+62)+' L'+(x1+2)+' '+(top+62)+'Z" fill="#6b4226" opacity=".85"/>':"");
+    else if(r.g!=="highball")o+='<ellipse cx="50" cy="'+(top+1)+'" rx="'+(w/2-1.5)+'" ry="2.6" fill="#c08a52" opacity=".9"/>';
+    if(r.t.indexOf("sicak")>-1)o+='<path d="M44 '+(top-8)+' q-4 -7 0 -14 M52 '+(top-10)+' q-4 -7 0 -14" stroke="#f3d9a0" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round"><animate attributeName="opacity" values=".2;.9;.2" dur="3s" repeatCount="indefinite"/></path>';}
   if(r.m==="warm")o+='<path d="M42 28 q-4 -7 0 -14 M50 26 q-4 -7 0 -14 M58 28 q-4 -7 0 -14" stroke="#f3d9a0" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round"><animate attributeName="opacity" values=".2;.9;.2" dur="3s" repeatCount="indefinite"/></path>';
   if(lime&&/highball|rocks|wine|coupe|pitcher/.test(g)){var lx=x2-3,ly=top-6;o+='<circle cx="'+lx+'" cy="'+ly+'" r="8" fill="#c9dc4a" stroke="#eef6b0" stroke-width="1.2"/><path d="M'+lx+' '+(ly-7)+'V'+(ly+7)+'M'+(lx-7)+' '+ly+'H'+(lx+7)+'M'+(lx-5)+' '+(ly-5)+'L'+(lx+5)+' '+(ly+5)+'M'+(lx+5)+' '+(ly-5)+'L'+(lx-5)+' '+(ly+5)+'" stroke="#eef6b0" stroke-width=".7"/>';}
   if(mint)o+='<path d="M'+(x1+6)+' '+(top-2)+' q4 -12 12 -12 q-2 9 -12 12Z" fill="#3fae5a"/><path d="M'+(x1+9)+' '+(top-1)+' q-6 -9 -2 -16 q6 6 2 16Z" fill="#2c8c45"/>';
@@ -210,6 +270,7 @@ function pic(r,cls){var h=picHTML(r,cls);if(!r.img)return h;var d=mk("div");d.in
 function invPic(v){if(!v.img)return '<div class="mipic svg">'+bottleSVG(v)+'</div>';var d=mk("div");d.innerHTML='<div class="mipic"><img loading="lazy" alt="" src="'+imgUrl(v.img)+'" onerror="this.parentNode.classList.add(\'svg\');this.parentNode.innerHTML=this.parentNode.getAttribute(\'data-svg\')"></div>';d.firstChild.setAttribute("data-svg",bottleSVG(v));return d.innerHTML;}
 
 /* ================= tarif adımları ================= */
+function qty(v){return typeof v==="number"?v+" ml":String(v);}
 function ingLine(e){var v=IV[pick(e[0])||e[0].split("|")[0]];return {n:v.n,ml:e[1],v:v};}
 function steps(r){
   if(r.st)return r.st.map(function(x){return {x:x,tm:/çalkala/i.test(x)?15:0};});
@@ -246,6 +307,7 @@ function suggest(o){
       if(hr>=16&&hr<20&&r.s<=1){s+=1;why.push("akşamüstüne hafif");}
       if((hr>=23||hr<4)&&(r.c==="shot"||r.s>=3)){s+=1;why.push("gece yarısına");}
       if(winter&&r.t.indexOf("sicak")>-1){s+=1.5;why.push("kış akşamına sıcak");}
+      if(r.c==="sicak"&&r.s===0&&r.t.indexOf("kahve")>-1){if(hr>=13&&hr<19){s+=1.2;why.push("öğleden sonra kahvesi");}else if(hr>=22||hr<5)s-=1.5;}
       if(r.c==="imza"){s+=1.2;if(!why.length)why.push("barın imzası");}
       if(r.c==="sarap"||r.c==="sek")s-=.6;
     }
@@ -381,7 +443,7 @@ function paintBadge(){
 /* ---------- ayrıntı ---------- */
 function detail(r){
   if(!r)return;var ok=avail(r),mis=missing(r),g=X.guests?X.guests():[];
-  var ing=r.i.map(function(e){var p=pick(e[0]),v=IV[p||e[0].split("|")[0]];return '<li class="'+(p?"":"no")+'"><span>'+esc(v.n)+'</span><b>'+e[1]+' ml</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
+  var ing=r.i.map(function(e){var p=pick(e[0]),v=IV[p||e[0].split("|")[0]];return '<li class="'+(p?"":"no")+'"><span>'+esc(v.n)+'</span><b>'+esc(qty(e[1]))+'</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
   modal('<div class="mdet">'+pic(r,"mpic")+'<div><h3>'+esc(r.n)+'</h3><div class="meta">'+esc(CN[r.c])+' · '+SL[r.s]+' · '+esc(r.srv||GL[r.g])+(r.tmp?' · '+r.tmp:"")+'</div><p class="mnote" style="margin:0">'+esc(r.d)+'</p>'+
     '<ul>'+ing+'</ul>'+(r.gar?'<div class="mnote">Süs: '+esc(r.gar)+'</div>':"")+(r.pair?'<div class="mnote">Yanına: '+esc(r.pair)+'</div>':"")+
     (ok?"":'<div class="mnote" style="color:#e88">Eksik: '+esc(mis.join(", "))+'</div>')+
@@ -443,8 +505,9 @@ var PR=null,tmI=null;
 function openPrep(r,w,k){
   if(!r)return;closeM();
   PR={r:r,w:w||"",k:k||null,L:steps(r),i:0};
+  if(r.i.some(function(e){return e[0]==="kahve"||e[0]==="sut";})&&X.tapoList&&X.tapoSlot&&X.tapoReady&&X.tapoReady()){try{var bp=X.tapoList()[1];if(bp&&!bp.on&&X.tapoSlot(1,true))toast("Kahve makinesi açılıyor (Bar prizi). Isınması ~1 dk.");}catch(e){}}
   if(k){var o=byKey(k);if(o&&o.st==="y"){o.st="h";}}
-  var ing=r.i.map(function(e){var x=ingLine(e);return '<li><span>'+esc(x.n)+'</span><b>'+e[1]+' ml</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
+  var ing=r.i.map(function(e){var x=ingLine(e);return '<li><span>'+esc(x.n)+'</span><b>'+esc(qty(e[1]))+'</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
   pv.innerHTML='<div class="in"><div>'+pic(r,"mpic")+'<h2>'+esc(r.n)+'</h2><div class="for">'+(PR.w?esc(PR.w)+" için · ":"")+esc(r.srv||GL[r.g])+'</div><ul>'+ing+'</ul></div>'+
     '<div><ol class="sts">'+PR.L.map(function(s){return "<li>"+esc(s.x)+"</li>";}).join("")+'</ol><div class="tmr" id="mTmr" style="display:none"></div>'+
     '<div class="brow" style="justify-content:flex-start"><button class="b" id="mpPrev">Geri</button><button class="b primary lg" id="mpNext">Sonraki</button><button class="b" id="mpClose">Kapat</button></div></div></div>';
@@ -519,7 +582,7 @@ if(X.G){
 
 /* ================= sesli komut ================= */
 function nrm(s){return " "+String(s||"").toLocaleLowerCase("tr").replace(/[çÇ]/g,"c").replace(/[ğĞ]/g,"g").replace(/[ıİ]/g,"i").replace(/[öÖ]/g,"o").replace(/[şŞ]/g,"s").replace(/[üÜ]/g,"u").replace(/[âä]/g,"a").replace(/[’'`]/g,"").replace(/[^a-z0-9]+/g," ").trim()+" ";}
-function aliasesR(r){var a=[nrm(r.n).trim()];a.push(nrm(r.n.replace(/ Kafkas$/,"").replace(/ \(.*\)$/,"")).trim());return a;}
+function aliasesR(r){var a=[nrm(r.n).trim()].concat((r.a||[]).map(function(x){return nrm(x).trim();}));a.push(nrm(r.n.replace(/ Kafkas$/,"").replace(/ \(.*\)$/,"")).trim());return a;}
 function best(t,list,al){var b=null,bl=0;list.forEach(function(x){al(x).forEach(function(a){a=a.trim();if(a.length>2&&a.length>bl&&new RegExp(" "+a.replace(/ /g," ")+"[a-z]{0,4} ").test(t)){b=x;bl=a.length;}});});return b;}
 function findInv(t){return best(t,INV,function(v){return v.a.concat([nrm(v.n).trim()]);});}
 function findRec(t){return best(t,R,aliasesR);}
@@ -555,6 +618,7 @@ X.aiSys.push(function(){
   return ["- drink: the home bar menu. op = 'recipe' (open step-by-step recipe), 'order' (add to the order queue), 'suggest' (show 3 suggestions on the menu screen), 'out' (an ingredient bottle ran out), 'in' (bottle restocked), 'menu' (open the menu screen).",
   "  phrase: for recipe/order/suggest the drink id from the menu below (for order add the guest name after a '|': 'bellini|Ayşe'); for suggest you may instead give comma-separated taste tags ("+Object.keys(TAG).join(", ")+", al0 = alcohol-free) after the id slot like 'tags:ferah,meyveli|Ayşe'; for out/in the ingredient id.",
   "  Suggest drinks only from the menu; never invent drinks or ingredients the bar does not have. When asked what to drink, prefer a 'suggest' action and name your top pick in the reply.",
+  "The bar also has a Siemens EQ bean-to-cup coffee machine (category sicak: espresso, cappuccino, latte, mocha, hot chocolate, coffee cocktails). It is powered by plug 1 (Bar); starting a coffee recipe turns it on.",
   "Bar ingredients: "+INV.map(function(v){return v.id+"="+v.n+(outOf(v.id)?" (OUT)":"");}).join("; "),
   "Menu (available now): "+R.filter(avail).map(function(r){return r.id+"="+r.n+" ["+r.t.join("/")+", "+SL[r.s]+"]";}).join("; ")].join("\n");
 });
