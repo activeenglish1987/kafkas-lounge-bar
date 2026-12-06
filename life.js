@@ -46,8 +46,8 @@ X.memSummary=function(){
 
 /* ---------- karşılama ---------- */
 var wcss=mk("style");wcss.textContent=[
-".wel2{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 50% at 50% 50%,rgba(60,20,24,.82),rgba(5,4,3,.9));opacity:0;pointer-events:none;transition:opacity .8s}",
-".wel2.on{opacity:1}",
+".wel2{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 50% at 50% 50%,rgba(60,20,24,.82),rgba(5,4,3,.9));opacity:0;pointer-events:none;transition:opacity .8s}",
+".wel2.on{opacity:1;pointer-events:auto}",
 ".wel2 .in{text-align:center;padding:2.4rem 3rem;border:1px solid rgba(207,165,92,.6);border-radius:1.4rem;box-shadow:0 0 0 6px rgba(143,44,53,.25),0 30px 80px rgba(0,0,0,.6);background:linear-gradient(180deg,#1d140e,#0f0a07);max-width:80vw}",
 ".wel2 .k{font-size:1rem;letter-spacing:.4em;text-transform:uppercase;color:#cfa55c}",
 ".wel2 .n{font-family:'Cormorant Garamond',Georgia,serif;font-size:5.2rem;line-height:1.05;color:#f3d9a0;margin:.4rem 0;text-shadow:0 0 30px rgba(243,217,160,.25)}",
@@ -82,7 +82,7 @@ X.aiExt.welcome=function(a){var n=String(a.op||"").trim();if(n)X.welcome(n,true)
 /* sesli kurallar (yapay zekâ yokken): "Ahmet geldi", "Ahmet viski sever", "iyi geceler", "karekod" */
 X.preCmds.push(function(t){
   var m=t.match(/^([a-zçğıöşü]{2,14})\s+(geldi|geliyor|burada|hoş geldi)$/);
-  if(m&&["kim","biri","misafir","barmen","müzik","sıra"].indexOf(m[1])<0){X.welcome(m[1],true);return "Hoş geldin "+cap(m[1])+".";}
+  if(m&&["kim","biri","misafir","barmen","müzik","sıra","pizza","yemek","elektrik","su","kargo","kurye","sipariş","paket","herkes","kahve","çay","buz","internet","ses","ışık","doğalgaz","posta","taksi","servis","sipariş","sabah","akşam","gece","yaz","kış","bahar","zam","maaş","fatura"].indexOf(m[1])<0){X.welcome(m[1],true);return "Hoş geldin "+cap(m[1])+".";}
   m=t.match(/^([a-zçğıöşü]{2,14})\s+(.{2,40})\s+(sever|seviyor|içer|içiyor)$/);
   if(m){X.memNote(m[1],m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever"));return "Not aldım: "+cap(m[1])+" "+m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever")+".";}
   if(/karekod|qr|telefonla katıl|misafir kodu/.test(t)&&X.guestQR){X.guestQR();return "Karekod ekranda.";}
@@ -105,8 +105,9 @@ X.slowClose=function(min){
     var k=(Date.now()-t0)/dur;
     if(k>=1){var s=slow;clearInterval(s.iv);slow=null;
       if(X.S.juke.playing&&X.jukeToggle)X.jukeToggle();setVol(s.v0,true);
-      if(X.tapoRun)X.tapoRun("kapanis");if(X.closeGame)X.closeGame();
-      say("İyi geceler. Kafkas kapandı.");setTimeout(function(){if(X.showIdle)X.showIdle();},1500);return;}
+      if(X.closeGame&&X.curGame&&X.curGame())X.closeGame();
+      say("İyi geceler. Kafkas kapanıyor.");setTimeout(function(){if(X.showIdle)X.showIdle();},1500);
+      setTimeout(function(){if(X.tapoRun)X.tapoRun("kapanis");},4500);return;} /* önce veda, sonra prizler (hoparlör kapanmadan duyulsun) */
     setVol(v0*(1-k),true);
   },15000)};
   toast("Yavaş kapanış başladı: "+min+" dakikada müzik kısılacak, sonra ışıklar kapanacak. Vazgeçmek için “iptal” de.");

@@ -28,7 +28,7 @@ var css=mk("style");css.textContent=[
 ".lies{display:flex;flex-direction:column;gap:.7rem;max-width:46rem;margin:1rem auto 0}.lies div{padding:1rem 1.2rem;border-radius:1rem;border:1px solid rgba(207,165,92,.35);background:#140e0a;font-size:1.35rem;text-align:left}.lies div b{color:#cfa55c;margin-right:.6rem}.lies div.lie{border-color:#d36a5c;box-shadow:0 0 0 2px rgba(211,106,92,.5) inset}",
 ".bigw{font-family:'Cormorant Garamond',Georgia,serif;font-size:3.4rem;color:#f3d9a0;text-align:center;letter-spacing:.04em}",
 ".gjoin{display:flex;align-items:center;gap:.6rem}",
-".phw{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .9s}.phw.on{opacity:1}",
+".phw{position:fixed;inset:0;z-index:97;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .9s}.phw.on{opacity:1}",
 ".phw .pol{background:#f6efe2;padding:1rem 1rem 3.2rem;border-radius:.3rem;box-shadow:0 30px 80px rgba(0,0,0,.7);transform:rotate(-2.5deg);max-width:72vw;position:relative}",
 ".phw .pol img{display:block;max-width:68vw;max-height:66vh;object-fit:contain}.phw .pol span{position:absolute;left:0;right:0;bottom:.9rem;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-size:1.6rem;color:#3a2614;font-style:italic}",
 ".phw.bg{background:rgba(5,4,3,.72)}",
@@ -86,7 +86,9 @@ function join(c){
   n=n.charAt(0).toLocaleUpperCase("tr")+n.slice(1);
   var id=String(c.id||""),ex=byName(n),fresh=false;
   if(!/^[a-z0-9]{6,14}$/.test(id))id="";
-  if(ex&&ex.id!==id){if(!id)id=ex.id;else delete P[ex.id];}
+  if(ex&&ex.id!==id){ /* aynı ad: başkasının kimliği (gizli rolü, kartı) asla devredilmez */
+    if(Date.now()-(ex.seen||0)<45000)return {ok:false,err:n+" adı şu an masada kullanılıyor. Soyadının ilk harfini ekle (ör. "+n+" K)."};
+    delete P[ex.id];}
   if(!id)id=rid();
   if(!P[id]||P[id].n!==n)fresh=!ex;
   P[id]={id:id,n:n,seen:Date.now()};saveP();
@@ -233,7 +235,7 @@ function runVote(o){
     if(box){box.innerHTML='<div class="vres">'+o.opts.map(function(t,i){return '<div class="r'+(win.indexOf(i)>-1?" win":"")+'"><div class="t"><span>'+esc(t)+'</span><b>'+res[i].c+'</b></div><div class="bb"><i data-w="'+(100*res[i].c/tot)+'"></i></div>'+(!o.anon&&res[i].w.length?'<div class="w">'+esc(res[i].w.join(", "))+'</div>':'')+'</div>';}).join("")+'</div>';
       setTimeout(function(){$$(".vres .bb i").forEach(function(i){i.style.width=i.dataset.w+"%";});},60);}
     var rb=$("#reveal");if(rb)rb.remove();var vd=$("#vdone");if(vd)vd.remove();var tb=$(".ptimer");if(tb)tb.remove();var ts=$("#pts");if(ts)ts.remove();
-    setTimeout(function(){o.onDone(res,win,votes);},1500);
+    later(function(){o.onDone(res,win,votes);},1500); /* oyun kapanırsa iptal olur */
   }
 }
 
@@ -438,6 +440,8 @@ function phoneMafia(orig){
 /* ---------- oyunlara bağla: telefon varsa telefon sürümü, yoksa eskisi; "Nasıl oynanır"da ayrıca düğme ---------- */
 var PHONE={quiz:{min:1,fn:function(o){phoneQuiz("quiz",o);}},film:{min:1,fn:function(o){phoneQuiz("film",o);}},kim:{min:2,fn:phoneKim},wyr:{min:2,fn:phoneWyr},lie:{min:3,fn:phoneLie},tabu:{min:2,fn:phoneTabu},mafya:{min:4,fn:phoneMafia}};
 var ORIG={};
+/* telefonlu sürüm bu cihazdaki telefonlarla oynanır: diğer ekrana aynalanmaz (orada telefon yok, klasik sürüm açılırdı) */
+X.isPhoneGame=function(id){return !!(HAS&&PHONE[id]&&online().length>=PHONE[id].min);};
 function hook(){
   if(!HAS||!X.GAMEFN)return;
   Object.keys(PHONE).forEach(function(id){

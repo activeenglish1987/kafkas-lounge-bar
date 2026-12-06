@@ -769,6 +769,7 @@ X.renderGames();X.paintSug();
   function busy(){
     if($("#gameov").classList.contains("on")||$("#ov").classList.contains("on"))return true;
     if(fov.classList.contains("on")||welov.classList.contains("show"))return true;
+    if(X.menuPrepOn&&X.menuPrepOn())return true; /* tarif hazırlanırken güncelleme sayfayı yenilemesin */
     if(X.S.juke&&X.S.juke.playing)return true;
     if(amb.rain||amb.fire)return true;
     var vo=$("#vov");if(vo&&vo.classList.contains("on"))return true;
@@ -1259,6 +1260,8 @@ X.renderGames();X.paintSug();
 /* ---------- senkron 1.9: tablet ⇄ TV eşit — biri kapalıysa diğeri tek başına çalışır, ikisi açıkken ayna ----------
    Ortak kayıtlar: music (plak), view (sekme + açık oyun), screen (koruyucu, şömine), night (misafirler/skor), set (ayarlar).
    Oyun içindeki her dokunuş, aynı rastgelelik tohumuyla diğer ekranda tekrarlanır. */
+/* hafif mod: TV ve tabletin (uygulama) zayıf grafik işlemcisi için ağır görsel katmanlar kapalı; tarayıcıda ?lite ile denenir */
+try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hub"||/[?&]lite(&|$)/.test(location.search))document.documentElement.classList.add("lite");}catch(e){}
 (function(){
   var B=window.KLBTapo;if(!(B&&typeof B.pull==="function"))return;
   var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,ridN=0,lastN=null;
@@ -1285,7 +1288,7 @@ X.renderGames();X.paintSug();
   function endSeed(){if(open){open=false;X.seedEnd();}}
   document.addEventListener("click",function(e){
     if(applying)return;var go=document.getElementById("gameov");if(!go||!go.classList.contains("on"))return;
-    if(view.g&&NOMIRROR[view.g])return;
+    if(view.g&&view.priv)return;
     var t=e.target;if(!t||t.nodeType!==1||!go.contains(t)||(t.closest&&t.closest("#gback")))return;
     var p=pathOf(t);if(!p)return;
     var sd=X.seedBegin();if(sd==null)return;open=true;setTimeout(endSeed,0);
@@ -1303,12 +1306,12 @@ X.renderGames();X.paintSug();
   X.mirror=function(k,v){
     if(applying)return;
     if(k==="tab"){if(view.tab===v)return;view.tab=v;view.at=Date.now();put("view",view);}
-    else if(k==="open"){view.g=v.id;view.d=!!v.d;view.sd=v.sd;view.n=lastN=rid();view.priv=!!NOMIRROR[v.id];view.at=Date.now();put("view",view);}
+    else if(k==="open"){view.g=v.id;view.d=!!v.d;view.sd=v.sd;view.n=lastN=rid();view.priv=!!NOMIRROR[v.id]||!!(X.isPhoneGame&&X.isPhoneGame(v.id));view.at=Date.now();put("view",view);}
     else if(k==="close"){view.g=null;view.n=lastN=rid();view.at=Date.now();put("view",view);}
     else if(k==="idle"||k==="fire"){if(scr[k]===!!v)return;scr[k]=!!v;scr.at=Date.now();put("screen",scr);}
     else if(k==="act"){var t=Date.now();if(t-actAt>10000){actAt=t;emit({t:"act"});}}
   };
-  var NOLS=/^klb\.(stn|vol|night|idle|sfx|saver|src|y|book|ambvol|k|pane|dev|pairSkip)$|^klb\.(upd|tapo|base|sw)/;
+  var NOLS=/^klb\.(stn|vol|night|idle|sfx|saver|src|y|book|ambvol|ambauto|gp|k|pane|dev|pairSkip)$|^klb\.(upd|tapo|base|sw)/;
   X.onSave=function(k,v){if(applying||NOLS.test(k))return;var t=JSON.stringify(v);if(t&&t.length<20000)emit({t:"ls",k:k,v:v});};
   X.putSet=function(){put("set",{idle:X.S.idleSec,sfx:X.sfxOn?X.sfxOn():true,saver:X.S.saver||"sahne"});};
   function cur(){var j=X.S.juke;return {i:j.i,playing:!!j.playing,vol:Math.round(X.au.volume*100),src:j.src||"loc",y:j.y|0};}
@@ -1396,7 +1399,7 @@ X.renderGames();X.paintSug();
   if(!ok)return;
   /* "Barmen ..." diye çağrılınca: arkasından komut geldiyse hemen uygula, yalnızca "Barmen" dendiyse dinle */
   X.wakeText=function(t){
-    var s=String(t||"").toLocaleLowerCase("tr"),m=s.match(/bar\s?m[ae]n[a-zçğıöşü]*/);
+    var s=String(t||"").toLocaleLowerCase("tr"),m=s.match(/bar\s?m[ae]n(?!ü)[a-zçğıöşü]*/); /* "bar menüsü" uyandırma sayılmasın */
     if(!m)return;
     var rest=s.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,"").trim(),open=$("#vov").classList.contains("on");
     if(X.resetIdle)X.resetIdle();
