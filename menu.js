@@ -26,6 +26,8 @@ var INV=[
  {id:"brut",n:"Köpüklü şarap (brut)",k:"Köpüklü",col:"#ecd88e",a:["kopuklu","brut","sampanya","kopuklu sarap"]},
  {id:"pell",n:"S.Pellegrino",k:"Maden suyu",col:"#e8f2f0",mix:1,a:["pellegrino","san pellegrino","maden suyu","soda"],img:"b_pell"},
  {id:"soda",n:"Uludağ Soda Limon",k:"Limonlu maden suyu",col:"#eef4cf",mix:1,a:["uludag","soda limon","limonlu soda","uludag soda"]},
+ {id:"tonic",n:"Tonik",k:"Tonik su",col:"#eef3f6",mix:1,a:["tonik","tonic","schweppes"]},
+ {id:"salgam",n:"Şalgam suyu",k:"Adana usulü",col:"#7a1036",a:["salgam","salgam suyu"]},
  {id:"nane",n:"Rioba Nane",k:"Şurup",col:"#2fa84f",syr:1,a:["nane","nane surubu","mint"]},
  {id:"lime",n:"Rioba Misket Limonu",k:"Şurup",col:"#a8d43a",syr:1,a:["misket limonu","misket","lime","limon surubu"]},
  {id:"choc",n:"Rioba Çikolata",k:"Şurup",col:"#4a2614",syr:1,a:["cikolata","cikolata surubu"]},
@@ -38,7 +40,7 @@ var INV=[
 var IV={};INV.forEach(function(v){IV[v.id]=v;});
 
 /* ================= menü ================= */
-var CATS=[["imza","İmza"],["sicak","Sıcak & Kahve"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
+var CATS=[["imza","İmza"],["sicak","Sıcak & Kahve"],["kk","Kahve Kokteylleri"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
 var CN={};CATS.forEach(function(c){CN[c[0]]=c[1];});
 var TAG={ferah:"ferah",tatli:"tatlı",eksi:"ekşi",sert:"sert",meyveli:"meyveli",hafif:"hafif",sicak:"sıcak",bitkisel:"bitkisel",paylasim:"paylaşımlık",kopuklu:"köpüklü",kahve:"kahveli"};
 var GL={highball:"Uzun bardak",rocks:"Tumbler",wine:"Şarap kadehi",flute:"Flüt",coupe:"Coupe kadeh",shot:"Shot bardağı",raki:"Rakı kadehi",pitcher:"Sürahi",mug:"Isıya dayanıklı bardak",cup:"Fincan",demi:"Espresso fincanı",latte:"Latte bardağı"};
@@ -102,18 +104,59 @@ var R=[
  {id:"k_hnane",n:"Naneli Sıcak Çikolata",c:"sicak",g:"mug",m:"machine",s:0,t:["sicak","tatli","ferah"],i:[["choc",30],["nane",10],["sut","200 ml sıcak süt"]],a:["naneli sicak cikolata","naneli cikolata"],
   d:"After Eight tadında: çikolata, nane, sıcak süt.",
   st:["Bardağa 30 ml çikolata ve 10 ml nane şurubu koy.","Süt hortumunu süte daldır.","Ekran menüsünden Sıcak süt'ü seç.","Karıştır, servis et."]},
- {id:"k_esoda",n:"Espresso Soda Limon",c:"sicak",g:"highball",m:"machine",s:0,t:["ferah","kahve"],i:[["soda",120],["kahve","1 shot"]],a:["espresso soda","espresso tonik","kahveli soda"],
+ {id:"k_esoda",n:"Espresso Soda Limon",c:"kk",g:"highball",m:"machine",s:0,t:["ferah","kahve"],i:[["soda",120],["kahve","1 shot"]],a:["espresso soda","espresso tonik","kahveli soda"],
   d:"Buz, Uludağ limonlu soda ve üstüne taze espresso. Soğuk ve ferah.",
   st:["Uzun bardağı buzla doldur, 120 ml Uludağ limonlu soda koy.","Espressoyu ayrı bir fincana çek (Espresso tuşu).","Espressoyu sodanın üstüne yavaşça dök; katlar ayrı dursun.","Karıştırmadan servis et."]},
- {id:"k_tenn",n:"Tennessee Kahvesi",c:"sicak",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli"],i:[["jdh",40],["kahve","125 ml"],["sut","köpük"]],a:["tennessee kahvesi","balli kahve","viskili kahve"],
+ {id:"k_tenn",n:"Tennessee Kahvesi",c:"kk",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli"],i:[["jdh",40],["kahve","125 ml"],["sut","köpük"]],a:["tennessee kahvesi","balli kahve","viskili kahve"],
   d:"Jack Daniel's Honey, Caffè Crema ve süt köpüğü: Irish coffee'nin ballı Tennessee kuzeni.",
   st:["Isınmış fincana 40 ml Tennessee Honey koy.","Caffè Crema tuşuna bas.","Ekran menüsünden üstüne Süt köpüğü al.","Karıştırmadan servis et; köpüğün içinden içilir."]},
- {id:"k_jmocha",n:"Jack Mocha",c:"sicak",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli","sert"],i:[["jd",30],["choc",15],["kahve","1 shot"],["sut","100 ml köpük"]],a:["jack mocha","viskili mocha"],
+ {id:"k_jmocha",n:"Jack Mocha",c:"kk",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli","sert"],i:[["jd",30],["choc",15],["kahve","1 shot"],["sut","100 ml köpük"]],a:["jack mocha","viskili mocha"],
   d:"Old No.7, çikolata ve cappuccino. Gece yarısı tatlısı.",
   st:["Fincana 30 ml Jack Daniel's ve 15 ml çikolata şurubu koy.","Süt hortumunu süte daldır, fincanı yerleştir.","Cappuccino tuşuna bas.","Bir kez karıştır, servis et."]},
- {id:"k_jager",n:"Jäger Espresso",c:"sicak",g:"demi",m:"machine",s:2,t:["kahve","bitkisel","sert"],i:[["jager",20],["kahve","1 shot"]],a:["jager espresso","jagerli espresso"],
+ {id:"k_jager",n:"Jäger Espresso",c:"kk",g:"demi",m:"machine",s:2,t:["kahve","bitkisel","sert"],i:[["jager",20],["kahve","1 shot"]],a:["jager espresso","jagerli espresso"],
   d:"Espressonun üstüne buz gibi Jägermeister. Sıcak-soğuk tek yudum.",
   st:["Espresso fincanına Espresso tuşuyla bir shot çek.","Üstüne dondurucudan 20 ml Jägermeister ekle.","Hemen servis: sıcakla soğuk karışmadan."]},
+ /* --- kahve kokteylleri: alkollü --- */
+ {id:"kk_jpm",n:"Jäger Espresso Martini",c:"kk",g:"coupe",m:"machine",s:2,t:["kahve","bitkisel","tatli"],i:[["jager",30],["kahve","1 shot"],["choc",10]],a:["espresso martini","jagerpresso","jager martini"],
+  d:"Espresso Martini'nin Kafkas yorumu: Jäger, taze espresso, bir dokunuş çikolata. Köpüğü kadife gibi.",
+  st:["Espressoyu çek (Espresso tuşu) ve 1 dakika soğumaya bırak.","Shaker'ı buzla doldur; 30 ml Jägermeister, espresso ve 10 ml çikolata şurubu ekle.","20 saniye çok sert çalkala; köpük böyle oluşur.","Soğutulmuş coupe kadehe süz.","Varsa üstüne üç kahve çekirdeği koy."]},
+ {id:"kk_cof",n:"Kahveli Old Fashioned",c:"kk",g:"rocks",m:"machine",s:3,t:["kahve","sert","tatli"],i:[["pike|dimple|jd",45],["kahve","20 ml espresso"],["choc",5]],a:["kahveli old fashioned","coffee old fashioned"],
+  d:"Pike Creek'in rom fıçısı tatlılığı, biraz espresso ve çikolata. Yavaş içilir.",
+  st:["Espressoyu çek, yarım dakika soğut.","Karıştırma bardağına buz, 45 ml viski, 20 ml espresso, 5 ml çikolata şurubu koy.","30 saniye karıştır.","Tek büyük buzlu tumblera süz; varsa portakal kabuğu."]},
+ {id:"kk_gael",n:"Dimple Kahvesi",c:"kk",g:"cup",m:"machine",s:2,t:["sicak","kahve","tatli"],i:[["dimple|jd",40],["choc",5],["kahve","125 ml"],["sut","köpük"]],a:["dimple kahvesi","irish coffee","viskili kahve","iskoc kahvesi"],
+  d:"Irish coffee'nin İskoç kuzeni: Dimple, Caffè Crema, üstünde kalın süt köpüğü.",
+  st:["Isınmış fincana 40 ml Dimple ve 5 ml çikolata şurubu koy.","Caffè Crema tuşuna bas.","Ekran menüsünden üstüne kalın Süt köpüğü al.","Karıştırma; köpüğün içinden yudumlanır."]},
+ {id:"kk_bhl",n:"Bal Arısı Espresso",c:"kk",g:"highball",m:"machine",s:1,t:["kahve","ferah","tatli"],i:[["jdh",30],["pell",100],["kahve","1 shot"]],a:["balli espresso","espresso highball"],
+  d:"Tennessee Honey ve köpüren maden suyu, üstünde süzülen espresso. Buz gibi ve ferah.",
+  st:["Uzun bardağı buzla doldur; 30 ml Tennessee Honey ve 100 ml S.Pellegrino koy.","Espressoyu ayrı fincana çek.","Espressoyu bar kaşığının sırtından yavaşça üste dök; katlar ayrı dursun.","Karıştırmadan servis et."]},
+ {id:"kk_sjl",n:"Şeftalili Jack Latte",c:"kk",g:"latte",m:"machine",s:1,t:["kahve","tatli","meyveli"],i:[["jd",30],["peach",15],["kahve","1 shot"],["sut","180 ml"]],a:["seftalili latte","jack latte"],
+  d:"Jack Daniel's ve şeftali, latte macchiato katlarının altında. Buzlu ya da sıcak.",
+  st:["Latte bardağına 30 ml Jack Daniel's ve 15 ml şeftali şurubu koy.","Buzlu isteyen için bardağa buz ekle.","Süt hortumunu süte daldır; Latte Macchiato tuşuna bas.","Uzun kaşıkla servis et; karıştırarak içilir."]},
+ {id:"kk_gin",n:"Gin Espresso Tonik",c:"kk",g:"highball",m:"machine",s:2,t:["kahve","ferah","eksi"],i:[["tanq",40],["lime",5],["tonic|soda",100],["kahve","1 shot"]],a:["gin espresso","espresso gin","gin espresso tonik"],
+  d:"Tanqueray, tonik ve üstte süzülen espresso: Avrupa barlarının yeni gözdesi.",
+  st:["Uzun bardağı buzla doldur; 40 ml Tanqueray, 5 ml misket limonu ve 100 ml tonik (yoksa Uludağ limonlu soda) koy.","Espressoyu ayrı fincana çek.","Espressoyu yavaşça üste dök.","Karıştırmadan servis et."]},
+ /* --- kahve kokteylleri: alkolsüz, buzlu --- */
+ {id:"kk_et",n:"Espresso Tonik",c:"kk",g:"highball",m:"machine",s:0,t:["kahve","ferah"],i:[["tonic",130],["kahve","1 shot"]],a:["espresso tonik","espresso tonic"],
+  d:"Buz gibi tonik, üstünde taze espresso. Acımsı, ferah, alkolsüz.",
+  st:["Uzun bardağı buzla doldur, 130 ml tonik koy.","Espressoyu ayrı fincana çek.","Espressoyu yavaşça tonikin üstüne dök; köpürür ve katlanır.","Karıştırmadan servis et."]},
+ {id:"kk_il",n:"Buzlu Latte",c:"kk",g:"latte",m:"machine",s:0,t:["kahve","ferah","hafif"],i:[["kahve","1 shot"],["sut","180 ml soğuk"]],a:["buzlu latte","ice latte","iced latte","soguk kahve"],
+  d:"Buz, soğuk süt ve üstünde taze espresso. Sade ve ferah.",
+  st:["Latte bardağını buzla doldur, 180 ml soğuk süt koy.","Espressoyu ayrı fincana çek.","Espressoyu sütün üstüne yavaşça dök; katlar oluşsun.","Pipetle servis et."]},
+ {id:"kk_isl",n:"Buzlu Şeftali Latte",c:"kk",g:"latte",m:"machine",s:0,t:["kahve","meyveli","tatli"],i:[["peach",20],["kahve","1 shot"],["sut","180 ml soğuk"]],a:["seftali latte","buzlu seftali"],
+  d:"Şeftali şurubu, soğuk süt ve espresso: yaz akşamı tadında.",
+  st:["Latte bardağına 20 ml şeftali şurubu ve buz koy.","180 ml soğuk süt ekle, karıştır.","Espressoyu ayrı çekip üste dök.","Pipetle servis et."]},
+ {id:"kk_inl",n:"Buzlu Naneli Mocha",c:"kk",g:"latte",m:"machine",s:0,t:["kahve","ferah","tatli"],i:[["choc",20],["nane",10],["kahve","1 shot"],["sut","160 ml soğuk"]],a:["buzlu mocha","naneli buzlu"],
+  d:"Çikolata, nane, soğuk süt ve espresso. Buz gibi After Eight.",
+  st:["Latte bardağına 20 ml çikolata ve 10 ml nane şurubu koy, buzla doldur.","160 ml soğuk süt ekle, iyice karıştır.","Espressoyu ayrı çekip üste dök.","Pipetle servis et."]},
+ {id:"kk_ahl",n:"Ahududu Latte",c:"kk",g:"cup",m:"machine",s:0,t:["sicak","kahve","meyveli","tatli"],i:[["rasp",15],["kahve","1 shot"],["sut","150 ml"]],a:["ahududu latte","ahududulu latte"],
+  d:"Ahududunun mayhoşluğu, sıcak süt ve espresso. Pembe köpüklü.",
+  st:["Büyük fincana 15 ml ahududu şurubu koy.","Süt hortumunu süte daldır.","Ekran menüsünden Caffè Latte'yi seç.","Bir kez karıştır; üstüne bir damla ahududu."]},
+ {id:"kk_pfz",n:"Şeftali Espresso Fizz",c:"kk",g:"highball",m:"machine",s:0,t:["kahve","ferah","meyveli"],i:[["peach",20],["pell",130],["kahve","1 shot"]],a:["seftali fizz kahve","espresso fizz"],
+  d:"Şeftali, köpüren S.Pellegrino ve üstte espresso. Alkolsüz kahve kokteyli.",
+  st:["Uzun bardağı buzla doldur; 20 ml şeftali şurubu ve 130 ml S.Pellegrino koy.","Espressoyu ayrı fincana çek.","Espressoyu yavaşça üste dök.","Karıştırmadan servis et."]},
+ {id:"kk_cft",n:"Kafkas Frappe",c:"kk",g:"latte",m:"machine",s:0,t:["kahve","tatli"],i:[["choc",15],["kahve","2 shot"],["sut","120 ml soğuk"]],a:["frappe","frape","kafkas frappe"],
+  d:"Çift espresso, çikolata ve soğuk süt, kapaklı kavanozda köpürtülür.",
+  st:["İki shot espresso çek (Espresso tuşuna iki kez bas).","Kapaklı kavanoza espresso, 15 ml çikolata, 120 ml soğuk süt ve bir avuç buz koy.","Kapağı kapat, 20 saniye sertçe çalkala.","Buzlu latte bardağına köpüğüyle birlikte dök."]},
  /* --- klasikler --- */
  {id:"hb",n:"Whisky Highball",c:"klasik",g:"highball",m:"build",s:1,t:["ferah","hafif"],i:[["dimple|jd",50],["pell",150]],img:"c_highball",
   d:"Japon usulü: bol buz, iyi viski, çok soğuk maden suyu."},
@@ -123,6 +166,15 @@ var R=[
   d:"Çalkalanmış gin, ahududu ve misket limonu; üstüne köpüren maden suyu."},
  {id:"gsl",n:"Gin & Soda Limon",c:"klasik",g:"highball",m:"build",s:1,t:["ferah","hafif"],i:[["tanq",50],["lime",5],["soda",150]],img:"c_collins",
   d:"Tonik yoksa en iyisi: gin, limonlu soda, bir damla misket."},
+ {id:"gt",n:"Gin Tonik",c:"klasik",g:"highball",m:"build",s:2,t:["ferah","eksi"],i:[["tanq",50],["lime",5],["tonic",150]],a:["gin tonik","cin tonik","gin tonic"],
+  d:"Tanqueray No. Ten ve tonik. Bol buz, bir damla misket. Klasiklerin klasiği."},
+ {id:"agt",n:"Ahududu Gin Tonik",c:"klasik",g:"highball",m:"build",s:2,t:["meyveli","ferah"],i:[["tanq",45],["rasp",10],["tonic",150]],a:["ahududu gin tonik","pembe gin tonik"],
+  d:"Gin tonik, ahududuyla pembeleşir; acı ile tatlı dengede."},
+ {id:"jt",n:"Jäger Tonik",c:"klasik",g:"highball",m:"build",s:2,t:["bitkisel","ferah"],i:[["jager",40],["lime",5],["tonic",130]],a:["jager tonik","jager tonic"],
+  d:"Jägermeister'in bitkileri tonikle açılır. Almanya'nın sevilen uzun içkisi."},
+ {id:"st",n:"Şalgam Mary",c:"klasik",g:"highball",m:"build",s:2,t:["eksi","sert"],i:[["tanq",40],["lime",10],["salgam",130]],a:["salgam mary","salgamli kokteyl","salgamli gin"],
+  d:"Bloody Mary'nin Adana'dan gelen kuzeni: gin, şalgam, misket limonu. Cesurlara.",
+  st:["Uzun bardağı buzla doldur.","40 ml Tanqueray ve 10 ml misket limonu şurubu koy.","Üstünü 130 ml şalgamla tamamla, bir tur karıştır.","Varsa bir dilim turşu ya da limonla servis et."]},
  /* --- şarap & köpük --- */
  {id:"rspritz",n:"Roze Şeftali Spritz",c:"sarapk",g:"wine",m:"build",s:1,t:["meyveli","ferah","hafif"],i:[["rose",90],["peach",15],["pell",60]],img:"c_rose",
   d:"Casal Mendes roze, şeftali ve maden suyu. Akşamüstü kadehi."},
@@ -162,6 +214,9 @@ var R=[
   d:"Sarı Zeybek: kadehte beyazlaşan anason. Bir ölçü rakı, iki ölçü su."},
  {id:"rakid",n:"Rakı (duble)",c:"raki",g:"raki",m:"raki",s:3,t:["sert"],i:[["raki",80]],x:[["Soğuk su",120],["Buz","2–3 küp"]],img:"c_raki",pair:"Beyaz peynir, kavun, meze",
   d:"Uzun sohbetin kadehi."},
+ {id:"raks",n:"Rakı & Şalgam",c:"raki",g:"raki",m:"raki",s:2,t:["sert"],i:[["raki",40],["salgam",200]],x:[["Soğuk su",80],["Buz","2–3 küp"]],img:"c_raki",pair:"Kebap, ezme, beyaz peynir",a:["raki salgam","rakinin yaninda salgam","adana usulu"],
+  d:"Adana usulü: bir kadeh rakı, yanında buz gibi bir bardak şalgam.",
+  st:["Rakı kadehine 4 cl Sarı Zeybek, üzerine 8 cl soğuk su; buzu en son at.","Ayrı uzun bardağa 200 ml soğuk şalgam koy (isteyene acılı).","İki bardağı yan yana servis et: bir yudum rakı, bir yudum şalgam.","Yanına: kebap, ezme, beyaz peynir."]},
  /* --- shotlar --- */
  {id:"sh_jager",n:"Jäger Shot",c:"shot",g:"shot",m:"neat",s:3,t:["bitkisel","sert"],i:[["jager",30]],img:"b_jager",d:"Dondurucudan çıkmış, -18 °C.",
   st:["Jägermeister'i dondurucuda tut; shot bardağını da soğut.","30 ml koy, hemen servis et."]},
@@ -173,6 +228,11 @@ var R=[
  {id:"m_ahu",n:"Ahududu Limonata",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","ferah"],i:[["rasp",20],["lime",15],["pell",180]],d:"Ahududu ve misket limonu, köpüren maden suyuyla."},
  {id:"m_seftali",n:"Şeftali Fizz",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","tatli"],i:[["peach",25],["lime",10],["pell",180]],d:"Şeftali, bir damla misket, bol köpük."},
  {id:"m_sotb",n:"Sex on the Beach (alkolsüz)",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","tatli"],i:[["sotb",50],["pell",150]],img:"c_sotb",d:"Fo'nun tropik karışımı, maden suyuyla."},
+ {id:"m_ston",n:"Şeftali Tonik",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","ferah"],i:[["peach",20],["lime",5],["tonic",160]],a:["seftali tonik"],
+  d:"Şeftalinin tatlılığı tonikin acısıyla buluşur. Alkolsüz ama yetişkin işi."},
+ {id:"m_salgam",n:"Buz Gibi Şalgam",c:"alkolsuz",g:"highball",m:"build",s:0,t:["eksi"],i:[["salgam",250]],a:["salgam","buzlu salgam"],
+  d:"Bol buzlu şalgam suyu; isteyene acılı, yanında turşu.",
+  st:["Uzun bardağı buzla doldur.","250 ml soğuk şalgam koy.","Varsa bir dilim turşu ya da limonla servis et."]},
  {id:"m_gun",n:"Gün Batımı",c:"alkolsuz",g:"highball",m:"layer",s:0,t:["meyveli","tatli"],i:[["peach",20],["soda",150],["rasp",15]],d:"Şeftali ve limonlu soda; ahududu dibe çöker, bardakta gün batımı.",
   st:["Bardağı buzla doldur, 20 ml şeftali şurubu koy.","150 ml Uludağ limonlu soda ekle ve hafifçe karıştır.","15 ml ahududuyu kenardan yavaşça dök; dibe çöküp gün batımı yapsın. Karıştırma!"]}
 ];
@@ -220,7 +280,7 @@ var gid=0;
 function shade(c,f){var m=c.match(/\d+/g).map(Number);return "rgb("+m.map(function(x){return Math.max(0,Math.min(255,Math.round(x*f)));}).join(",")+")";}
 function glassSVG(r){
   var col=mixCol(r),g=r.g,id="mg"+(++gid),has=function(k){return r.i.some(function(e){return e[0].indexOf(k)>-1;});};
-  var fizz=r.i.some(function(e){var v=IV[e[0].split("|")[0]];return v.mix||v.id==="brut";}),ice=/highball|rocks|raki|pitcher/.test(g)&&r.m!=="pour"&&r.t.indexOf("sicak")<0,mint=has("nane"),lime=has("lime")||has("soda");
+  var fizz=r.i.some(function(e){var v=IV[e[0].split("|")[0]];return v.mix||v.id==="brut";}),ice=/highball|rocks|raki|pitcher|latte/.test(g)&&r.m!=="pour"&&r.t.indexOf("sicak")<0,mint=has("nane"),lime=has("lime")||has("soda");
   var S={ /* [bardak yolu, sıvı yolu, sıvının üst y'si, kenar x1,x2] */
     highball:["M32 16 L36 110 Q50 114 64 110 L68 16","M34.5 40 L37.5 107 Q50 111 62.5 107 L65.5 40Z",40,34,66],
     rocks:["M26 52 L30 108 Q50 113 70 108 L74 52","M28 66 L31.5 105 Q50 110 68.5 105 L72 66Z",66,28,72],
@@ -276,7 +336,7 @@ function steps(r){
   if(r.st)return r.st.map(function(x){return {x:x,tm:/çalkala/i.test(x)?15:0};});
   var ing=r.i.map(ingLine),base=ing.filter(function(e){return !e.v.mix;}),tops=ing.filter(function(e){return e.v.mix;}),L=[];
   function adds(list){list.forEach(function(e){L.push({x:e.ml+" ml "+e.n+" ekle."});});}
-  if(r.m==="build"){L.push({x:(GL[r.g]||"Bardağı")+(r.g==="wine"?"ğı":"")+" buzla doldur."});adds(base);tops.forEach(function(e){L.push({x:"Üstünü "+e.ml+" ml "+e.n+" ile tamamla."});});L.push({x:"Bar kaşığıyla iki tur nazikçe karıştır; gazı kaçmasın."});}
+  if(r.m==="build"){L.push({x:({highball:"Uzun bardağı",rocks:"Tumbleri",wine:"Şarap kadehini",coupe:"Kadehi",latte:"Latte bardağını",cup:"Fincanı",mug:"Bardağı",pitcher:"Sürahiyi"}[r.g]||"Bardağı")+" buzla doldur."});adds(base);tops.forEach(function(e){L.push({x:"Üstünü "+e.ml+" ml "+e.n+" ile tamamla."});});L.push({x:"Bar kaşığıyla iki tur nazikçe karıştır; gazı kaçmasın."});}
   else if(r.m==="shake"){L.push({x:"Shaker'ı buzla doldur (shaker yoksa kapaklı kavanoz olur)."});adds(base);L.push({x:"15 saniye sertçe çalkala.",tm:15});L.push({x:r.g==="coupe"||r.g==="shot"?"Soğutulmuş "+GL[r.g].toLowerCase()+"a süz (buzsuz).":"Buzlu "+GL[r.g].toLowerCase()+"a süz."});tops.forEach(function(e){L.push({x:"Üstüne "+e.ml+" ml "+e.n+" ekle."});});}
   else if(r.m==="stir"){L.push({x:"Karıştırma bardağına (ya da büyük bir bardağa) buz koy."});adds(base);L.push({x:"30 saniye bar kaşığıyla karıştır: soğusun, hafif sulansın.",tm:30});L.push({x:"Tek büyük buzlu tumblera süz."});}
   else if(r.m==="flute"){var sy=base.filter(function(e){return e.v.syr;});sy.forEach(function(e){L.push({x:"Soğuk flütün dibine "+e.ml+" ml "+e.n+" koy."});});base.filter(function(e){return !e.v.syr;}).forEach(function(e){L.push({x:"Flütü eğerek ~"+e.ml+" ml "+e.n.replace(/ \(.*\)$/,"").toLocaleLowerCase("tr")+" ile yavaşça doldur; köpük taşmasın."});});L.push({x:"Karıştırma; kabarcıklar kendisi karıştırır."});}
