@@ -1069,7 +1069,7 @@ function stopListen(){listening=false;if(rec){try{rec.onend=null;rec.stop();}cat
 function ack(msg){$("#vstatus").textContent=msg;toast(msg);}
 function click(id){var b=$(id);if(b){b.click();return true;}return false;}
 function runCommand(raw){
-  var t=raw.toLocaleLowerCase("tr").replace(/[.,!?]/g,"").trim();resetIdle();
+  var t=raw.toLocaleLowerCase("tr").replace(/[.,!?]/g,"").replace(/bar\s?m[ae]n[a-zçğıöşü]*/g," ").replace(/\s+/g," ").trim();resetIdle(); /* "barmen" hitabı "bar" prizi sanılmasın */
   function has(){for(var i=0;i<arguments.length;i++)if(t.indexOf(arguments[i])>-1)return true;return false;}
   var off=has("kapat","söndür","kapa");
   if(has("bekleme","ekran koruyucu")||(has("tablo")&&!off&&!has("abajur","aç","yak"))){closeVoice();showIdle();return;}
