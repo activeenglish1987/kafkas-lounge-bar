@@ -1349,10 +1349,19 @@ X.renderGames();X.paintSug();
   var B=window.KLBTapo;if(!(B&&typeof B.canListen==="function"))return;
   var ok=false;try{ok=B.canListen();}catch(e){}
   var vmic=$("#vmic"),vs=$("#vstatus");
+  /* Mikrofon seviyesi: TV'nin mikrofonu sesi duyuyor mu, halkadan görülür (-1: yeniden dinliyor) */
+  var heardLvl=0;
+  X.micLevel=function(v){
+    if(v<0){vs.textContent="Duyamadım — tekrar söyle, dinliyorum…";heardLvl=0;vmic.style.boxShadow="";return;}
+    if(v===0&&!heardLvl)vs.textContent="Dinliyorum… şimdi söyle";
+    var k=Math.max(0,Math.min(1,(v-1)/9));if(k>.25)heardLvl=1;
+    vmic.style.boxShadow="0 0 0 "+Math.round(4+k*26)+"px rgba(224,86,110,"+(.25+k*.45).toFixed(2)+")";
+  };
   X.voiceResult=function(t,fail){
-    vmic.classList.remove("live");$("#fab").classList.remove("live");
+    vmic.classList.remove("live");$("#fab").classList.remove("live");vmic.style.boxShadow="";
     if(fail){vs.textContent="Konuşma tanıma açılamadı — yazarak dene.";return;}
-    t=String(t||"").trim();if(!t){vs.textContent="Duyamadım. Mikrofona tekrar dokun.";return;}
+    t=String(t||"").trim();if(!t){vs.textContent=heardLvl?"Sesini duydum ama anlayamadım — tekrar dene.":"Sesini duyamadım. TV'ye dönüp biraz yüksek söyle; Barmen tuşuna yeniden bas.";heardLvl=0;return;}
+    heardLvl=0;
     vs.textContent="“"+t+"”";X.heard(t);
   };
   if(!ok)return;
