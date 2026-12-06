@@ -10,7 +10,7 @@ const CORE = [
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
 const MEDIA = ["fire3.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3"];
-const FRESH = /(\/|index\.html|games-data\.js|app2\.js|manifest\.webmanifest)$/;
+const FRESH = /(\/|index\.html|games-data\.js|app2\.js|guest\.js|life\.js|menu\.js|menu\/[a-z0-9_-]+\.json|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

@@ -140,8 +140,25 @@ X.sfx=function(n){
     case "card":burst(t,.09,1500,.7,.18);break;
     case "night":tone(110,t,2.2,"sine",.16);tone(165,t+.3,2,"sine",.09);break;
     case "bell":tone(1760,t,1.2,"sine",.18);tone(2637,t,.9,"sine",.07);break;
+    case "relayOn":relay(t,true);break;
+    case "relayOff":relay(t,false);break;
   }
 };
+/* Tapo prizinin içindeki rölenin sesi: kontak çarpması (sert, kısa tık), plastik gövdenin boğuk tınısı, kontağın bir kez sekmesi.
+   Kapanırken yay geri çeker: daha tok ve alçak "klak", sonunda küçük bir tıkırtı. */
+function relay(t,on){
+  var out=AC.createGain();out.gain.value=1;out.connect(AC.destination);
+  var hp=AC.createBiquadFilter();hp.type="highpass";hp.frequency.value=on?2400:1700;hp.connect(out);
+  burst(t,on?.009:.013,on?4300:3100,.8,on?.55:.62,hp);                 /* kontak */
+  burst(t+.001,.03,on?900:620,1.4,on?.22:.32,out);                     /* gövde */
+  var o=AC.createOscillator(),g=AC.createGain();o.type="triangle";     /* yayın tok vuruşu */
+  o.frequency.setValueAtTime(on?260:190,t);o.frequency.exponentialRampToValueAtTime(on?150:85,t+.05);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(on?.16:.24,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+(on?.05:.08));
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+.12);
+  burst(t+(on?.011:.017),.006,on?3800:2600,1,on?.18:.22,hp);           /* sekme */
+  burst(t+(on?.019:.029),.004,on?3500:2300,1,on?.08:.1,hp);
+  setTimeout(function(){try{out.disconnect();}catch(e){}},400);
+}
 X.setSfx=function(v){sfxOn=!!v;save("klb.sfx",sfxOn);};
 X.sfxOn=function(){return sfxOn;};
 
@@ -190,6 +207,7 @@ X.setChips=function(n,v){N.chips[n]=v;saveN();};
 function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
 X.onResult=function(game,winners,label){
   (winners||[]).forEach(function(w){if(N.guests.indexOf(w)>-1)N.wins[w]=(N.wins[w]||0)+1;});
+  if(X.memWin)X.memWin(game,winners||[]);
   N.log.push({g:game,w:label});if(N.log.length>40)N.log.shift();saveN();paintNight();
 };
 X.teamResult=function(gid,r,tie,solo){
@@ -219,13 +237,17 @@ function twoTap(btn,fn){
   btn._tt=setTimeout(function(){if(!btn.dataset.sure)return;delete btn.dataset.sure;btn.textContent=old;btn.classList.remove("ox");},4000);
 }
 /* Misafirler gidince: masa, skorlar ve fişler sıfırlanır; ekran normale döner. Müdavim listesi kalır. */
-function clearGuests(){N=freshNight();saveN();paintNight();toast("Masa boşaldı. Ekran normale döndü.");}
+function clearGuests(){N=freshNight();saveN();paintNight();if(X.onNightReset)X.onNightReset();toast("Masa boşaldı. Ekran normale döndü.");}
+/* telefonla katılan ya da sesle gelen misafir masaya eklenir */
+X.addGuest=function(v){v=String(v||"").trim();if(!v||N.guests.indexOf(v)>-1||N.guests.length>=10)return false;N.guests.push(v);
+  var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];if(reg.indexOf(v)<0){reg.unshift(v);save("klb.regulars",reg.slice(0,20));}
+  if(X.memVisit)X.memVisit(v);saveN();paintNight();return true;};
 $("#ngGone").onclick=function(){twoTap(this,clearGuests);};
 function editGuests(done){
   var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];
   modal('<h3>Bu gece kimler var?</h3><p class="mnote">İsimler oyunlarda kullanılır: çark isim seçer, takımlar kurulur, gece sonunda adisyon çıkar.</p><div class="vrow"><input class="inp" id="gname" placeholder="Misafir adı" maxlength="14" autocomplete="off"><button class="b primary" id="gadd">Ekle</button></div><div class="slab" style="margin-top:.9rem">Masadakiler — çıkarmak için dokun</div><div class="chips" id="glist" style="margin-top:.4rem;min-height:2.2rem"></div><div id="gregw"><div class="slab" style="margin-top:.9rem">Müdavimler — eklemek için dokun</div><div class="chips" id="greg" style="margin-top:.4rem"></div></div><div class="act"><button class="b" id="gclr">Misafirler gitti</button><button class="b primary" id="gok">Tamam</button></div>');
   function add(v){v=(v||"").trim();if(!v)return;if(N.guests.indexOf(v)>-1){toast(v+" zaten masada.","warn");return;}if(N.guests.length>=10){toast("Masa doldu: en fazla 10 misafir.","warn");return;}
-    N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}saveN();draw();}
+    N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}if(X.memVisit)X.memVisit(v);saveN();draw();}
   function draw(){
     var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);if(!N.guests.length)N=freshNight();saveN();draw();};gl.appendChild(c);});
     var rest=reg.filter(function(r){return N.guests.indexOf(r)<0;}),gr=$("#greg");gr.innerHTML="";$("#gregw").style.display=rest.length?"":"none";
@@ -736,7 +758,7 @@ X.renderGames();X.paintSug();
    açılıştakinden farklıysa ve kimseyi bölmeyecekse (oyun, pencere, şömine, müzik yokken; bekleme ekranında
    ya da 2 dakikadır dokunulmamışken) sayfa kendini yeniler. Misafirler, skorlar, imzalar tablette kalır. */
 (function(){
-  var FILES=[location.pathname,"app2.js","games-data.js"],base=null,pending=false,seen=null,lastTouch=Date.now();
+  var FILES=[location.pathname,"app2.js","games-data.js","guest.js","life.js","menu.js"],base=null,pending=false,seen=null,lastTouch=Date.now();
   function hash(s){var h=5381,i=s.length;while(i)h=(h*33)^s.charCodeAt(--i);return (h>>>0)+":"+s.length;}
   function join(a){return a.map(hash).join("|");}
   function fromNet(){return Promise.all(FILES.map(function(f){return fetch(f,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text();});})).then(join);}
@@ -867,16 +889,19 @@ X.renderGames();X.paintSug();
     if(i===LOCK){toast("Bar prizi tableti de besliyor; buradan kapatılmaz. Gerekirse Tapo uygulamasından kapatın.");return;}
     if(busy[i])return;
     var t=tiles[i],want=!t.classList.contains("on");busy[i]=1;t.classList.add("busy");t.classList.toggle("on",want);
-    $(".st",t).textContent=want?"Açılıyor…":"Kapanıyor…";X.sfx&&X.sfx("ding");
+    $(".st",t).textContent=want?"Açılıyor…":"Kapanıyor…";
     call("set",[i,want],function(o){busy[i]=0;t.classList.remove("busy");
       if(!o.ok){toast(NM[i]+": "+(o.err||"olmadı"),"warn");refresh(0);return;}
+      X.sfx&&X.sfx(want?"relayOn":"relayOff"); /* priz gerçekten açılıp kapandığı anda röle sesi */
       if(o.plugs){st=o;}paint();toast(NM[i]+(want?" açıldı.":" kapandı."));});
   }
   var SCN={aksam:"Akşam",film:"Film",kapanis:"Kapanış"};
   function runScene(id,quiet){
     if(!st||!st.account){openSetup();return;}
     var b=$('#scenes .scene[data-id="'+id+'"]');if(b)b.classList.add("busy");
-    call("scene",[id],function(o){if(b)b.classList.remove("busy");if(o.plugs){st=o;paint();}
+    var was=(st&&st.plugs||[]).map(function(p){return !!(p.ok&&p.on);});
+    call("scene",[id],function(o){if(b)b.classList.remove("busy");
+      if(o.plugs){var k=0;o.plugs.forEach(function(p,j){var now=!!(p.ok&&p.on);if(now!==was[j]){setTimeout(function(){X.sfx&&X.sfx(now?"relayOn":"relayOff");},k*180);k++;}});st=o;paint();}
       if(o.err)toast(o.err,"warn");else if(!quiet)toast(SCN[id]+" sahnesi hazır.");});
   }
   X.tapoScene=function(id){var map={lounge:"aksam",misafir:"aksam",sinema:"film",gece:"kapanis"};runScene(map[id]||id);return true;};
@@ -1038,10 +1063,11 @@ X.renderGames();X.paintSug();
       else if(a==="yt"){if(c.op==="full"&&X.ytFull)X.ytFull(true);else if(c.op==="small"&&X.ytFull)X.ytFull(false);else if(c.op==="app"&&X.ytApp)X.ytApp();}
       else if(a==="saver"){var sv=String(c.v||"");if(/^(sahne|somine|youtube)$/.test(sv)){S.saver=sv;X.save("klb.saver",sv);if(X.putSet)X.putSet();}}
       else if(a==="idle"){if(c.on)X.showIdle();else wake();}
-      else if(a==="tab"){wake();if(X.fireIsOn())X.fireOff();X.closeM();X.showTab(c.k==="oyunlar"||c.k==="muzik"?c.k:"salon");}
+      else if(a==="tab"){wake();if(X.fireIsOn())X.fireOff();X.closeM();X.showTab(/^(oyunlar|muzik|menu|duvar)$/.test(c.k)?c.k:"salon");}
       else if(a==="game"){wake();X.closeM();if(c.id)X.openGame(c.id,!!c.direct);}
       else if(a==="closegame"){X.closeGame();}
       else if(a==="close"){X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
+      else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
         var vs=document.getElementById("vstatus"),before=vs?vs.textContent:"";if(vs)vs.textContent="";
@@ -1329,6 +1355,8 @@ X.renderGames();X.paintSug();
       if(!!o.audio!==audio){audio=!!o.audio;X.paintJuke();}
       if(r.set)aSet(r.set);
       if(r.night&&X.setNight)X.setNight(r.night);
+      if(r.mem&&X.setMem)X.setMem(r.mem);
+      if(r.menu&&X.setMenuStore)X.setMenuStore(r.menu);
       if(r.music)aMusic(r.music);
       if(r.ytnow&&X.ytNow)X.ytNow(r.ytnow);
       if(r.view)aView(r.view,first);
@@ -1463,7 +1491,7 @@ X.back=function(){
   var SCHEMA={type:"object",additionalProperties:false,required:["reply","actions"],properties:{
     reply:{type:"string"},
     actions:{type:"array",items:{type:"object",additionalProperties:false,required:["type","op","slot","on","index","value","phrase"],properties:{
-      type:{type:"string",enum:["plug","lights","scene","music","volume","fire","saver","tab","game","game_cmd","youtube"]},
+      type:{type:"string",enum:["plug","lights","scene","music","volume","fire","saver","tab","game","game_cmd","youtube","drink","remember","welcome"]},
       op:N("string"),slot:N("integer"),on:N("boolean"),index:N("integer"),value:N("integer"),phrase:N("string")}}}}};
   var SYS=null;
   function sys(){
@@ -1484,7 +1512,7 @@ X.back=function(){
     "- volume: value = absolute 0-100, or op = 'up' / 'down' for a relative change. Use for 'sesi kıs/aç', 'çok bağırıyor', 'duyamıyorum'.",
     "- fire: on = true/false. The fireplace video (şömine) on the screen.",
     "- saver: op = 'show' to show the screensaver now, or op = 'sahne' | 'somine' | 'youtube' to choose what the screensaver shows.",
-    "- tab: op = 'salon' | 'oyunlar' | 'muzik' to switch screens.",
+    "- tab: op = 'salon' | 'oyunlar' | 'muzik' | 'menu' (bar menu) | 'duvar' (photo wall) to switch screens.",
     "- game: op = a game id below to open it, or op = 'close' to leave the game.",
     "- game_cmd: phrase = one of 'çevir', 'sonraki', 'cevabı göster', 'doğru', 'pas', 'başla', 'a şıkkı', 'b şıkkı', 'c şıkkı', 'd şıkkı'. Only while a game is open.",
     "- youtube: op = 'full' | 'small' | 'app' (video full screen, small, or open in the YouTube app with Premium).",
@@ -1501,12 +1529,17 @@ X.back=function(){
     "Games:",gm].join("\n");
     return SYS;
   }
+  function sysAll(){
+    var ex=(X.aiSys||[]).map(function(f){try{return f()||"";}catch(e){return "";}}).filter(Boolean);
+    return sys()+(ex.length?"\n\nMore actions and context:\n"+ex.join("\n"):"");
+  }
   function state(){
     var S=X.S,g=X.curGame&&X.curGame(),now=X.ytNowInfo?X.ytNowInfo():null,d=new Date();
     return {time:("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2),screen:X.curTab?X.curTab():"salon",game_open:g||null,
       music:{playing:!!S.juke.playing,source:S.juke.src==="yt"?"youtube":"kafkas",youtube_list:S.juke.y|0,kafkas_record:S.juke.i|0,now:now&&now.t?now.t:null,volume:Math.round(X.au.volume*100)},
       plugs:X.tapoList?X.tapoList():[],fire:!!(X.fireIsOn&&X.fireIsOn()),screensaver_style:S.saver||"sahne"};
   }
+  var state0=state;state=function(){var s=state0();(X.aiState||[]).forEach(function(f){try{f(s);}catch(e){}});return s;};
   function vol(v){v=Math.max(0,Math.min(100,Math.round(v)));X.au.volume=v/100;X.save("klb.vol",X.au.volume);var r=document.getElementById("jvol");if(r)r.value=v;if(X.onJuke)X.onJuke();X.paintJuke();}
   function exec(a){
     var t=a.type,op=a.op||"",S=X.S;
@@ -1528,7 +1561,8 @@ X.back=function(){
     else if(t==="volume"){var v=Math.round(X.au.volume*100);if(a.value!==null)v=a.value;else if(op==="down")v-=15;else if(op==="up")v+=15;vol(v);}
     else if(t==="fire"){if(a.on)X.fire();else if(a.on===false)X.fireOff();}
     else if(t==="saver"){if(op==="show")X.showIdle();else if(/^(sahne|somine|youtube)$/.test(op)){S.saver=op;X.save("klb.saver",op);if(X.putSet)X.putSet();}}
-    else if(t==="tab"){if(/^(salon|oyunlar|muzik)$/.test(op)){X.closeGame();X.showTab(op);}}
+    else if(t==="tab"){if(/^(salon|oyunlar|muzik|menu|duvar)$/.test(op)){X.closeGame();X.showTab(op);}}
+    else if(X.aiExt&&X.aiExt[t]){X.aiExt[t](a);}
     else if(t==="game"){if(op==="close")X.closeGame();else if(X.GAMES.some(function(x){return x.id===op;})){X.showTab("oyunlar");X.openGame(op,["tabu","lie","mafya","bj","rulet","sinema"].indexOf(op)<0);}}
     else if(t==="game_cmd"){if(a.phrase)X.runCommand(a.phrase);}
     else if(t==="youtube"){if(op==="full"&&X.ytFull)X.ytFull(true);else if(op==="small"&&X.ytFull)X.ytFull(false);else if(op==="app"&&X.ytApp)X.ytApp();}
@@ -1538,7 +1572,7 @@ X.back=function(){
   X.aiCommand=function(t){
     t=String(t||"").trim();if(!t||!ready())return false;
     var id=++seq;pend[id]=t;status("“"+t+"” — düşünüyorum…");
-    try{B.ai(id,sys(),"Current state: "+JSON.stringify(state())+"\nThey said: "+t,JSON.stringify(SCHEMA));}catch(e){delete pend[id];return false;}
+    try{B.ai(id,sysAll(),"Current state: "+JSON.stringify(state())+"\nThey said: "+t,JSON.stringify(SCHEMA));}catch(e){delete pend[id];return false;}
     setTimeout(function(){if(pend[id]){delete pend[id];X.runCommand(t);}},35000);
     return true;
   };
@@ -1547,7 +1581,7 @@ X.back=function(){
     var r=null;if(json){try{r=JSON.parse(json);}catch(e){r=null;}}
     if(!r||!Array.isArray(r.actions)){X.runCommand(t);if(err)X.toast(err+" — bilinen komutlarla denedim.");return;}
     var acts=r.actions;
-    if(acts.some(function(a){return ["scene","music","fire","saver","tab","game"].indexOf(a.type)>-1;}))X.closeVoice();
+    if(acts.some(function(a){return ["scene","music","fire","saver","tab","game","drink"].indexOf(a.type)>-1;}))X.closeVoice();
     acts.forEach(function(a){try{exec(a);}catch(e){}});
     var msg=String(r.reply||"").trim()||"Tamam.";status(msg);X.toast(msg);if(X.resetIdle)X.resetIdle();
   };

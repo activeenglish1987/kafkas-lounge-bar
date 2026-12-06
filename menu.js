@@ -1,0 +1,581 @@
+/* Kafkas Lounge Bar — bar menüsü: barın gerçek şişelerinden kokteyller, stok, siparişler, adım adım tarif.
+   Görev paylaşımı: TV = sahne (vitrin, "hazır" anonsu, barda ne hazırlandığı), tablet = bar konsolu (sipariş sırası, stok, tarif),
+   misafir telefonları = sipariş + "bana öner". İki ekran "menu" kaydıyla eşitlenir. */
+(function(){
+"use strict";
+var X=window.KLBX;if(!X||!X.$||!X.S)return;
+var $=X.$,$$=X.$$,mk=X.mk,esc=X.esc,load=X.load,save=X.save,toast=X.toast,modal=X.modal,closeM=X.closeM,say=X.say;
+function sfx(n){if(X.sfx)X.sfx(n);}
+var B=window.KLBTapo,APP=!!(B&&B.version),TV=X.role==="tv";
+
+/* ================= barın şişeleri ================= */
+/* k: tür · col: renk (kokteyl rengi buradan karışır) · a: sesli komutta anılma biçimleri · img: Wikimedia Commons fotoğrafı */
+var INV=[
+ {id:"jd",n:"Jack Daniel's Old No.7",k:"Tennessee viskisi",col:"#9a5a22",a:["jack daniels","jack","cek","ceki","jd","old no 7"],img:"b_jd"},
+ {id:"jdh",n:"Jack Daniel's Tennessee Honey",k:"Ballı viski likörü",col:"#d39a2c",a:["honey","tennessee honey","balli jack","balli viski"],img:"b_jdh"},
+ {id:"dimple",n:"Dimple Golden Selection",k:"Harman İskoç viskisi",col:"#b97d2e",a:["dimple","dimpil","iskoc"],img:"b_dimple"},
+ {id:"pike",n:"Pike Creek 10",k:"Kanada viskisi · rom fıçısı",col:"#a2551f",a:["pike creek","pike","payk"]},
+ {id:"jager",n:"Jägermeister",k:"Bitkisel likör",col:"#4a2a12",a:["jagermeister","jager","yeger","yegermayster","yagermeister"],img:"b_jager"},
+ {id:"tanq",n:"Tanqueray No. Ten",k:"Narenciyeli gin",col:"#e8f1ea",a:["tanqueray","tankeray","gin","cin"],img:"b_tanq"},
+ {id:"raki",n:"Sarı Zeybek",k:"Rakı",col:"#f3efe2",a:["sari zeybek","zeybek","raki"]},
+ {id:"jpred",n:"J.P. Chenet Cabernet-Syrah",k:"Kırmızı şarap · dolgun, meyvemsi",col:"#6d1222",a:["chenet kirmizi","jp chenet kirmizi","cabernet","syrah","kirmizi sarap"],img:"b_jp"},
+ {id:"kayra",n:"Kayra Allure Kalecik Karası",k:"Kırmızı şarap · hafif gövdeli",col:"#7a1a2a",a:["kayra","kalecik","kalecik karasi","allure"]},
+ {id:"jpwhite",n:"J.P. Chenet Sauvignon Blanc",k:"Beyaz şarap · canlı, meyvemsi",col:"#efe2a0",a:["chenet beyaz","sauvignon","jp chenet beyaz"]},
+ {id:"miracle",n:"El Miracle",k:"Beyaz şarap · Valencia",col:"#f1e4a6",a:["el miracle","miracle","mirakl"],img:"b_miracle"},
+ {id:"rose",n:"Casal Mendes Rosé",k:"Roze şarap",col:"#ec9aa2",a:["casal mendes","roze","rose"]},
+ {id:"brut",n:"Köpüklü şarap (brut)",k:"Köpüklü",col:"#ecd88e",a:["kopuklu","brut","sampanya","kopuklu sarap"]},
+ {id:"pell",n:"S.Pellegrino",k:"Maden suyu",col:"#e8f2f0",mix:1,a:["pellegrino","san pellegrino","maden suyu","soda"],img:"b_pell"},
+ {id:"soda",n:"Uludağ Soda Limon",k:"Limonlu maden suyu",col:"#eef4cf",mix:1,a:["uludag","soda limon","limonlu soda","uludag soda"]},
+ {id:"nane",n:"Rioba Nane",k:"Şurup",col:"#2fa84f",syr:1,a:["nane","nane surubu","mint"]},
+ {id:"lime",n:"Rioba Misket Limonu",k:"Şurup",col:"#a8d43a",syr:1,a:["misket limonu","misket","lime","limon surubu"]},
+ {id:"choc",n:"Rioba Çikolata",k:"Şurup",col:"#4a2614",syr:1,a:["cikolata","cikolata surubu"]},
+ {id:"peach",n:"Fo Şeftali",k:"Şurup",col:"#f3a253",syr:1,a:["seftali","seftali surubu","peach"]},
+ {id:"rasp",n:"Fo Ahududu",k:"Şurup",col:"#c5214a",syr:1,a:["ahududu","frambuaz","ahududu surubu"]},
+ {id:"sotb",n:"Fo Sex on the Beach",k:"Kokteyl karışımı (alkolsüz)",col:"#f2683a",syr:1,a:["sex on the beach","seks on di bic","sotb"]}
+];
+var IV={};INV.forEach(function(v){IV[v.id]=v;});
+
+/* ================= menü ================= */
+var CATS=[["imza","İmza"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
+var CN={};CATS.forEach(function(c){CN[c[0]]=c[1];});
+var TAG={ferah:"ferah",tatli:"tatlı",eksi:"ekşi",sert:"sert",meyveli:"meyveli",hafif:"hafif",sicak:"sıcak",bitkisel:"bitkisel",paylasim:"paylaşımlık",kopuklu:"köpüklü"};
+var GL={highball:"Uzun bardak",rocks:"Tumbler",wine:"Şarap kadehi",flute:"Flüt",coupe:"Coupe kadeh",shot:"Shot bardağı",raki:"Rakı kadehi",pitcher:"Sürahi",mug:"Isıya dayanıklı bardak"};
+var SL=["Alkolsüz","Hafif","Orta","Sert"];
+/* i: [şişe ("a|b" = hangisi varsa), ml] · x: stok dışı ek (su, buz…) · m: yöntem · st: özel adımlar */
+var R=[
+ /* --- imza --- */
+ {id:"aksam",n:"Kafkas Akşamı",c:"imza",g:"highball",m:"build",s:2,t:["meyveli","ferah"],i:[["tanq",50],["rasp",15],["lime",10],["soda",100]],gar:"Varsa ince limon kabuğu",
+  d:"Tanqueray No. Ten'in narenciyesi, ahududu ve Uludağ limonlu soda. Barın imzası."},
+ {id:"lynch",n:"Lynchburg Kafkas",c:"imza",g:"highball",m:"build",s:2,t:["ferah","eksi"],i:[["jd",40],["lime",15],["soda",120]],img:"c_collins",
+  d:"Jack Daniel's, misket limonu ve limonlu soda: Tennessee usulü limonata."},
+ {id:"bal",n:"Bal Arısı",c:"imza",g:"highball",m:"build",s:1,t:["tatli","ferah","hafif"],i:[["jdh",50],["pell",120]],img:"c_highball",
+  d:"Tennessee Honey ve buz gibi S.Pellegrino. Ballı, yumuşak, köpüklü."},
+ {id:"seftali",n:"Şeftali Bahçesi",c:"imza",g:"rocks",m:"shake",s:2,t:["meyveli","tatli"],i:[["pike",50],["peach",20],["lime",10],["nane",5]],
+  d:"Rom fıçısında dinlenmiş Pike Creek 10, şeftali ve bir tutam nane."},
+ {id:"cikof",n:"Çikolatalı Old Fashioned",c:"imza",g:"rocks",m:"stir",s:3,t:["sert","tatli"],i:[["dimple|jd",50],["choc",7]],gar:"Varsa portakal kabuğu",img:"c_oldf",
+  d:"Dimple'a bir dokunuş Rioba çikolata. Yavaşça karıştırılır, büyük buzla gelir."},
+ {id:"avci",n:"Yeşil Avcı",c:"imza",g:"highball",m:"build",s:2,t:["bitkisel","ferah"],i:[["jager",40],["lime",10],["soda",120]],
+  d:"Jägermeister'in 56 bitkisi limonlu sodayla hafifler. Buz gibi."},
+ {id:"beach",n:"Gin on the Beach",c:"imza",g:"highball",m:"build",s:2,t:["meyveli","tatli"],i:[["tanq",40],["sotb",40],["pell",80]],img:"c_sotb",
+  d:"Sex on the Beach karışımı gin ile buluşur: tropik, pembe, ferah."},
+ {id:"nane",n:"Nane Bahçesi",c:"imza",g:"coupe",m:"shake",s:2,t:["ferah","eksi"],i:[["tanq",50],["lime",20],["nane",10]],img:"c_southside",
+  d:"Southside'dan ilham: gin, misket limonu ve nane. Çalkalanır, buz gibi süzülür."},
+ /* --- klasikler --- */
+ {id:"hb",n:"Whisky Highball",c:"klasik",g:"highball",m:"build",s:1,t:["ferah","hafif"],i:[["dimple|jd",50],["pell",150]],img:"c_highball",
+  d:"Japon usulü: bol buz, iyi viski, çok soğuk maden suyu."},
+ {id:"sour",n:"Whiskey Sour",c:"klasik",g:"rocks",m:"shake",s:2,t:["eksi"],i:[["jd|dimple",50],["lime",25]],img:"c_sour",gar:"Varsa limon dilimi",
+  d:"Yumurtasız sour. Misket limonu şurubu ekşiyle tatlıyı tek başına dengeler."},
+ {id:"fizz",n:"Ahududu Gin Fizz",c:"klasik",g:"highball",m:"shake",s:2,t:["meyveli","ferah","eksi"],i:[["tanq",45],["rasp",15],["lime",15],["pell",60]],
+  d:"Çalkalanmış gin, ahududu ve misket limonu; üstüne köpüren maden suyu."},
+ {id:"gsl",n:"Gin & Soda Limon",c:"klasik",g:"highball",m:"build",s:1,t:["ferah","hafif"],i:[["tanq",50],["lime",5],["soda",150]],img:"c_collins",
+  d:"Tonik yoksa en iyisi: gin, limonlu soda, bir damla misket."},
+ /* --- şarap & köpük --- */
+ {id:"rspritz",n:"Roze Şeftali Spritz",c:"sarapk",g:"wine",m:"build",s:1,t:["meyveli","ferah","hafif"],i:[["rose",90],["peach",15],["pell",60]],img:"c_rose",
+  d:"Casal Mendes roze, şeftali ve maden suyu. Akşamüstü kadehi."},
+ {id:"sangria",n:"Sangria Kafkas",c:"sarapk",g:"pitcher",m:"batch",s:1,t:["meyveli","paylasim"],i:[["jpred",375],["rasp",40],["peach",40],["lime",20],["soda",250]],img:"c_sangria",srv:"4 kişilik sürahi",
+  d:"J.P. Chenet kırmızı, ahududu, şeftali ve limonlu soda. Masaya sürahiyle gelir.",
+  st:["Sürahiye yarım şişe (375 ml) J.P. Chenet Cabernet-Syrah koy.","40 ml ahududu, 40 ml şeftali, 20 ml misket limonu şurubu ekle ve karıştır.","Varsa elma ve portakal dilimleri at; 10 dakika buzdolabında dinlendir.","Servisten hemen önce bolca buz ve 250 ml Uludağ limonlu soda ekle.","Buzlu kadehlere paylaştır."]},
+ {id:"wspritz",n:"Beyaz Spritzer",c:"sarapk",g:"wine",m:"build",s:1,t:["ferah","hafif"],i:[["jpwhite|miracle",100],["lime",5],["pell",60]],img:"c_spritzer",
+  d:"Soğuk beyaz şarap ve köpüren maden suyu. Hafif ve uzun."},
+ {id:"kir",n:"Kir Royal Kafkas",c:"sarapk",g:"flute",m:"flute",s:1,t:["kopuklu","meyveli"],i:[["rasp",10],["brut",120]],img:"c_kir",
+  d:"Fransız klasiği, ahududuyla: flütte köpüren yakut renk."},
+ {id:"bellini",n:"Bellini Kafkas",c:"sarapk",g:"flute",m:"flute",s:1,t:["kopuklu","meyveli","tatli"],i:[["peach",20],["brut",110]],img:"c_bellini",
+  d:"Venedik'in Bellini'si, şeftali şurubu ve brut ile."},
+ {id:"kis",n:"Kış Bahçesi",c:"sarapk",g:"mug",m:"warm",s:1,t:["sicak","meyveli"],i:[["jpred|kayra",150],["rasp",15],["peach",10]],srv:"sıcak",
+  d:"Kırmızı şarap, ahududu ve şeftaliyle ısıtılır. Kış akşamının sıcak kadehi.",
+  st:["Şarabı ve şurupları küçük bir cezveye ya da tencereye koy.","Kısık ateşte buğusu çıkana kadar ısıt; kaynatma, alkol uçar.","Varsa tarçın çubuğu, karanfil, portakal kabuğu ekle.","Isıya dayanıklı bardağa al, sıcak servis et."]},
+ /* --- şaraplar --- */
+ {id:"w_kayra",n:"Kayra Allure Kalecik Karası",c:"sarap",g:"wine",m:"pour",s:1,t:["hafif","meyveli"],i:[["kayra",150]],img:"c_red",tmp:"15–16 °C",pair:"Peynir tabağı, şarküteri, mantar",
+  d:"Ankara'nın üzümü: hafif gövdeli, kiraz ve kırmızı meyve."},
+ {id:"w_jpred",n:"J.P. Chenet Cabernet-Syrah",c:"sarap",g:"wine",m:"pour",s:1,t:["meyveli"],i:[["jpred",150]],img:"b_jp",tmp:"16–17 °C",pair:"Kırmızı et, köfte, olgun peynir",
+  d:"Dolgun ve meyvemsi: böğürtlen, erik, hafif baharat."},
+ {id:"w_jpwhite",n:"J.P. Chenet Sauvignon Blanc",c:"sarap",g:"wine",m:"pour",s:1,t:["ferah","hafif"],i:[["jpwhite",150]],img:"c_white",tmp:"8–10 °C",pair:"Salata, deniz ürünü, keçi peyniri",
+  d:"Canlı, çıtır ve meyvemsi: yeşil elma ve narenciye."},
+ {id:"w_miracle",n:"El Miracle",c:"sarap",g:"wine",m:"pour",s:1,t:["ferah","meyveli"],i:[["miracle",150]],img:"b_miracle",tmp:"8–10 °C",pair:"Meze, tavuk, makarna",
+  d:"Valencia'dan meyvemsi, yumuşak bir beyaz."},
+ {id:"w_rose",n:"Casal Mendes Rosé",c:"sarap",g:"wine",m:"pour",s:1,t:["meyveli","hafif","tatli"],i:[["rose",150]],img:"c_rose",tmp:"8–10 °C",pair:"Meze, pizza, meyve",
+  d:"Portekiz rozesi: hafif tatlı, çilekli, hafif köpüklü."},
+ {id:"w_brut",n:"Köpüklü (brut)",c:"sarap",g:"flute",m:"pour",s:1,t:["kopuklu","ferah"],i:[["brut",120]],tmp:"6–8 °C",pair:"Kutlama, çerez, tatlı",
+  d:"Kutlama kadehi: kuru, canlı, ince köpüklü."},
+ /* --- sek & buzlu --- */
+ {id:"s_jd",n:"Jack Daniel's Old No.7",c:"sek",g:"rocks",m:"neat",s:3,t:["sert"],i:[["jd",40]],img:"b_jd",d:"Akçaağaç kömüründen süzülmüş Tennessee viskisi: vanilya, karamel, meşe."},
+ {id:"s_jdh",n:"Jack Daniel's Honey",c:"sek",g:"rocks",m:"neat",s:2,t:["tatli"],i:[["jdh",40]],img:"b_jdh",d:"Bal likörüyle yumuşamış Jack. Buzla çok iyi gider."},
+ {id:"s_dimple",n:"Dimple Golden Selection",c:"sek",g:"rocks",m:"neat",s:3,t:["sert"],i:[["dimple",40]],img:"b_dimple",d:"Yumuşak harman İskoç viskisi: bal, meşe, kuru meyve."},
+ {id:"s_pike",n:"Pike Creek 10",c:"sek",g:"rocks",m:"neat",s:3,t:["sert","tatli"],i:[["pike",40]],d:"Rom fıçısında bitirilmiş Kanada viskisi: tropik meyve, karamel, baharat."},
+ {id:"s_tanq",n:"Tanqueray No. Ten (buz gibi)",c:"sek",g:"rocks",m:"neat",s:3,t:["sert","ferah"],i:[["tanq",40]],img:"b_tanq",d:"Taze greyfurt ve papatyayla damıtılmış gin. Dondurucudan, buzla."},
+ /* --- rakı --- */
+ {id:"raki",n:"Rakı (tek)",c:"raki",g:"raki",m:"raki",s:2,t:["sert"],i:[["raki",40]],x:[["Soğuk su",80],["Buz","2–3 küp"]],img:"c_raki",pair:"Beyaz peynir, kavun, meze",
+  d:"Sarı Zeybek: kadehte beyazlaşan anason. Bir ölçü rakı, iki ölçü su."},
+ {id:"rakid",n:"Rakı (duble)",c:"raki",g:"raki",m:"raki",s:3,t:["sert"],i:[["raki",80]],x:[["Soğuk su",120],["Buz","2–3 küp"]],img:"c_raki",pair:"Beyaz peynir, kavun, meze",
+  d:"Uzun sohbetin kadehi."},
+ /* --- shotlar --- */
+ {id:"sh_jager",n:"Jäger Shot",c:"shot",g:"shot",m:"neat",s:3,t:["bitkisel","sert"],i:[["jager",30]],img:"b_jager",d:"Dondurucudan çıkmış, -18 °C.",
+  st:["Jägermeister'i dondurucuda tut; shot bardağını da soğut.","30 ml koy, hemen servis et."]},
+ {id:"sh_choc",n:"Çikolatalı Bal",c:"shot",g:"shot",m:"layer",s:2,t:["tatli"],i:[["choc",10],["jdh",25]],d:"İki katlı shot: dipte çikolata, üstte Tennessee Honey.",
+  st:["Shot bardağının dibine 10 ml çikolata şurubu koy.","Bar kaşığının sırtından 25 ml Tennessee Honey'i yavaşça akıt; iki kat ayrı dursun.","Tek seferde!"]},
+ {id:"sh_rasp",n:"Ahududu Kurşunu",c:"shot",g:"shot",m:"shake",s:2,t:["meyveli","eksi"],i:[["tanq",20],["rasp",10],["lime",5]],d:"Gin, ahududu, misket limonu. Çalkala, süz, tek yudum."},
+ /* --- alkolsüz --- */
+ {id:"m_nane",n:"Nane Limon Soda",c:"alkolsuz",g:"highball",m:"build",s:0,t:["ferah"],i:[["nane",15],["lime",10],["soda",200]],img:"c_mint",d:"Nane, misket ve limonlu soda: alkolsüz mojito."},
+ {id:"m_ahu",n:"Ahududu Limonata",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","ferah"],i:[["rasp",20],["lime",15],["pell",180]],d:"Ahududu ve misket limonu, köpüren maden suyuyla."},
+ {id:"m_seftali",n:"Şeftali Fizz",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","tatli"],i:[["peach",25],["lime",10],["pell",180]],d:"Şeftali, bir damla misket, bol köpük."},
+ {id:"m_sotb",n:"Sex on the Beach (alkolsüz)",c:"alkolsuz",g:"highball",m:"build",s:0,t:["meyveli","tatli"],i:[["sotb",50],["pell",150]],img:"c_sotb",d:"Fo'nun tropik karışımı, maden suyuyla."},
+ {id:"m_gun",n:"Gün Batımı",c:"alkolsuz",g:"highball",m:"layer",s:0,t:["meyveli","tatli"],i:[["peach",20],["soda",150],["rasp",15]],d:"Şeftali ve limonlu soda; ahududu dibe çöker, bardakta gün batımı.",
+  st:["Bardağı buzla doldur, 20 ml şeftali şurubu koy.","150 ml Uludağ limonlu soda ekle ve hafifçe karıştır.","15 ml ahududuyu kenardan yavaşça dök; dibe çöküp gün batımı yapsın. Karıştırma!"]}
+];
+var RV={};R.forEach(function(r){RV[r.id]=r;});
+var CR={b_jd:"Imalipusram · CC BY-SA 3.0",b_jdh:"Kevin Shine · CC BY-SA 3.0",b_dimple:"Algont · CC BY-SA 3.0",b_jager:"Uusijani · CC0",b_tanq:"Chris Corwin · CC BY-SA 2.0",
+ b_jp:"Jafeluv · CC BY-SA 3.0",b_miracle:"Pacopac · CC BY-SA 4.0",b_pell:"Lysippos · CC BY-SA 3.0",c_collins:"Will Shenton · CC BY-SA 3.0",c_highball:"nakashi · CC BY-SA 2.0",
+ c_sour:"Will Shenton · CC BY-SA 3.0",c_oldf:"Edcross · kamu malı",c_kir:"Martin Asche · CC BY-SA 3.0",c_bellini:"Charles Clavadetscher · kamu malı",c_sangria:"Andy Li · CC0",
+ c_spritzer:"André Hofmeister · CC BY-SA 2.0",c_sotb:"RegionVisitor90 · CC0",c_raki:"Benreis · CC BY 3.0",c_mint:"Bernard Gagnon · CC BY-SA 3.0",c_clover:"Will Shenton · CC BY-SA 3.0",
+ c_rose:"E. Dronkert · CC BY 2.0",c_southside:"davidgiesberg · CC BY 2.0",c_red:"André Karwath (Aka) · CC BY-SA 3.0",c_white:"André Karwath (Aka) · CC BY-SA 2.5"};
+function imgUrl(k){return k?"menu/"+k+".jpg":"";}
+X.MENU={inv:INV,recipes:R,cats:CATS};
+
+/* ================= stok ve siparişler (TV ↔ tablet eşit) ================= */
+var ST=load("klb.menu",null);if(!ST||typeof ST!=="object")ST={};if(!ST.out)ST.out={};if(!Array.isArray(ST.ord))ST.ord=[];
+var RANK={y:0,h:1,ok:2,x:3};
+function prune(){var t=Date.now();ST.ord=ST.ord.filter(function(o){return o&&RV[o.r]&&t-(o.t||0)<(o.st==="y"||o.st==="h"?6:2)*3600e3;}).slice(-40);if(ST.prep&&t-(ST.prep.at||0)>15*60e3)ST.prep=null;}
+var putT=null;
+function commit(local){prune();save("klb.menu",ST);clearTimeout(putT);putT=setTimeout(function(){if(X.put)X.put("menu",ST);},250);touchG();paint();}
+function touchG(){mcache=null;if(X.G)X.G.touch();}
+function outOf(id){return !!ST.out[id];}
+function pick(spec){var l=String(spec).split("|");for(var i=0;i<l.length;i++)if(!outOf(l[i]))return l[i];return null;}
+function avail(r){return r.i.every(function(e){return !!pick(e[0]);});}
+function missing(r){return r.i.filter(function(e){return !pick(e[0]);}).map(function(e){return IV[e[0].split("|")[0]].n;});}
+function open(){return ST.ord.filter(function(o){return o.st==="y"||o.st==="h";});}
+X.setMenuStore=function(v){
+  if(!v||typeof v!=="object")return;
+  var old={};ST.ord.forEach(function(o){old[o.k]=o.st;});
+  var by={};ST.ord.forEach(function(o){by[o.k]=o;});
+  (Array.isArray(v.ord)?v.ord:[]).forEach(function(o){if(!o||!o.k)return;var m=by[o.k];if(!m||RANK[o.st]>RANK[m.st])by[o.k]=o;});
+  ST.ord=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return a.t-b.t;});
+  ST.out=v.out&&typeof v.out==="object"?v.out:{};ST.prep=v.prep||null;
+  prune();save("klb.menu",ST);touchG();paint();
+  ST.ord.forEach(function(o){var was=old[o.k];if(was===undefined&&o.st==="y")newOrderNote(o,false);if(o.st==="ok"&&was!=="ok"&&was!==undefined)readyNote(o);});
+  paintPrepCard();
+};
+
+/* ================= renk ve bardak çizimi ================= */
+function hex(c){c=c.replace("#","");return [parseInt(c.substr(0,2),16),parseInt(c.substr(2,2),16),parseInt(c.substr(4,2),16)];}
+function mixCol(r){
+  var s=[0,0,0],w=0;r.i.forEach(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]],ml=+e[1]||60,k=v.mix?.35:v.syr?2.2:1,c=hex(v.col);for(var j=0;j<3;j++)s[j]+=c[j]*ml*k;w+=ml*k;});
+  if(r.x)r.x.forEach(function(e){if(+e[1]){var k=.25;[240,240,236].forEach(function(c,j){s[j]+=c*e[1]*k;});w+=e[1]*k;}});
+  return "rgb("+s.map(function(x){return Math.round(x/w);}).join(",")+")";
+}
+var gid=0;
+function shade(c,f){var m=c.match(/\d+/g).map(Number);return "rgb("+m.map(function(x){return Math.max(0,Math.min(255,Math.round(x*f)));}).join(",")+")";}
+function glassSVG(r){
+  var col=mixCol(r),g=r.g,id="mg"+(++gid),has=function(k){return r.i.some(function(e){return e[0].indexOf(k)>-1;});};
+  var fizz=r.i.some(function(e){var v=IV[e[0].split("|")[0]];return v.mix||v.id==="brut";}),ice=/highball|rocks|raki|pitcher/.test(g)&&r.m!=="pour",mint=has("nane"),lime=has("lime")||has("soda");
+  var S={ /* [bardak yolu, sıvı yolu, sıvının üst y'si, kenar x1,x2] */
+    highball:["M32 16 L36 110 Q50 114 64 110 L68 16","M34.5 40 L37.5 107 Q50 111 62.5 107 L65.5 40Z",40,34,66],
+    rocks:["M26 52 L30 108 Q50 113 70 108 L74 52","M28 66 L31.5 105 Q50 110 68.5 105 L72 66Z",66,28,72],
+    wine:["M30 18 Q28 62 50 70 Q72 62 70 18 M50 70 L50 104 M36 108 Q50 102 64 108","M30.6 40 Q31 61 50 67 Q69 61 69.4 40Z",40,31,69],
+    flute:["M40 12 Q38 64 50 74 Q62 64 60 12 M50 74 L50 104 M38 108 Q50 102 62 108","M40.4 26 Q40 62 50 70 Q60 62 59.6 26Z",26,40,60],
+    coupe:["M22 40 Q24 66 50 68 Q76 66 78 40 M50 68 L50 104 M36 108 Q50 102 64 108","M24 46 Q28 64 50 65 Q72 64 76 46Z",46,24,76],
+    shot:["M36 64 L39 108 Q50 111 61 108 L64 64","M37.5 76 L40 106 Q50 109 60 106 L62.5 76Z",76,38,62],
+    raki:["M39 12 L40 110 Q50 113 60 110 L61 12","M39.6 34 L40.6 107 Q50 110 59.4 107 L60.4 34Z",34,40,60],
+    pitcher:["M28 22 L24 108 Q50 114 76 108 L72 22 L80 16 M76 40 Q92 44 90 64 Q88 80 74 84","M27.2 42 L25.6 105 Q50 111 74.4 105 L72.8 42Z",42,27,73],
+    mug:["M28 34 L30 108 Q50 112 70 108 L72 34 M71 50 Q88 52 86 70 Q84 86 70 88","M29.2 50 L31 105 Q50 109 69 105 L70.8 50Z",50,29,71]
+  }[g]||null;if(!S)S=["M32 16 L36 110 Q50 114 64 110 L68 16","M34.5 40 L37.5 107 Q50 111 62.5 107 L65.5 40Z",40,34,66];
+  var o='<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+shade(col,1.12)+'" stop-opacity=".95"/><stop offset="1" stop-color="'+shade(col,.62)+'"/></linearGradient>'+
+    '<radialGradient id="'+id+'h" cx=".3" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>'+
+    '<ellipse cx="50" cy="114" rx="30" ry="3.5" fill="#000" opacity=".35"/>';
+  if(r.m==="layer"&&r.id==="m_gun")o+='<path d="'+S[1]+'" fill="url(#'+id+')"/><path d="M36.9 86 L37.5 107 Q50 111 62.5 107 L63.1 86Z" fill="#c5214a" opacity=".85"/>';
+  else if(r.m==="layer")o+='<path d="'+S[1]+'" fill="#d39a2c"/><path d="M38.8 94 L40 106 Q50 109 60 106 L61.2 94Z" fill="#4a2614"/>';
+  else o+='<path d="'+S[1]+'" fill="url(#'+id+')"/>';
+  var top=S[2],x1=S[3],x2=S[4],w=x2-x1;
+  o+='<path d="M'+(x1+1)+' '+top+' Q50 '+(top+2.5)+' '+(x2-1)+' '+top+'" stroke="#fff" stroke-opacity=".35" stroke-width="1.2" fill="none"/>';
+  if(ice){for(var k=0;k<(g==="rocks"?2:3);k++){var ix=x1+4+((k*13)%Math.max(8,w-16)),iy=top+4+k*(g==="rocks"?12:15);o+='<rect x="'+ix+'" y="'+iy+'" width="'+Math.min(13,w*.42)+'" height="'+Math.min(12,w*.38)+'" rx="2.5" fill="#fff" fill-opacity=".22" stroke="#fff" stroke-opacity=".45" stroke-width=".8" transform="rotate('+(k%2?12:-9)+' '+(ix+6)+' '+(iy+6)+')"/>';}}
+  if(fizz){for(var b=0;b<9;b++){var bx=x1+3+((b*37)%Math.max(6,w-6)),by=top+8+((b*23)%60);if(by<106)o+='<circle cx="'+bx+'" cy="'+by+'" r="'+(0.8+(b%3)*.45)+'" fill="#fff" opacity=".55"><animate attributeName="cy" values="'+by+';'+(top+2)+'" dur="'+(2.2+(b%4)*.6)+'s" repeatCount="indefinite"/></circle>';}}
+  if(r.m==="warm")o+='<path d="M42 28 q-4 -7 0 -14 M50 26 q-4 -7 0 -14 M58 28 q-4 -7 0 -14" stroke="#f3d9a0" stroke-opacity=".5" stroke-width="1.6" fill="none" stroke-linecap="round"><animate attributeName="opacity" values=".2;.9;.2" dur="3s" repeatCount="indefinite"/></path>';
+  if(lime&&/highball|rocks|wine|coupe|pitcher/.test(g)){var lx=x2-3,ly=top-6;o+='<circle cx="'+lx+'" cy="'+ly+'" r="8" fill="#c9dc4a" stroke="#eef6b0" stroke-width="1.2"/><path d="M'+lx+' '+(ly-7)+'V'+(ly+7)+'M'+(lx-7)+' '+ly+'H'+(lx+7)+'M'+(lx-5)+' '+(ly-5)+'L'+(lx+5)+' '+(ly+5)+'M'+(lx+5)+' '+(ly-5)+'L'+(lx-5)+' '+(ly+5)+'" stroke="#eef6b0" stroke-width=".7"/>';}
+  if(mint)o+='<path d="M'+(x1+6)+' '+(top-2)+' q4 -12 12 -12 q-2 9 -12 12Z" fill="#3fae5a"/><path d="M'+(x1+9)+' '+(top-1)+' q-6 -9 -2 -16 q6 6 2 16Z" fill="#2c8c45"/>';
+  o+='<path d="'+S[0]+'" fill="url(#'+id+'h)" stroke="#f3d9a0" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return o;
+}
+function bottleSVG(v){
+  var id="mb"+(++gid),c=v.col,syr=v.syr,mix=v.mix,body=syr?"M38 40 Q36 46 36 54 L36 108 Q50 112 64 108 L64 54 Q64 46 62 40 L58 32 L58 18 L42 18 L42 32Z":"M42 10 L42 34 Q30 42 30 56 L30 108 Q50 113 70 108 L70 56 Q70 42 58 34 L58 10Z";
+  return '<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" x2="1"><stop offset="0" stop-color="'+c+'" stop-opacity=".75"/><stop offset=".45" stop-color="'+c+'"/><stop offset="1" stop-color="'+c+'" stop-opacity=".6"/></linearGradient></defs>'+
+    '<ellipse cx="50" cy="113" rx="26" ry="3" fill="#000" opacity=".35"/><path d="'+body+'" fill="url(#'+id+')" stroke="#f3d9a0" stroke-opacity=".8" stroke-width="1.6"/>'+
+    '<rect x="'+(syr?40:41)+'" y="'+(syr?12:5)+'" width="'+(syr?20:18)+'" height="'+(syr?8:8)+'" rx="2" fill="'+(mix?"#2b6f9e":"#2a1b10")+'" stroke="#f3d9a0" stroke-opacity=".6"/>'+
+    '<rect x="'+(syr?38:33)+'" y="62" width="'+(syr?24:34)+'" height="30" rx="3" fill="#f6efe2" opacity=".92"/><text x="50" y="80" text-anchor="middle" font-family="Georgia,serif" font-size="'+(syr?5.5:6.5)+'" fill="#3a2614">'+esc(v.n.split(" ").slice(-1)[0].slice(0,11))+'</text>'+
+    '<path d="M'+(syr?40:34)+' 50 L'+(syr?40:34)+' 104" stroke="#fff" stroke-opacity=".25" stroke-width="2.5"/></svg>';
+}
+function picHTML(r,cls){
+  var k=r.img;if(!k)return '<div class="'+cls+' svg">'+glassSVG(r)+'</div>';
+  return '<div class="'+cls+'"><img loading="lazy" alt="" src="'+imgUrl(k)+'" onerror="this.parentNode.classList.add(\'svg\');this.parentNode.innerHTML=this.parentNode.getAttribute(\'data-svg\')"></div>';
+}
+function pic(r,cls){var h=picHTML(r,cls);if(!r.img)return h;var d=mk("div");d.innerHTML=h;d.firstChild.setAttribute("data-svg",glassSVG(r));return d.innerHTML;}
+function invPic(v){if(!v.img)return '<div class="mipic svg">'+bottleSVG(v)+'</div>';var d=mk("div");d.innerHTML='<div class="mipic"><img loading="lazy" alt="" src="'+imgUrl(v.img)+'" onerror="this.parentNode.classList.add(\'svg\');this.parentNode.innerHTML=this.parentNode.getAttribute(\'data-svg\')"></div>';d.firstChild.setAttribute("data-svg",bottleSVG(v));return d.innerHTML;}
+
+/* ================= tarif adımları ================= */
+function ingLine(e){var v=IV[pick(e[0])||e[0].split("|")[0]];return {n:v.n,ml:e[1],v:v};}
+function steps(r){
+  if(r.st)return r.st.map(function(x){return {x:x,tm:/çalkala/i.test(x)?15:0};});
+  var ing=r.i.map(ingLine),base=ing.filter(function(e){return !e.v.mix;}),tops=ing.filter(function(e){return e.v.mix;}),L=[];
+  function adds(list){list.forEach(function(e){L.push({x:e.ml+" ml "+e.n+" ekle."});});}
+  if(r.m==="build"){L.push({x:(GL[r.g]||"Bardağı")+(r.g==="wine"?"ğı":"")+" buzla doldur."});adds(base);tops.forEach(function(e){L.push({x:"Üstünü "+e.ml+" ml "+e.n+" ile tamamla."});});L.push({x:"Bar kaşığıyla iki tur nazikçe karıştır; gazı kaçmasın."});}
+  else if(r.m==="shake"){L.push({x:"Shaker'ı buzla doldur (shaker yoksa kapaklı kavanoz olur)."});adds(base);L.push({x:"15 saniye sertçe çalkala.",tm:15});L.push({x:r.g==="coupe"||r.g==="shot"?"Soğutulmuş "+GL[r.g].toLowerCase()+"a süz (buzsuz).":"Buzlu "+GL[r.g].toLowerCase()+"a süz."});tops.forEach(function(e){L.push({x:"Üstüne "+e.ml+" ml "+e.n+" ekle."});});}
+  else if(r.m==="stir"){L.push({x:"Karıştırma bardağına (ya da büyük bir bardağa) buz koy."});adds(base);L.push({x:"30 saniye bar kaşığıyla karıştır: soğusun, hafif sulansın.",tm:30});L.push({x:"Tek büyük buzlu tumblera süz."});}
+  else if(r.m==="flute"){var sy=base.filter(function(e){return e.v.syr;});sy.forEach(function(e){L.push({x:"Soğuk flütün dibine "+e.ml+" ml "+e.n+" koy."});});base.filter(function(e){return !e.v.syr;}).forEach(function(e){L.push({x:"Flütü eğerek ~"+e.ml+" ml "+e.n.replace(/ \(.*\)$/,"").toLocaleLowerCase("tr")+" ile yavaşça doldur; köpük taşmasın."});});L.push({x:"Karıştırma; kabarcıklar kendisi karıştırır."});}
+  else if(r.m==="pour"){L.push({x:"Şişeyi "+(r.tmp||"uygun")+" serinlikte aç."});L.push({x:"Kadehe "+ing[0].ml+" ml koy"+(r.g==="wine"?"; kadehi en fazla üçte bir doldur, şarap nefes alsın.":".")});if(r.pair)L.push({x:"Yanına: "+r.pair+"."});}
+  else if(r.m==="neat"){L.push({x:"Tumblera tek büyük buz koy (ya da sek iç)."});L.push({x:ing[0].ml+" ml "+ing[0].n+" koy."});L.push({x:"İstersen birkaç damla su ekle; aromayı açar."});}
+  else if(r.m==="raki"){var w=(r.x&&r.x[0]&&r.x[0][1])||80;L.push({x:"Rakı kadehine "+ing[0].ml/10+" cl "+ing[0].n+" koy."});L.push({x:"Üzerine "+w/10+" cl soğuk su ekle; beyazlaşmasını izle."});L.push({x:"Buzu en son at. Önce buz konursa rakı kristalleşir."});if(r.pair)L.push({x:"Yanına: "+r.pair+"."});}
+  if(r.gar)L.push({x:r.gar+" ile süsle."});
+  return L;
+}
+
+/* ================= öneri motoru ================= */
+function memProfile(who){
+  var m=who&&X.memOf?X.memOf(who):null,p={},fav=[];if(!m||!m.d)return {p:p,fav:fav};
+  Object.keys(m.d).forEach(function(nm){var r=R.filter(function(x){return x.n===nm;})[0];if(!r)return;fav.push(r);r.t.forEach(function(t){p[t]=(p[t]||0)+m.d[nm];});});
+  return {p:p,fav:fav,notes:(m.notes||[]).join(" ")};
+}
+function gen(n){n=String(n||"");var v=(n.toLocaleLowerCase("tr").match(/[aıoueiöü]/g)||["e"]).pop(),h={a:"ı","ı":"ı",o:"u",u:"u",e:"i",i:"i","ö":"ü","ü":"ü"}[v];return n+"'"+(/[aıoueiöü]$/i.test(n)?"n":"")+h+"n";}
+function suggest(o){
+  o=o||{};var tags=o.tags||[],hr=new Date().getHours(),mo=new Date().getMonth(),winter=mo>=10||mo<=1;
+  var mp=memProfile(o.who),recent={};ST.ord.forEach(function(x){if(Date.now()-x.t<2*3600e3)recent[x.r]=1;});
+  var cand=R.filter(function(r){return avail(r)&&(o.al===false?r.s===0:o.al===true?r.s>0:true)&&(!o.cat||r.c===o.cat);});
+  var sc=cand.map(function(r){
+    var s=Math.random()*.8,why=[];
+    var hit=tags.filter(function(t){return r.t.indexOf(t)>-1;});
+    if(tags.length){s+=hit.length*3;if(!hit.length)s-=6;else why.push(hit.map(function(t){return TAG[t];}).join(" ve "));}
+    if(tags.indexOf("sert")<0&&tags.indexOf("hafif")>-1&&r.s>=3)s-=3;
+    if(!tags.length){
+      if(hr>=16&&hr<20&&r.s<=1){s+=1;why.push("akşamüstüne hafif");}
+      if((hr>=23||hr<4)&&(r.c==="shot"||r.s>=3)){s+=1;why.push("gece yarısına");}
+      if(winter&&r.t.indexOf("sicak")>-1){s+=1.5;why.push("kış akşamına sıcak");}
+      if(r.c==="imza"){s+=1.2;if(!why.length)why.push("barın imzası");}
+      if(r.c==="sarap"||r.c==="sek")s-=.6;
+    }
+    var mt=0;r.t.forEach(function(t){mt+=mp.p[t]||0;});if(mt){s+=Math.min(3,mt*.6);}
+    var fv=mp.fav.filter(function(f){return f!==r&&f.t.some(function(t){return r.t.indexOf(t)>-1;});})[0];
+    if(mp.fav.indexOf(r)>-1){s+=.5;why.push(gen(o.who)+" favorisi");}else if(fv&&mt)why.push(gen(o.who)+" sevdiği "+fv.n+" tadında");
+    if(mp.notes&&r.i.some(function(e){return IV[e[0].split("|")[0]].a.some(function(a){return nrm(mp.notes).indexOf(a)>-1;});})){s+=2;why.push(o.who+" bunu sever");}
+    if(recent[r.id]){s-=2;}
+    return {r:r,s:s,why:why.slice(0,2).join(", ")};
+  }).sort(function(a,b){return b.s-a.s;});
+  return sc.slice(0,o.n||3);
+}
+X.menuSuggest=suggest;
+
+/* ================= stil ================= */
+var css=mk("style");css.textContent=[
+".mtop{display:grid;gap:1rem;margin-bottom:.4rem}",
+".mmood{border:1px solid var(--line);border-radius:1.1rem;padding:1rem;background:linear-gradient(165deg,var(--panel2),var(--panel))}",
+".mmood h4{margin:0 0 .6rem;font-family:var(--serif);font-size:1.45rem;color:var(--gold1);font-weight:700}",
+".mchips{display:flex;flex-wrap:wrap;gap:.45rem}.mchips button{padding:.45rem .85rem;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--muted);font-size:.85rem;cursor:pointer}",
+".mchips button.on{border-color:var(--gold2);color:#1a120b;background:linear-gradient(180deg,#f3d9a0,#cfa55c)}",
+".mwho{margin-top:.6rem}.mwho .lbl{font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold3);margin-right:.3rem}",
+".msug{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.7rem;margin-top:.8rem}",
+".msug .sc{display:flex;gap:.7rem;align-items:center;padding:.6rem;border-radius:.9rem;border:1px solid var(--line2);background:rgba(0,0,0,.25);cursor:pointer;animation:pin .45s ease}",
+".msug .sc .mpic{width:4.2rem;height:4.2rem;flex:0 0 auto;border-radius:.7rem}.msug .sc b{display:block;font-family:var(--serif);font-size:1.15rem;color:var(--gold1)}.msug .sc span{font-size:.75rem;color:var(--muted)}",
+".mcats{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem 0 .6rem;scrollbar-width:none;position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(9,6,4,.96),rgba(9,6,4,.8) 70%,transparent)}",
+".mcats::-webkit-scrollbar{display:none}.mcats button{flex:0 0 auto;padding:.5rem 1rem;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font-size:.85rem;cursor:pointer;letter-spacing:.04em}",
+".mcats button.on{color:var(--gold1);border-color:var(--gold2);box-shadow:0 0 1rem -.4rem var(--gold-g)}",
+".mhead{display:flex;align-items:baseline;gap:.8rem;margin:1.2rem 0 .6rem}.mhead h3{margin:0;font-family:var(--serif);font-size:1.7rem;color:var(--gold1);font-weight:700;letter-spacing:.02em}.mhead span{font-size:.72rem;color:var(--faint);letter-spacing:.12em;text-transform:uppercase}",
+".mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:.8rem}",
+".mcard{display:flex;gap:.8rem;padding:.7rem;border-radius:1rem;border:1px solid var(--line);background:linear-gradient(165deg,var(--panel2),var(--panel));cursor:pointer;text-align:left;color:inherit;font:inherit;transition:border-color .25s,box-shadow .25s}",
+".mcard:hover,.mcard:focus{border-color:var(--line2);box-shadow:0 0 1.6rem -.7rem var(--gold-g)}.mcard.out{opacity:.38;filter:grayscale(.8)}",
+".mpic{width:5.6rem;height:6.6rem;flex:0 0 auto;border-radius:.75rem;overflow:hidden;background:radial-gradient(circle at 50% 30%,#2a1c12,#0e0906)}.mpic img{width:100%;height:100%;object-fit:cover;display:block}.mpic.svg{padding:.25rem}.mpic svg{width:100%;height:100%;display:block}",
+".mcard .tx{min-width:0;display:flex;flex-direction:column;gap:.25rem}.mcard .nm{font-family:var(--serif);font-size:1.22rem;line-height:1.05;color:var(--gold1);font-weight:700}",
+".mcard .ds{font-size:.76rem;color:var(--muted);line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+".mcard .ig{font-size:.66rem;color:var(--faint);letter-spacing:.03em;margin-top:auto}",
+".mdots{display:inline-flex;gap:.18rem;vertical-align:middle}.mdots i{width:.42rem;height:.42rem;border-radius:50%;border:1px solid var(--gold2)}.mdots i.f{background:var(--gold2)}.mdots.z i{border-color:#5fb37a}.mdots.z i.f{background:#5fb37a}",
+".mfoot{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:1.6rem 0 .4rem}",
+".mq{border:1px solid rgba(207,165,92,.55);border-radius:1.1rem;padding:.8rem 1rem;background:linear-gradient(165deg,#2a1a0e,#140d08)}",
+".mq h4{margin:0 0 .5rem;display:flex;align-items:center;gap:.5rem;font-size:.66rem;letter-spacing:.24em;text-transform:uppercase;color:var(--gold3)}",
+".mq .o{display:flex;align-items:center;gap:.6rem;padding:.5rem 0;border-top:1px solid var(--line)}.mq .o:first-of-type{border-top:0}.mq .o .mpic{width:2.8rem;height:3.2rem;border-radius:.5rem}",
+".mq .o .w{flex:1;min-width:0}.mq .o b{display:block;color:var(--gold1);font-family:var(--serif);font-size:1.15rem}.mq .o span{font-size:.74rem;color:var(--muted)}.mq .o.h b::after{content:' · hazırlanıyor';font-family:inherit;font-size:.7rem;color:#e7b25a}",
+".mbadge{position:absolute;top:-.2rem;right:1.1rem;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border-radius:999px;background:#c5384a;color:#fff;font-size:.68rem;line-height:1.15rem;text-align:center;box-shadow:0 0 .6rem rgba(197,56,74,.7)}",
+".mdet{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:1.1rem;align-items:start}.mdet .mpic{width:100%;height:16rem}",
+"@media (max-width:560px){.mdet{grid-template-columns:1fr}.mdet .mpic{height:13rem}}",
+".mdet h3{margin:0;font-family:var(--serif);font-size:2rem;color:var(--gold1)}.mdet .meta{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold3);margin:.3rem 0 .6rem}",
+".mdet ul{list-style:none;padding:0;margin:.6rem 0}.mdet li{display:flex;justify-content:space-between;gap:1rem;padding:.38rem 0;border-bottom:1px dashed var(--line);font-size:.95rem}.mdet li b{color:var(--gold1);font-weight:600;white-space:nowrap}.mdet li.no{color:#d77;text-decoration:line-through}",
+".mdet ol{margin:.4rem 0 0 1.1rem;padding:0;font-size:.88rem;color:var(--muted);line-height:1.5}.mcred{font-size:.62rem;color:var(--faint);margin-top:.5rem}",
+".minv{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.55rem;max-height:62vh;overflow:auto;padding-right:.3rem}",
+".minv .it{display:flex;align-items:center;gap:.6rem;padding:.45rem;border-radius:.8rem;border:1px solid var(--line);background:rgba(0,0,0,.25);cursor:pointer;text-align:left;color:inherit;font:inherit}",
+".minv .it .mipic{width:2.8rem;height:3.4rem;flex:0 0 auto;border-radius:.5rem;overflow:hidden;background:#0e0906}.minv .it .mipic img{width:100%;height:100%;object-fit:cover}.minv .it .mipic svg{width:100%;height:100%}",
+".minv .it b{display:block;font-size:.85rem;color:var(--gold1)}.minv .it span{font-size:.7rem;color:var(--muted)}.minv .it.out{border-color:#a33;background:rgba(160,40,40,.15)}.minv .it.out b{text-decoration:line-through;color:#e99}.minv .it em{margin-left:auto;font-style:normal;font-size:.7rem;color:#5fb37a}.minv .it.out em{color:#e77}",
+/* adım adım hazırlık */
+".mprep{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 30% 20%,#24160c,#080504 70%);display:none;padding:2.2rem 2.4rem calc(2rem + var(--safe-b,0px));overflow:auto}.mprep.on{display:block;animation:fin .4s ease}",
+"@keyframes fin{from{opacity:0}to{opacity:1}}",
+".mprep .in{max-width:70rem;margin:0 auto;display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);gap:2.2rem}@media (max-width:760px){.mprep .in{grid-template-columns:1fr}}",
+".mprep .mpic{width:100%;height:22rem;border-radius:1.2rem}.mprep h2{margin:.8rem 0 .2rem;font-family:var(--serif);font-size:2.3rem;color:var(--gold1);line-height:1}.mprep .for{color:var(--gold3);letter-spacing:.16em;text-transform:uppercase;font-size:.75rem}",
+".mprep ul{list-style:none;padding:0;margin:1rem 0 0}.mprep li{display:flex;justify-content:space-between;padding:.45rem 0;border-bottom:1px dashed var(--line);font-size:1.02rem}.mprep li b{color:var(--gold1)}",
+".mprep .sts{display:flex;flex-direction:column;gap:.7rem;margin:0;padding:0;list-style:none;counter-reset:s}",
+".mprep .sts li{counter-increment:s;display:flex;gap:1rem;align-items:flex-start;padding:1rem 1.2rem;border-radius:1rem;border:1px solid var(--line);font-size:1.25rem;line-height:1.35;color:var(--faint);transition:all .35s;justify-content:flex-start}",
+".mprep .sts li::before{content:counter(s);flex:0 0 2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);font-family:var(--serif);font-size:1.2rem;color:var(--gold2)}",
+".mprep .sts li.cur{color:#fff4dc;border-color:var(--gold2);background:rgba(207,165,92,.1);font-size:1.6rem;box-shadow:0 0 2rem -.8rem var(--gold-g)}.mprep .sts li.cur::before{background:var(--gold2);color:#1a120b}.mprep .sts li.done{opacity:.5}.mprep .sts li.done::before{content:'✓'}",
+".mprep .tmr{display:flex;align-items:center;gap:1rem;margin-top:1rem;font-family:var(--serif);font-size:2.6rem;color:var(--gold1)}.mprep .tmr svg{width:4.2rem;height:4.2rem}",
+".mprep .brow{margin-top:1.4rem}",
+/* TV: hazır anonsu ve "barda hazırlanıyor" kartı */
+".mready{position:fixed;inset:0;z-index:72;display:flex;align-items:center;justify-content:center;background:rgba(5,4,3,.82);opacity:0;pointer-events:none;transition:opacity .8s}.mready.on{opacity:1}",
+".mready .bx{text-align:center;transform:scale(.9);transition:transform .8s cubic-bezier(.2,.9,.3,1.3)}.mready.on .bx{transform:none}.mready .mpic{width:15rem;height:18rem;margin:0 auto;border-radius:1.2rem;box-shadow:0 0 4rem -1rem var(--gold-g)}",
+".mready .w{font-family:var(--serif);font-size:3.2rem;color:#f3d9a0;margin-top:1.2rem}.mready .d{font-size:1.4rem;color:var(--muted);margin-top:.3rem;letter-spacing:.08em}",
+".mpcard{position:fixed;left:1.4rem;bottom:6.4rem;z-index:45;display:none;align-items:center;gap:.8rem;padding:.7rem 1rem .7rem .7rem;border-radius:1rem;border:1px solid var(--line2);background:rgba(14,9,6,.92);box-shadow:0 1rem 2.4rem rgba(0,0,0,.6);max-width:24rem}.mpcard.on{display:flex;animation:pin .5s ease}",
+".mpcard .mpic{width:3.4rem;height:4rem;border-radius:.6rem}.mpcard .k{font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold3)}.mpcard b{display:block;font-family:var(--serif);font-size:1.2rem;color:var(--gold1)}.mpcard span{font-size:.75rem;color:var(--muted)}",
+".mpcard .bar{height:.3rem;border-radius:1rem;background:rgba(207,165,92,.15);margin-top:.35rem;overflow:hidden}.mpcard .bar i{display:block;height:100%;background:var(--gold2);transition:width .5s}",
+"body.tvmode .mgrid{grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))}body.tvmode .mpic{width:6.6rem;height:7.8rem}"
+].join("\n");document.head.appendChild(css);
+
+/* ================= Menü sekmesi ================= */
+var V=$("#v-menu"),cat=load("klb.mcat","imza"),mood=[],who="",sugs=null;
+function dots(s){var h='<span class="mdots'+(s?"":" z")+'" title="'+SL[s]+'">';for(var i=1;i<=3;i++)h+='<i class="'+(s>=i||!s&&i===1?"f":"")+'"></i>';return h+"</span>";}
+function ingShort(r){return r.i.map(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]];return v.syr||v.mix?v.n.replace(/^(Rioba|Fo) /,"").toLocaleLowerCase("tr"):v.n.replace(/ \(.*\)$/,"");}).join(" · ");}
+function card(r){
+  var ok=avail(r);
+  return '<button class="mcard'+(ok?"":" out")+'" data-r="'+r.id+'">'+pic(r,"mpic")+'<div class="tx"><div class="nm">'+esc(r.n)+'</div><div>'+dots(r.s)+' <span style="font-size:.66rem;color:var(--faint);letter-spacing:.1em;text-transform:uppercase;margin-left:.3rem">'+(ok?(r.srv||GL[r.g]):"stok yok")+'</span></div><div class="ds">'+esc(r.d)+'</div><div class="ig">'+esc(ingShort(r))+'</div></div></button>';
+}
+function queueHTML(){
+  var l=open();if(!l.length)return "";
+  return '<div class="mq"><h4>🍸 Sipariş sırası · '+l.length+'</h4>'+l.map(function(o){var r=RV[o.r],m=Math.max(0,Math.round((Date.now()-o.t)/60000));
+    return '<div class="o'+(o.st==="h"?" h":"")+'">'+pic(r,"mpic")+'<div class="w"><b>'+esc(r.n)+'</b><span>'+esc(o.w||"Misafir")+(o.src==="tel"?" · telefondan":"")+' · '+(m?m+" dk önce":"şimdi")+(o.not?' · “'+esc(o.not)+'”':"")+'</span></div>'+
+      '<button class="b sm primary" data-prep="'+o.k+'">Hazırla</button><button class="b sm" data-ok="'+o.k+'">Hazır</button><button class="b sm" data-x="'+o.k+'" aria-label="İptal">✕</button></div>';}).join("")+'</div>';
+}
+function moodHTML(){
+  var g=X.guests?X.guests():[];
+  return '<div class="mmood"><h4>Bu akşam ne içsek?</h4><div class="mchips" id="mMood">'+Object.keys(TAG).map(function(t){return '<button data-t="'+t+'" class="'+(mood.indexOf(t)>-1?"on":"")+'">'+TAG[t]+'</button>';}).join("")+'<button data-t="al0" class="'+(mood.indexOf("al0")>-1?"on":"")+'">alkolsüz</button></div>'+
+    (g.length?'<div class="mchips mwho" id="mWho"><span class="lbl">Kimin için</span>'+g.map(function(n){return '<button data-w="'+esc(n)+'" class="'+(who===n?"on":"")+'">'+esc(n)+'</button>';}).join("")+'</div>':"")+
+    '<div class="brow" style="margin-top:.8rem;justify-content:flex-start"><button class="b primary sm" id="mSug">Barmen önersin</button></div>'+
+    (sugs?'<div class="msug">'+(sugs.length?sugs.map(function(x){return '<div class="sc" data-r="'+x.r.id+'" tabindex="0">'+pic(x.r,"mpic")+'<div><b>'+esc(x.r.n)+'</b><span>'+esc(x.why||x.r.d)+'</span></div></div>';}).join(""):'<span class="fun">Bu tarife uyan, stokta olan bir şey bulamadım. Bir seçimi kaldır.</span>')+'</div>':"")+'</div>';
+}
+function paint(){
+  paintBadge();paintTonight();
+  if(!V)return;
+  var y=window.scrollY,q=queueHTML(),list=cat==="hepsi"?R:R.filter(function(r){return r.c===cat;});
+  list=list.slice().sort(function(a,b){return (avail(b)?1:0)-(avail(a)?1:0);});
+  var nOut=Object.keys(ST.out).filter(function(k){return ST.out[k];}).length;
+  V.innerHTML='<div class="sech"><i></i>Bar Menüsü<i></i></div><div class="mtop">'+q+moodHTML()+'</div>'+
+    '<div class="mcats" id="mCats">'+CATS.map(function(c){return '<button data-c="'+c[0]+'" class="'+(cat===c[0]?"on":"")+'">'+c[1]+'</button>';}).join("")+'<button data-c="hepsi" class="'+(cat==="hepsi"?"on":"")+'">Tümü</button></div>'+
+    '<div class="mhead"><h3>'+(CN[cat]||"Tüm menü")+'</h3><span>'+list.filter(avail).length+' çeşit hazır</span></div><div class="mgrid">'+list.map(card).join("")+'</div>'+
+    '<div class="mfoot"><button class="b sm" id="mStock">Stok'+(nOut?" · "+nOut+" bitti":"")+'</button>'+(APP&&X.guestQR?'<button class="b sm" id="mQR">📱 Menüyü telefona aç</button>':"")+'<button class="b sm" id="mCred">Görsel kaynakları</button></div>';
+  window.scrollTo(0,y);
+}
+if(V){
+  V.addEventListener("click",function(e){
+    var t=e.target.closest("button,[data-r]");if(!t)return;
+    var d=t.dataset;
+    if(d.c){cat=d.c;save("klb.mcat",cat);paint();return;}
+    if(d.t){var i=mood.indexOf(d.t);if(i>-1)mood.splice(i,1);else mood.push(d.t);sugs=null;runSug();return;}
+    if(d.w!==undefined){who=who===d.w?"":d.w;runSug();return;}
+    if(d.prep){var o=byKey(d.prep);if(o)openPrep(RV[o.r],o.w,o.k);return;}
+    if(d.ok){setSt(d.ok,"ok");return;}
+    if(d.x){setSt(d.x,"x");return;}
+    if(d.r){detail(RV[d.r]);return;}
+    if(t.id==="mSug"){runSug(true);return;}
+    if(t.id==="mStock"){stock();return;}
+    if(t.id==="mQR"){X.guestQR();return;}
+    if(t.id==="mCred"){credits();return;}
+  });
+  V.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.r&&e.target.tagName!=="BUTTON")detail(RV[e.target.dataset.r]);});
+}
+function runSug(force){if(!force&&!sugs&&!mood.length&&!who){paint();return;}sugs=suggest({tags:mood.filter(function(t){return t!=="al0";}),al:mood.indexOf("al0")>-1?false:null,who:who,n:3});paint();if(force)sfx("ding");}
+function byKey(k){return ST.ord.filter(function(o){return o.k===k;})[0];}
+function paintBadge(){
+  var tb=$('.tab[data-tab="menu"]');if(!tb)return;var n=open().length,b=$(".mbadge",tb);
+  if(!n){if(b)b.remove();return;}if(!b){b=mk("span","mbadge");tb.appendChild(b);}b.textContent=n;
+}
+
+/* ---------- ayrıntı ---------- */
+function detail(r){
+  if(!r)return;var ok=avail(r),mis=missing(r),g=X.guests?X.guests():[];
+  var ing=r.i.map(function(e){var p=pick(e[0]),v=IV[p||e[0].split("|")[0]];return '<li class="'+(p?"":"no")+'"><span>'+esc(v.n)+'</span><b>'+e[1]+' ml</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
+  modal('<div class="mdet">'+pic(r,"mpic")+'<div><h3>'+esc(r.n)+'</h3><div class="meta">'+esc(CN[r.c])+' · '+SL[r.s]+' · '+esc(r.srv||GL[r.g])+(r.tmp?' · '+r.tmp:"")+'</div><p class="mnote" style="margin:0">'+esc(r.d)+'</p>'+
+    '<ul>'+ing+'</ul>'+(r.gar?'<div class="mnote">Süs: '+esc(r.gar)+'</div>':"")+(r.pair?'<div class="mnote">Yanına: '+esc(r.pair)+'</div>':"")+
+    (ok?"":'<div class="mnote" style="color:#e88">Eksik: '+esc(mis.join(", "))+'</div>')+
+    '<ol>'+steps(r).map(function(s){return "<li>"+esc(s.x)+"</li>";}).join("")+'</ol>'+
+    (ok?(g.length?'<div class="mchips mwho" id="mdW" style="margin-top:.9rem"><span class="lbl">Kime</span>'+g.map(function(n){return '<button data-w="'+esc(n)+'">'+esc(n)+'</button>';}).join("")+'</div>':""):"")+
+    '<div class="brow" style="margin-top:1rem;justify-content:flex-start">'+(ok?'<button class="b primary" id="mdPrep">Adım adım hazırla</button><button class="b" id="mdOrd">Sıraya ekle</button>':"")+'<button class="b" id="mdClose">Kapat</button></div>'+
+    (r.img&&CR[r.img]?'<div class="mcred">Temsili fotoğraf: '+esc(CR[r.img])+', Wikimedia Commons</div>':"")+'</div></div>');
+  var sel="";
+  $$("#mdW button").forEach(function(b){b.onclick=function(){sel=sel===b.dataset.w?"":b.dataset.w;$$("#mdW button").forEach(function(x){x.classList.toggle("on",x.dataset.w===sel);});};});
+  var p=$("#mdPrep");if(p){p.onclick=function(){closeM();var k=null;if(sel){k=addOrder(r.id,sel,"bar",null,null,"h");}openPrep(r,sel,k);};setTimeout(function(){try{p.focus();}catch(e){}},60);}
+  var o=$("#mdOrd");if(o)o.onclick=function(){addOrder(r.id,sel||"",  "bar");closeM();toast(r.n+(sel?" · "+sel:"")+" sıraya eklendi.");};
+  $("#mdClose").onclick=closeM;
+}
+
+/* ---------- stok ---------- */
+function stock(){
+  function row(v){var o=outOf(v.id),n=R.filter(function(r){return r.i.some(function(e){return e[0].split("|").indexOf(v.id)>-1;});}).length;
+    return '<button class="it'+(o?" out":"")+'" data-i="'+v.id+'">'+invPic(v)+'<div><b>'+esc(v.n)+'</b><span>'+esc(v.k)+' · '+n+' tarif</span></div><em>'+(o?"bitti":"var")+'</em></button>';}
+  modal('<h3>Barın stoğu</h3><p class="mnote">Biten şişeye dokun: ona bağlı kokteyller menüden kalkar, misafir telefonlarında da görünmez. Yeni şişe gelince tekrar dokun. Sesle de olur: “Barmen, Jäger bitti” / “Jäger aldım”.</p><div class="minv" id="mInv">'+INV.map(row).join("")+'</div><div class="brow" style="margin-top:1rem"><button class="b primary" id="mInvOk">Tamam</button></div>');
+  $("#mInv").onclick=function(e){var b=e.target.closest("[data-i]");if(!b)return;setOut(b.dataset.i,!outOf(b.dataset.i));b.outerHTML=row(IV[b.dataset.i]);};
+  $("#mInvOk").onclick=closeM;
+}
+function setOut(id,on){if(on)ST.out[id]=1;else delete ST.out[id];commit();}
+function credits(){
+  var used={};INV.forEach(function(v){if(v.img)used[v.img]=v.n;});R.forEach(function(r){if(r.img&&!used[r.img])used[r.img]=r.n;});
+  modal('<h3>Görsel kaynakları</h3><p class="mnote">Fotoğraflar Wikimedia Commons’tan, özgür lisanslarla. Kokteyl fotoğrafları temsilidir. Fotoğrafı olmayanlar barın kendi çizimidir.</p><div class="mnote" style="line-height:1.7">'+
+    Object.keys(used).map(function(k){return "<b>"+esc(used[k])+"</b>: "+esc(CR[k]||"");}).join("<br>")+'</div><div class="brow" style="margin-top:1rem"><button class="b" id="mcOk">Kapat</button></div>');
+  $("#mcOk").onclick=closeM;
+}
+
+/* ================= siparişler ================= */
+function rk(){return Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,5);}
+function addOrder(rid,w,src,pid,note,st){
+  var r=RV[rid];if(!r)return null;
+  var o={k:rk(),r:rid,w:String(w||""),t:Date.now(),st:st||"y",src:src||"bar"};if(pid)o.pid=pid;if(note)o.not=String(note).slice(0,60);
+  ST.ord.push(o);if(o.w&&X.memDrink)X.memDrink(o.w,r.n);commit();if(o.st==="y")newOrderNote(o,true);return o.k;
+}
+function setSt(k,st){var o=byKey(k);if(!o||RANK[st]<RANK[o.st]&&st!=="y")return;var was=o.st;o.st=st;commit();if(st==="ok"&&was!=="ok")readyNote(o);}
+function peerTV(){if(!APP||TV)return false;try{var i=JSON.parse(B.info()||"{}");return !!(i.peerOnline&&i.peerRole==="tv"&&i.peerPage);}catch(e){return false;}}
+function newOrderNote(o,local){
+  var r=RV[o.r];if(!r)return;
+  if(!TV){sfx("ding");if(!local||o.src==="tel")toast("🍸 Yeni sipariş: "+(o.w?o.w+" · ":"")+r.n);}
+  else if(o.src==="tel")toast("🍸 "+(o.w||"Misafir")+" "+r.n+" istedi.");
+}
+var rdy=mk("div","mready",'<div class="bx"></div>');document.body.appendChild(rdy);var rdyT=null;
+function readyNote(o){
+  var r=RV[o.r];if(!r)return;
+  if(TV||!peerTV()){
+    $(".bx",rdy).innerHTML=pic(r,"mpic")+'<div class="w">'+esc(o.w?o.w+", "+r.n+" hazır!":r.n+" hazır!")+'</div><div class="d">Afiyet olsun</div>';
+    rdy.classList.add("on");sfx("ding");clearTimeout(rdyT);rdyT=setTimeout(function(){rdy.classList.remove("on");},7000);
+    say((o.w?o.w+", ":"")+r.n+" hazır. Afiyet olsun.");
+  }else toast("✓ "+r.n+(o.w?" · "+o.w:"")+" hazır. TV'de anons edildi.");
+}
+rdy.onclick=function(){rdy.classList.remove("on");};
+
+/* ================= adım adım hazırlık ================= */
+var pv=mk("div","mprep");document.body.appendChild(pv);
+var PR=null,tmI=null;
+function openPrep(r,w,k){
+  if(!r)return;closeM();
+  PR={r:r,w:w||"",k:k||null,L:steps(r),i:0};
+  if(k){var o=byKey(k);if(o&&o.st==="y"){o.st="h";}}
+  var ing=r.i.map(function(e){var x=ingLine(e);return '<li><span>'+esc(x.n)+'</span><b>'+e[1]+' ml</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
+  pv.innerHTML='<div class="in"><div>'+pic(r,"mpic")+'<h2>'+esc(r.n)+'</h2><div class="for">'+(PR.w?esc(PR.w)+" için · ":"")+esc(r.srv||GL[r.g])+'</div><ul>'+ing+'</ul></div>'+
+    '<div><ol class="sts">'+PR.L.map(function(s){return "<li>"+esc(s.x)+"</li>";}).join("")+'</ol><div class="tmr" id="mTmr" style="display:none"></div>'+
+    '<div class="brow" style="justify-content:flex-start"><button class="b" id="mpPrev">Geri</button><button class="b primary lg" id="mpNext">Sonraki</button><button class="b" id="mpClose">Kapat</button></div></div></div>';
+  pv.classList.add("on");
+  $("#mpPrev").onclick=function(){go(-1);};$("#mpNext").onclick=function(){go(1);};$("#mpClose").onclick=function(){closePrep(false);};
+  step();commit();
+}
+function go(d){if(!PR)return;if(d>0&&PR.i>=PR.L.length-1){closePrep(true);return;}PR.i=Math.max(0,Math.min(PR.L.length-1,PR.i+d));step();}
+function step(){
+  if(!PR)return;var li=$$(".sts li",pv);li.forEach(function(l,j){l.classList.toggle("cur",j===PR.i);l.classList.toggle("done",j<PR.i);});
+  var c=li[PR.i];if(c&&c.scrollIntoView)c.scrollIntoView({block:"center",behavior:"smooth"});
+  var nx=$("#mpNext");nx.textContent=PR.i>=PR.L.length-1?"Hazır! ✓":"Sonraki";try{nx.focus();}catch(e){}
+  var s=PR.L[PR.i];clearInterval(tmI);var tm=$("#mTmr");tm.style.display="none";
+  if(s.tm){var left=s.tm,tot=s.tm;tm.style.display="flex";var draw=function(){var a=left/tot,C=2*Math.PI*26;tm.innerHTML='<svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="rgba(207,165,92,.2)" stroke-width="5"/><circle cx="30" cy="30" r="26" fill="none" stroke="#cfa55c" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-a))+'" transform="rotate(-90 30 30)"/></svg>'+left+" sn";};
+    draw();tmI=setInterval(function(){left--;draw();if(left<=0){clearInterval(tmI);tm.innerHTML="Tamam! ✓";sfx("ding");try{navigator.vibrate&&navigator.vibrate(300);}catch(e){}}},1000);}
+  if(load("klb.mspeak",true))say(s.x);
+  ST.prep={r:PR.r.id,w:PR.w,i:PR.i,n:PR.L.length,at:Date.now()};clearTimeout(putT);putT=setTimeout(function(){save("klb.menu",ST);if(X.put)X.put("menu",ST);},300);
+}
+function closePrep(done){
+  clearInterval(tmI);pv.classList.remove("on");if(!PR)return;var p=PR;PR=null;ST.prep=null;
+  if(done){if(p.k)setSt(p.k,"ok");else{commit();readyNote({r:p.r.id,w:p.w});}}
+  else{if(p.k){var o=byKey(p.k);if(o&&o.st==="h")o.st="y";}commit();}
+}
+X.menuPrepOn=function(){return !!PR;};
+/* geri tuşu önce hazırlık ekranını kapatsın */
+(function(){var ob=X.back;X.back=function(){if(rdy.classList.contains("on")){rdy.classList.remove("on");return true;}if(PR){closePrep(false);return true;}return ob?ob.apply(this,arguments):false;};})();
+
+/* TV: barda ne hazırlanıyor */
+var pc=mk("div","mpcard");document.body.appendChild(pc);
+function paintPrepCard(){
+  var p=ST.prep,r=p&&RV[p.r];
+  if(!TV||!r||PR||Date.now()-(p.at||0)>15*60e3){pc.classList.remove("on");return;}
+  pc.innerHTML=pic(r,"mpic")+'<div><div class="k">Barda hazırlanıyor</div><b>'+esc(r.n)+'</b><span>'+(p.w?esc(p.w)+" için · ":"")+'adım '+(p.i+1)+'/'+p.n+'</span><div class="bar"><i style="width:'+Math.round((p.i+1)/p.n*100)+'%"></i></div></div>';
+  pc.classList.add("on");
+}
+setInterval(paintPrepCard,20000);
+
+/* ================= Salon: "Bu gece" kartına barmen önerisi ================= */
+var tcard=null,tpick=null,tAt=0;
+function paintTonight(){
+  var tw=$(".tonight");if(!tw)return;
+  if(!tcard){tcard=mk("div","tcard");tcard.id="mTon";tw.appendChild(tcard);tcard.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.id==="mtR"&&tpick)detail(tpick);if(b.id==="mtN"){tAt=0;paintTonight();}if(b.id==="mtM")X.showTab("menu");});}
+  if(!tpick||!avail(tpick)||Date.now()-tAt>12*60e3){var s=suggest({n:1});tpick=s[0]?s[0].r:null;tAt=Date.now();var why=s[0]?s[0].why:"";tcard.setAttribute("data-why",why||"");}
+  if(!tpick){tcard.style.display="none";return;}tcard.style.display="";
+  tcard.innerHTML='<div class="k">Barmenin önerisi</div><div class="t">'+esc(tpick.n)+'</div><div class="d">'+esc(tcard.getAttribute("data-why")?tcard.getAttribute("data-why").charAt(0).toLocaleUpperCase("tr")+tcard.getAttribute("data-why").slice(1)+". ":"")+esc(tpick.d)+'</div>'+
+    '<div class="rw"><button class="b primary sm" id="mtR">Tarif</button><button class="b sm" id="mtN">Başka</button><button class="b sm" id="mtM">Menü</button></div>';
+}
+setInterval(function(){if(Date.now()-tAt>12*60e3)paintTonight();},60000);
+
+/* ================= misafir telefonları ================= */
+var mcache=null;
+function menuPub(){
+  if(mcache)return mcache;
+  var base="";try{base=/^https?:/.test(location.protocol)?new URL("menu/",location.href).href:"";}catch(e){}
+  mcache={cats:CATS.filter(function(c){return R.some(function(r){return r.c===c[0]&&avail(r);});}).map(function(c){return {id:c[0],n:c[1]};}),tags:TAG,
+    items:R.filter(avail).map(function(r){return {id:r.id,n:r.n,c:r.c,d:r.d,s:r.s,t:r.t,g:r.srv||GL[r.g],ing:ingShort(r),col:mixCol(r),img:r.img&&base?base+r.img+".jpg":""};})};
+  return mcache;
+}
+if(X.G){
+  X.G.addPub(function(pub){pub.menu=menuPub();});
+  X.G.addPriv(function(id,o){var l=ST.ord.filter(function(x){return x.pid===id&&Date.now()-x.t<3*3600e3&&x.st!=="x";}).slice(-5);if(l.length)o.ord=l.map(function(x){return {n:RV[x.r].n,st:x.st,k:x.k};});});
+  X.G.on("order",function(p,c){
+    var r=RV[String(c.r||"")];if(!r)return {ok:false,err:"Menüde yok."};
+    if(!avail(r))return {ok:false,err:r.n+" şu an yok, başka bir şey seç."};
+    if(ST.ord.filter(function(x){return x.pid===p.id&&(x.st==="y"||x.st==="h");}).length>=3)return {ok:false,err:"Önce gelenler hazırlansın. Biraz bekle."};
+    addOrder(r.id,p.n,"tel",p.id,c.not);
+    return {ok:true,msg:r.n+" sıraya girdi. Hazır olunca haber vereceğiz."};
+  });
+  X.G.on("unorder",function(p,c){var o=byKey(String(c.k||""));if(!o||o.pid!==p.id||o.st!=="y")return {ok:false,err:"Bu artık iptal edilemez."};setSt(o.k,"x");return {ok:true,msg:"İptal edildi."};});
+  X.G.on("suggest",function(p,c){var tg=String(c.t||"").split(",").filter(function(t){return TAG[t];});var s=suggest({tags:tg,al:c.al==="0"?false:null,who:p.n,n:3});return {ok:true,sug:s.map(function(x){return {id:x.r.id,why:x.why};})};});
+}
+
+/* ================= sesli komut ================= */
+function nrm(s){return " "+String(s||"").toLocaleLowerCase("tr").replace(/[çÇ]/g,"c").replace(/[ğĞ]/g,"g").replace(/[ıİ]/g,"i").replace(/[öÖ]/g,"o").replace(/[şŞ]/g,"s").replace(/[üÜ]/g,"u").replace(/[âä]/g,"a").replace(/[’'`]/g,"").replace(/[^a-z0-9]+/g," ").trim()+" ";}
+function aliasesR(r){var a=[nrm(r.n).trim()];a.push(nrm(r.n.replace(/ Kafkas$/,"").replace(/ \(.*\)$/,"")).trim());return a;}
+function best(t,list,al){var b=null,bl=0;list.forEach(function(x){al(x).forEach(function(a){a=a.trim();if(a.length>2&&a.length>bl&&new RegExp(" "+a.replace(/ /g," ")+"[a-z]{0,4} ").test(t)){b=x;bl=a.length;}});});return b;}
+function findInv(t){return best(t,INV,function(v){return v.a.concat([nrm(v.n).trim()]);});}
+function findRec(t){return best(t,R,aliasesR);}
+function moodOf(t){var m=[];[["ferah","ferah|serin|hafif bir sey|ferahlat"],["tatli","tatli"],["eksi","eksi"],["sert","sert|guclu|kuvvetli"],["meyveli","meyveli|meyve"],["hafif","hafif|az alkol"],["sicak","sicak|isit|usudum"],["bitkisel","bitkisel"],["paylasim","paylas|surahi|hep beraber"],["kopuklu","kopuklu|kutlama"]].forEach(function(p){if(new RegExp(" ("+p[1]+")").test(t))m.push(p[0]);});return m;}
+function findGuest(t){var g=X.guests?X.guests():[];return g.filter(function(n){return t.indexOf(nrm(n).trim())>-1;})[0]||"";}
+function menuCmd(raw){
+  var t=nrm(raw);
+  if(/ (bitti|kalmadi|tukendi|bitmis) /.test(t)){var v=findInv(t);if(v){setOut(v.id,true);var n=R.filter(function(r){return !avail(r);}).length;return v.n+" bitti olarak işaretlendi. Menüde "+n+" tarif gizli.";}}
+  if(/ (aldim|aldik|geldi|yenilendi|stokta|doldurdum|var artik|eklendi) /.test(t)){var v2=findInv(t);if(v2&&outOf(v2.id)){setOut(v2.id,false);return v2.n+" yeniden stokta.";}if(v2&&/ (aldim|aldik|yenilendi|stokta) /.test(t))return v2.n+" zaten stokta.";}
+  var r=findRec(t);
+  if(r&&/ (nasil yapilir|nasil yapiyoruz|tarif|tarifi|hazirla|yapalim|yap|yapar misin|goster) /.test(t)){
+    if(!avail(r))return r.n+" için eksik: "+missing(r).join(", ")+".";
+    var w=findGuest(t),k=w?addOrder(r.id,w,"bar",null,null,"h"):null;openPrep(r,w,k);return r.n+(w?", "+w+" için":"")+". Adım adım gidiyoruz.";}
+  if(r&&/ (icin|siparis|getir|ver|istiyor|ister) /.test(t)){
+    if(!avail(r))return r.n+" şu an yok: "+missing(r).join(", ")+" bitti.";
+    var w2=findGuest(t);addOrder(r.id,w2,"bar");return r.n+(w2?", "+w2+" için":"")+" sıraya eklendi.";}
+  if(/ (ne icsek|ne icelim|ne iceyim|ne icerim|ne yapabiliriz|ne yapabilirim|ne yapalim|kokteyl oner|icki oner|bir sey oner|birsey oner|ne onerirsin|oneri|oner|elimizde ne var|neler yapabiliriz) /.test(t)){
+    var tg=moodOf(t),al=/ alkolsuz /.test(t)?false:null,w3=findGuest(t);mood=tg.slice();if(al===false)mood.push("al0");who=w3;
+    sugs=suggest({tags:tg,al:al,who:w3,n:3});X.closeGame&&X.closeGame();X.showTab("menu");paint();
+    if(!sugs.length)return "Buna uyan, stokta olan bir şey bulamadım.";
+    return (w3?w3+" için ":"")+sugs[0].r.n+" öneririm"+(sugs[0].why?": "+sugs[0].why:"")+". Ya da "+sugs.slice(1).map(function(x){return x.r.n;}).join(", ")+".";}
+  if(/ (menu|menuyu|menusu|icki listesi|kokteyl listesi|kokteyller|kokteyl menusu) /.test(t)){X.closeGame&&X.closeGame();X.showTab("menu");return "Bar menüsü açık. "+R.filter(avail).length+" çeşit hazır.";}
+  if(/ (siparis|siparisler|sira|siparis sirasi) /.test(t)){X.showTab("menu");var l=open();return l.length?l.length+" sipariş bekliyor: "+l.map(function(o){return RV[o.r].n+(o.w?" ("+o.w+")":"");}).join(", ")+".":"Bekleyen sipariş yok.";}
+  if(/ (hazir|bitti|tamam) /.test(t)&&/ (siparis|kokteyl|icki) /.test(t)){var o=open()[0];if(o){setSt(o.k,"ok");return RV[o.r].n+" hazır olarak işaretlendi.";}}
+  return "";
+}
+X.preCmds=X.preCmds||[];X.preCmds.unshift(menuCmd);
+X.menuCmd=menuCmd;
+
+/* ================= yapay zekâ barmen: menüyü bilsin ================= */
+X.aiSys=X.aiSys||[];X.aiState=X.aiState||[];X.aiExt=X.aiExt||{};
+X.aiSys.push(function(){
+  return ["- drink: the home bar menu. op = 'recipe' (open step-by-step recipe), 'order' (add to the order queue), 'suggest' (show 3 suggestions on the menu screen), 'out' (an ingredient bottle ran out), 'in' (bottle restocked), 'menu' (open the menu screen).",
+  "  phrase: for recipe/order/suggest the drink id from the menu below (for order add the guest name after a '|': 'bellini|Ayşe'); for suggest you may instead give comma-separated taste tags ("+Object.keys(TAG).join(", ")+", al0 = alcohol-free) after the id slot like 'tags:ferah,meyveli|Ayşe'; for out/in the ingredient id.",
+  "  Suggest drinks only from the menu; never invent drinks or ingredients the bar does not have. When asked what to drink, prefer a 'suggest' action and name your top pick in the reply.",
+  "Bar ingredients: "+INV.map(function(v){return v.id+"="+v.n+(outOf(v.id)?" (OUT)":"");}).join("; "),
+  "Menu (available now): "+R.filter(avail).map(function(r){return r.id+"="+r.n+" ["+r.t.join("/")+", "+SL[r.s]+"]";}).join("; ")].join("\n");
+});
+X.aiState.push(function(s){var l=open();s.bar_orders=l.map(function(o){return {drink:RV[o.r].n,for:o.w||null,status:o.st==="h"?"preparing":"waiting"};});});
+X.aiExt.drink=function(a){
+  var op=a.op||"",ph=String(a.phrase||""),parts=ph.split("|"),id=parts[0].trim(),w=(parts[1]||"").trim();
+  if(op==="menu"){X.showTab("menu");return;}
+  if(op==="out"||op==="in"){if(IV[id])setOut(id,op==="out");return;}
+  if(op==="suggest"){var tg=/^tags:/.test(id)?id.slice(5).split(",").map(function(x){return x.trim();}):[];mood=tg.slice();who=w;
+    var r0=RV[id];sugs=suggest({tags:tg.filter(function(x){return TAG[x];}),al:tg.indexOf("al0")>-1?false:null,who:w,n:3});
+    if(r0&&avail(r0))sugs=[{r:r0,why:""}].concat(sugs.filter(function(x){return x.r!==r0;})).slice(0,3);X.closeGame&&X.closeGame();X.showTab("menu");paint();return;}
+  var r=RV[id]||findRec(nrm(id));if(!r||!avail(r))return;
+  if(op==="recipe"){var k=w?addOrder(r.id,w,"bar",null,null,"h"):null;openPrep(r,w,k);}
+  else if(op==="order")addOrder(r.id,w,"bar");
+};
+
+/* ---------- ayarlar ---------- */
+(function(){var o=X.settingsMore;X.settingsMore=function(box){if(o)o(box);if(!box)return;
+  var d=mk("div","srow");d.innerHTML='<label style="display:flex;align-items:center;gap:.6rem;cursor:pointer"><input type="checkbox" id="mSpeak"'+(load("klb.mspeak",true)?" checked":"")+'> Tarif adımlarını sesli oku</label>';box.appendChild(d);
+  $("#mSpeak",d).onchange=function(){save("klb.mspeak",this.checked);};};})();
+
+prune();paint();paintPrepCard();
+setInterval(function(){if(open().length&&X.curTab&&X.curTab()==="menu"&&!$("#ov.on"))paint();},60000);
+})();

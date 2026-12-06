@@ -523,6 +523,12 @@ body{background:
     <div class="games" id="games"></div>
   </section>
 
+  <!-- BAR MENÜSÜ (menu.js doldurur) -->
+  <section class="view" id="v-menu"></section>
+
+  <!-- DUVAR: gecenin fotoğrafları (guest.js doldurur) -->
+  <section class="view" id="v-duvar"></section>
+
   <!-- PLAK -->
   <section class="view" id="v-muzik">
     <div class="sech"><i></i>Plak<i></i></div>
@@ -537,9 +543,11 @@ body{background:
 
   <nav class="nav">
     <button class="tab on" data-tab="salon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Salon</button>
+    <button class="tab" data-tab="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/><path d="M15 4l3-2"/></svg>Bar</button>
     <button class="tab" data-tab="oyunlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="12" r="1.3"/><circle cx="15.5" cy="9.5" r="1.3"/><circle cx="15.5" cy="14.5" r="1.3"/></svg>Oyun Masası</button>
     <span style="width:4.6rem;flex:0 0 auto"></span>
     <button class="tab" data-tab="muzik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/></svg>Plak</button>
+    <button class="tab" data-tab="duvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>Duvar</button>
     <button class="tab" data-tab="ayarlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Ayarlar</button>
     <button class="fab" id="fab" aria-label="Barmen — sesli komut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   </nav>
@@ -705,7 +713,7 @@ function showQuote(){
 
 /* ---------- gezinme ---------- */
 function showTab(k){
-  ["salon","oyunlar","muzik"].forEach(function(x){$("#v-"+x).classList.toggle("on",x===k);});
+  ["salon","oyunlar","muzik","menu","duvar"].forEach(function(x){var v=$("#v-"+x);if(v)v.classList.toggle("on",x===k);});
   $$(".tab").forEach(function(t){t.classList.toggle("on",t.getAttribute("data-tab")===k);});
   window.scrollTo(0,0);
   if(X.mirror)X.mirror("tab",k);
@@ -754,8 +762,9 @@ function openGame(id,direct){
 }
 function showHow(id){
   stopGame();
-  $("#gbody").innerHTML=medal(true)+'<div class="howbox"><h4>Nasıl oynanır</h4><ol>'+(HOW[id]||[]).map(function(s){return "<li>"+s+"</li>";}).join("")+'</ol><div class="vt">Barmen her oyunda dinler: mikrofon varsa sesle, yoksa yazarak komut verebilirsin.</div></div><div class="brow"><button class="b primary lg" id="startg">Başla</button></div>';
+  $("#gbody").innerHTML=medal(true)+'<div class="howbox"><h4>Nasıl oynanır</h4><ol>'+(HOW[id]||[]).map(function(s){return "<li>"+s+"</li>";}).join("")+'</ol><div class="vt">Barmen her oyunda dinler: mikrofon varsa sesle, yoksa yazarak komut verebilirsin.</div></div><div class="brow"><button class="b primary lg" id="startg">Başla</button>'+(X.phoneGame&&X.phoneGame(id)?'<button class="b lg" id="startp">📱 Telefonlarla oyna</button>':'')+'</div>';
   $("#startg").onclick=function(){buildGame(id);};
+  if($("#startp"))$("#startp").onclick=function(){stopGame();X.phoneStart(id);};
 }
 function closeGame(){stopGame();curGame=null;$("#gameov").classList.remove("on");if(X.mirror)X.mirror("close");resetIdle();if(X.ytSync)X.ytSync();}
 $("#gback").onclick=closeGame;
@@ -1116,6 +1125,7 @@ function runCommand(raw){
     if(has("duraklat","durdur")||off){S.juke.playing=false;paintJuke();return ack("Plak durdu.");}
     S.juke.playing=true;paintJuke();closeVoice();closeGame();showTab("muzik");return ack("Plak dönüyor.");
   }
+  if(X.preCmd){var pre=X.preCmd(t,has,off);if(pre){closeVoice();return ack(pre);}} /* menü, hafıza, yavaş kapanış, karekod */
   if(X.tapoVoice){var tvr=X.tapoVoice(has,off);if(tvr){closeVoice();return ack(tvr);}}
   if(has("lounge")){closeVoice();applyScene("lounge");return;}
   if(has("sinema","film")){closeVoice();applyScene("sinema");return;}
@@ -1204,7 +1214,7 @@ $("#idle").addEventListener("click",hideIdle);
 })();
 
 /* ================= İNTERNETSİZ ÇALIŞMA ================= */
-var OFF_FILES=["index.html","games-data.js","app2.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
+var OFF_FILES=["index.html","games-data.js","app2.js","guest.js","life.js","menu.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
 var swState="none";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol)){swState="none";return;}
@@ -1228,6 +1238,7 @@ function openSettings(){
     '<div class="setrow"><span class="lab">Tablet ⇄ TV</span><span class="val" id="st-peer">—</span><button class="b sm" id="st-pair">Eşleştir</button></div>'+
     (window.KLBTapo&&KLBTapo.learnKey?'<div class="setrow"><span class="lab">Barmen tuşu (kumanda)</span><span class="val" id="st-key">—</span><button class="b sm" id="st-keyb">Tuş ata</button></div>'+
     '<div class="setrow"><span class="lab">“Barmen” deyince dinlesin</span><button class="b sm" id="st-wake"></button></div>':'')+
+    '<div id="st-more"></div>'+
     '<div class="act"><button class="b" id="st-tablo">Ekran koruyucuyu göster</button><button class="b primary" id="st-ok">Tamam</button></div>');
   $("#st-ok").onclick=closeM;
   function psfx(){$("#st-sfx").textContent=(X.sfxOn&&X.sfxOn())?"Açık":"Kapalı";}psfx();$("#st-sfx").onclick=function(){if(X.setSfx){X.setSfx(!X.sfxOn());psfx();sfx("ding");if(X.putSet)X.putSet();}};
@@ -1241,6 +1252,7 @@ function openSettings(){
     function pwake(){var on=false;try{on=KB.wakeOn();}catch(e){}$("#st-wake").textContent=on?"Açık":"Kapalı";}pwake();
     $("#st-wake").onclick=function(){var on=false;try{on=KB.wakeOn();}catch(e){}KB.setWake(!on);setTimeout(pwake,100);if(!on)toast("“Barmen, ışıkları kapat” deyin.");};}
   $("#st-tablo").onclick=function(){closeM();showIdle();};
+  if(X.settingsMore)X.settingsMore($("#st-more"));
   $("#st-idle").oninput=function(){S.idleSec=+this.value;save("klb.idle",S.idleSec);$("#st-idlev").textContent=this.value+" sn";resetIdle();};
   $("#st-idle").onchange=function(){if(X.putSet)X.putSet();};
   offlineStatus(function(n){var e=$("#st-off");if(!e)return;
@@ -1266,5 +1278,8 @@ X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");re
 })();
 </script>
 <script src="app2.js"></script>
+<script src="guest.js"></script>
+<script src="life.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>
