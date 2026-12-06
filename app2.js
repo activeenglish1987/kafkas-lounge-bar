@@ -1346,6 +1346,15 @@ X.renderGames();X.paintSug();
     vs.textContent="“"+t+"”";X.runCommand(t);
   };
   if(!ok)return;
+  /* "Barmen ..." diye çağrılınca: arkasından komut geldiyse hemen uygula, yalnızca "Barmen" dendiyse dinle */
+  X.wakeText=function(t){
+    var s=String(t||"").toLocaleLowerCase("tr"),m=s.match(/bar\s?m[ae]n[a-zçğıöşü]*/);
+    if(!m)return;
+    var rest=s.slice(m.index+m[0].length).replace(/^[\s,.!?]+/,"").trim(),open=$("#vov").classList.contains("on");
+    if(X.resetIdle)X.resetIdle();
+    if(rest){if(!open&&typeof openVoice==="function")openVoice();X.voiceResult(rest);}
+    else if(open)vmic.click();else $("#fab").click();
+  };
   vmic.onclick=function(){vs.textContent="Dinliyorum…";vmic.classList.add("live");$("#fab").classList.add("live");B.listen();};
   /* Barmen düğmesi: pencere açılır ve hemen dinler */
   $("#fab").addEventListener("click",function(){setTimeout(function(){$("#vinfo").textContent="Söyle: “barı aç”, “ışıkları kapat”, “müziği kıs”, “YouTube caz”, “şömine”, “trivia başlat”…";vmic.click();},200);});

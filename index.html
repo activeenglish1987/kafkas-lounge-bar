@@ -1212,12 +1212,20 @@ function openSettings(){
     '<div class="setrow"><span class="lab">Oyun ses efektleri</span><button class="b sm" id="st-sfx"></button></div>'+
     '<div class="setrow"><span class="lab">İnternetsiz çalışma</span><span class="val" id="st-off">Kontrol ediliyor…</span></div>'+
     '<div class="setrow"><span class="lab">Tablet ⇄ TV</span><span class="val" id="st-peer">—</span><button class="b sm" id="st-pair">Eşleştir</button></div>'+
+    (window.KLBTapo&&KLBTapo.learnKey?'<div class="setrow"><span class="lab">Barmen tuşu (kumanda)</span><span class="val" id="st-key">—</span><button class="b sm" id="st-keyb">Tuş ata</button></div>'+
+    '<div class="setrow"><span class="lab">“Barmen” deyince dinlesin</span><button class="b sm" id="st-wake"></button></div>':'')+
     '<div class="act"><button class="b" id="st-tablo">Ekran koruyucuyu göster</button><button class="b primary" id="st-ok">Tamam</button></div>');
   $("#st-ok").onclick=closeM;
   function psfx(){$("#st-sfx").textContent=(X.sfxOn&&X.sfxOn())?"Açık":"Kapalı";}psfx();$("#st-sfx").onclick=function(){if(X.setSfx){X.setSfx(!X.sfxOn());psfx();sfx("ding");if(X.putSet)X.putSet();}};
   var SV=[["sahne","Bar sahneleri"],["somine","Şömine"],["youtube","YouTube videosu"]],sb=$("#st-saver");
   SV.forEach(function(o){var c=mk("button","chip"+((S.saver||"sahne")===o[0]?" on":""));c.textContent=o[1];c.onclick=function(){S.saver=o[0];save("klb.saver",S.saver);$$(".chip",sb).forEach(function(x){x.classList.remove("on");});c.classList.add("on");if(X.putSet)X.putSet();};sb.appendChild(c);});
   if(X.peerText){$("#st-peer").textContent=X.peerText();$("#st-pair").onclick=function(){closeM();X.pairSetup();};}else{$("#st-peer").textContent="Yalnızca uygulamada";$("#st-pair").style.display="none";}
+  if($("#st-keyb")){var KB=window.KLBTapo;
+    function pkey(){var n="";try{n=KB.keyName();}catch(e){}$("#st-key").textContent=n?n:"Atanmadı";$("#st-keyb").textContent=n?"Değiştir":"Tuş ata";}pkey();
+    $("#st-keyb").onclick=function(){$("#st-key").textContent="Şimdi kumandada bir tuşa basın…";X.keyLearned=function(c,n){
+      if($("#st-key")){if(c){pkey();toast("Barmen tuşu: "+n);}else $("#st-key").textContent="Tuş gelmedi — başka bir tuş deneyin";}};KB.learnKey();};
+    function pwake(){var on=false;try{on=KB.wakeOn();}catch(e){}$("#st-wake").textContent=on?"Açık":"Kapalı";}pwake();
+    $("#st-wake").onclick=function(){var on=false;try{on=KB.wakeOn();}catch(e){}KB.setWake(!on);setTimeout(pwake,100);if(!on)toast("“Barmen, ışıkları kapat” deyin.");};}
   $("#st-tablo").onclick=function(){closeM();showIdle();};
   $("#st-idle").oninput=function(){S.idleSec=+this.value;save("klb.idle",S.idleSec);$("#st-idlev").textContent=this.value+" sn";resetIdle();};
   $("#st-idle").onchange=function(){if(X.putSet)X.putSet();};
