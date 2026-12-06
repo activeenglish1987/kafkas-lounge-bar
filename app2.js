@@ -1088,7 +1088,7 @@ X.back=function(){
     "body.tvmode #v-salon>.hero{grid-column:1;grid-row:1 / span 7;height:calc(100vh - 8.5rem);min-height:0;position:sticky;top:4.6rem;margin:0}"+
     "body.tvmode #v-salon>:not(.hero){grid-column:2}body.tvmode #v-salon>.sech:first-of-type{margin-top:0}"+
     /* Plak: plak küçülür ki parça adı ve düğmeler ekrana sığsın */
-    "body.tvmode .vinyl{width:30vh;height:30vh}body.tvmode .juke{gap:.7rem;padding:0 0 1rem}}";
+    "body.tvmode .vinyl{width:20vh;height:20vh}body.tvmode .juke{gap:.5rem;padding:0 0 1rem;justify-content:flex-start;flex:0 0 auto}body.tvmode #v-muzik .eq{display:none}body.tvmode #v-muzik>.sech:first-child{margin:.2rem 0 .4rem}}";
   document.head.appendChild(css);
   var NATIVE={BUTTON:1,A:1,INPUT:1,SELECT:1,TEXTAREA:1};
   function on(id){var e=document.getElementById(id);return e&&e.classList.contains("on")?e:null;}
