@@ -774,4 +774,189 @@ X.renderGames();X.paintSug();
   X.updCheck=check;X.updState=function(){return {base:base,pending:pending,busy:busy()};};
   try{if(sessionStorage.getItem("klb.updIdle")){sessionStorage.removeItem("klb.updIdle");setTimeout(function(){if(X.showIdle)X.showIdle();},1200);}}catch(e){}
 })();
+/* ================= IŞIK & GÜÇ: gerçek Tapo prizleri =================
+   Yalnızca tablet uygulaması 1.3+ içinde çalışır (window.KLBTapo köprüsü). Prizlere tablet ev ağından bağlanır;
+   iPhone, tabletin :8787 adresindeki kumanda sayfasını kullanır. Köprü yoksa (tarayıcı, eski APK) Salon eskisi gibi kalır. */
+(function(){
+  var B=window.KLBTapo;if(!B||typeof B.version!=="function")return;
+  var cbs={},cbn=0;
+  window.KLBTapoCb=function(id,json){var f=cbs[id];delete cbs[id];var o;try{o=JSON.parse(json);}catch(e){o={ok:false,err:"Yanıt okunamadı"};}if(f)f(o);};
+  function call(fn,args,done){var id=++cbn;cbs[id]=done||function(){};try{B[fn].apply(B,[id].concat(args||[]));}catch(e){delete cbs[id];(done||function(){})({ok:false,err:String(e&&e.message||e)});}}
+  function info(){try{return JSON.parse(B.info())||{};}catch(e){return {};}}
+  function sync(fn,args){try{return JSON.parse(B[fn].apply(B,args||[]))||{};}catch(e){return {ok:false,err:String(e&&e.message||e)};}}
+  X.tapoOn=true;
+
+  var NM=["TV & Ses","Bar","Tablo & Perde"],LOCK=1;
+  var ICS=[X.IC.tv,X.IC.bar,'<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M4 15l4-4 4 4 3-3 5 5M9 3h6"/>'];
+  var SUN='<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19"/>';
+  var PLUG='<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>';
+  function ic(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
+
+  var css=document.createElement("style");
+  css.textContent=[
+    ".tile.lost .st{color:#d98c72}.tile.lock .tg{display:none}.tile.busy .tg{opacity:.55}",
+    ".tile .lk{display:none;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);border:1px solid var(--line);border-radius:999px;padding:.25rem .55rem}.tile.lock .lk{display:block}",
+    ".scene.busy{opacity:.6}",
+    ".idle .itapo{position:absolute;left:4vmin;bottom:calc(4vmin + var(--safe-b,0px));z-index:3;display:flex;align-items:center;gap:2.2vmin;padding:1.5vmin 2.6vmin;border-radius:999px;border:1px solid rgba(207,165,92,.35);background:rgba(10,7,5,.6);font-family:Inter,sans-serif;font-weight:600;font-size:clamp(.6rem,1.5vmin,1rem);letter-spacing:.14em;text-transform:uppercase;color:rgba(241,230,208,.5);pointer-events:none}",
+    ".idle .itapo span{display:flex;align-items:center;gap:.9vmin}.idle .itapo i{width:1.1vmin;height:1.1vmin;min-width:6px;min-height:6px;border-radius:50%;background:rgba(241,230,208,.22)}",
+    ".idle .itapo span.on{color:var(--gold1)}.idle .itapo span.on i{background:var(--amber,#f0a13c);box-shadow:0 0 1.2vmin var(--amber,#f0a13c)}",
+    ".tset{display:flex;flex-direction:column;gap:1rem}.tset .blk{border:1px solid var(--line);border-radius:1rem;padding:.9rem 1rem;background:rgba(0,0,0,.2)}",
+    ".tset .row{display:flex;align-items:center;gap:.6rem;margin-top:.55rem}.tset .row .nm{width:7.4rem;flex:0 0 auto;font-family:var(--serif);color:var(--fg)}",
+    ".tset .row .inp{flex:1}.tset .row .sv{width:6.5rem;flex:0 0 auto;font-size:.78rem;color:var(--muted);text-align:right}.tset .row .sv.ok{color:var(--gold2)}.tset .row .sv.bad{color:#d98c72}",
+    ".tset .ok{color:var(--gold1)}.tset .qr{display:flex;gap:1rem;align-items:center;margin-top:.6rem}.tset .qr .q{flex:0 0 auto;width:11rem;height:11rem;background:#f5ecd8;border-radius:.6rem;padding:.5rem}",
+    ".tset .qr .q img,.tset .qr .q svg{width:100%;height:100%;display:block}.tset .url{font-family:var(--serif);color:var(--gold1);font-size:1.05rem;word-break:break-all}.tset .code{font-family:var(--serif);letter-spacing:.3em;font-size:1.5rem;color:var(--gold1)}",
+    ".tset ol{margin:.5rem 0 0;padding-left:1.2rem;color:#d9c8ad;font-size:.82rem;line-height:1.55}"
+  ].join("");
+  document.head.appendChild(css);
+
+  /* ---- Salon: sahneler + 3 priz ---- */
+  var SC=[{id:"aksam",nm:"Akşam",ic:SUN},{id:"film",nm:"Film",ic:X.IC.film},{id:"kapanis",nm:"Kapanış",ic:X.IC.moon},{id:"ayar",nm:"Prizler",ic:PLUG}];
+  var sr=$("#scenes"),tl=$("#tiles");sr.innerHTML="";tl.innerHTML="";
+  SC.forEach(function(s){var b=mk("button","scene",'<div class="ic">'+ic(s.ic)+'</div><div class="nm">'+s.nm+'</div>');b.dataset.id=s.id;
+    b.onclick=function(){if(s.id==="ayar")openSetup();else runScene(s.id);};sr.appendChild(b);});
+  var tiles=NM.map(function(n,i){
+    var t=mk("div","tile",'<div class="r1"><div class="med">'+ic(ICS[i])+'</div><div class="tg"></div><div class="lk">Hep açık</div></div><div><div class="nm">'+n+'</div><div class="st">Bağlanıyor…</div></div>');
+    if(i===LOCK)t.classList.add("lock");
+    t.onclick=function(){toggle(i);};tl.appendChild(t);return t;
+  });
+  var itapo=mk("div","itapo",NM.map(function(n){return '<span><i></i>'+n.split(" ")[0]+'</span>';}).join(""));
+  var fr=$("#idleFr");if(fr)fr.appendChild(itapo);
+
+  var st=null,busy={};
+  function short(p){
+    if(!p)return "—";
+    if(st&&!st.account)return "Kurulum gerekli";
+    if(!p.ok){var e=p.err||"";if(/hesab/i.test(e))return "Kurulum gerekli";if(/atanmadı/.test(e))return "Priz atanmadı";if(/uyuşmadı/.test(e))return "Hesap uyuşmadı";return "Bağlantı yok";}
+    if(p.locked)return p.on?"Açık · tablet bu prizde":"Kapalı";
+    return p.on?"Açık":"Kapalı";
+  }
+  function paint(){
+    if(!st||!st.plugs)return;
+    var on=0;
+    st.plugs.forEach(function(p,i){
+      var t=tiles[i];if(!t)return;var lit=!!(p.ok&&p.on);if(lit)on++;
+      var sp=itapo.children[i];if(sp)sp.classList.toggle("on",lit);
+      if(busy[i])return;
+      t.classList.toggle("on",lit);t.classList.toggle("lost",!p.ok);$(".st",t).textContent=short(p);
+    });
+    var tv=st.plugs[0]||{},art=st.plugs[2]||{},cur=null;
+    if(tv.ok&&art.ok)cur=tv.on&&art.on?"aksam":tv.on?"film":(!art.on?"kapanis":null);
+    $$("#scenes .scene").forEach(function(b){b.classList.toggle("on",b.dataset.id===cur);});
+    var anyOk=st.plugs.some(function(p){return p.ok;});
+    $("#sysTxt").textContent=!st.account?"Prizler: kurulum":anyOk?(on+" priz açık"):"Prizlere ulaşılamıyor";
+  }
+  X.tapoPaint=paint;
+  function refresh(age,done){call("state",[age==null?1500:age],function(o){if(o&&o.plugs){st=o;paint();}if(done)done(o);});}
+  var pollT=null;
+  function loop(){
+    clearTimeout(pollT);
+    var fast=!document.hidden&&!X.idleOn()&&$("#v-salon").classList.contains("on");
+    refresh(fast?1500:8000);
+    pollT=setTimeout(loop,fast?5000:20000);
+  }
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)loop();});
+  $$(".tab").forEach(function(t){t.addEventListener("click",function(){setTimeout(loop,50);});});
+
+  function toggle(i){
+    if(!st||!st.account){openSetup();return;}
+    var p=st.plugs&&st.plugs[i];
+    if(p&&!p.ok&&/atanmadı/.test(p.err||"")){openSetup();return;}
+    if(i===LOCK){toast("Bar prizi tableti de besliyor; buradan kapatılmaz. Gerekirse Tapo uygulamasından kapatın.");return;}
+    if(busy[i])return;
+    var t=tiles[i],want=!t.classList.contains("on");busy[i]=1;t.classList.add("busy");t.classList.toggle("on",want);
+    $(".st",t).textContent=want?"Açılıyor…":"Kapanıyor…";X.sfx&&X.sfx("ding");
+    call("set",[i,want],function(o){busy[i]=0;t.classList.remove("busy");
+      if(!o.ok){toast(NM[i]+": "+(o.err||"olmadı"),"warn");refresh(0);return;}
+      if(o.plugs){st=o;}paint();toast(NM[i]+(want?" açıldı.":" kapandı."));});
+  }
+  var SCN={aksam:"Akşam",film:"Film",kapanis:"Kapanış"};
+  function runScene(id,quiet){
+    if(!st||!st.account){openSetup();return;}
+    var b=$('#scenes .scene[data-id="'+id+'"]');if(b)b.classList.add("busy");
+    call("scene",[id],function(o){if(b)b.classList.remove("busy");if(o.plugs){st=o;paint();}
+      if(o.err)toast(o.err,"warn");else if(!quiet)toast(SCN[id]+" sahnesi hazır.");});
+  }
+  X.tapoScene=function(id){var map={lounge:"aksam",misafir:"aksam",sinema:"film",gece:"kapanis"};runScene(map[id]||id);return true;};
+  /* Sesli komut: "film", "kapanış", "tv'yi kapat", "tablo ışığını aç" … */
+  X.tapoVoice=function(has,off){
+    if(has("akşam","lounge","misafir")){runScene("aksam",true);return "Akşam sahnesi açılıyor.";}
+    if(has("film","sinema")){runScene("film",true);return "Film sahnesi: tablo ışığı kapanıyor.";}
+    if(has("kapanış","gece","iyi geceler")){runScene("kapanis",true);return "Kapanış: TV ve tablo ışığı kapanıyor, bar açık kalıyor.";}
+    var slot=has("televizyon","tv")||has("ses sistemi","ses")?0:has("bar","kahve")?1:has("tablo","perde","ışık","abajur")?2:-1;
+    if(slot<0)return "";
+    if(slot===LOCK&&off)return "Bar prizi tableti besliyor; buradan kapatılmaz.";
+    if(!st||!st.account){openSetup();return "Önce prizleri kuralım.";}
+    var t=tiles[slot],want=!off;if(t.classList.contains("on")===want)return NM[slot]+" zaten "+(want?"açık.":"kapalı.");
+    toggle(slot);return NM[slot]+(want?" açılıyor.":" kapanıyor.");
+  };
+
+  /* ---- Kurulum penceresi ---- */
+  var qrLoaded=false;
+  function withQr(cb){if(window.qrcode){cb();return;}if(qrLoaded)return;qrLoaded=true;var s=document.createElement("script");s.src="qr.js";s.onload=cb;s.onerror=function(){qrLoaded=false;};document.head.appendChild(s);}
+  function openSetup(){
+    var I=info();
+    modal('<h3>Prizler · Işık &amp; Güç</h3><p class="mnote">Üç Tapo prizi ev Wi-Fi\'si üzerinden doğrudan bu tabletten yönetilir; buluta gitmez.</p><div class="tset">'+
+      '<div class="blk" id="tsAcc"></div>'+
+      '<div class="blk"><div class="slab">Prizler</div><div id="tsRows"></div><div class="act" style="justify-content:flex-start;margin-top:.8rem"><button class="b primary" id="tsScan">Prizleri otomatik bul</button><button class="b" id="tsSave">IP\'leri kaydet</button></div><p class="mnote" id="tsMsg" style="margin:.6rem 0 0"></p></div>'+
+      '<div class="blk"><div class="slab">iPhone</div><div id="tsPh"></div></div>'+
+      '</div><div class="act"><button class="b primary" id="tsOk">Kapat</button></div>');
+    $("#tsOk").onclick=closeM;
+    paintAcc(I);paintRows(I);paintPhone(I);
+    $("#tsSave").onclick=function(){
+      var bad=null;for(var i=0;i<3;i++){var r=sync("setIp",[i,$("#tsIp"+i).value]);if(!r.ok)bad=NM[i]+": "+(r.err||"olmadı");}
+      $("#tsMsg").textContent=bad||"Kaydedildi. Prizler deneniyor…";refresh(0,function(){paintRows(info());});
+    };
+    $("#tsScan").onclick=function(){
+      if(!info().account){$("#tsMsg").textContent="Önce Tapo hesabını girin.";return;}
+      var b=this;b.disabled=true;b.textContent="Ağ taranıyor…";$("#tsMsg").textContent="Ev ağındaki Tapo prizleri aranıyor (10–20 sn)…";
+      call("scan",[],function(o){
+        b.disabled=false;b.textContent="Prizleri otomatik bul";
+        if(!o.ok){$("#tsMsg").textContent="Tarama olmadı: "+(o.err||"");return;}
+        var f=o.found||[],pk=o.picked||[];
+        var list=f.map(function(d){return (d.nick||"?")+" ("+d.ip+")"+(d.ok?"":" — "+d.err);}).join(" · ");
+        $("#tsMsg").textContent=!f.length?"Ağda Tapo prizi bulunamadı. Tapo'da Üçüncü Taraf Uyumluluğu açık mı, tablet aynı Wi-Fi'de mi?":
+          ("Bulunan: "+list+(pk.length<3?". Adı eşleşmeyenlerin IP'sini kutuya kendiniz yazıp kaydedin.":". Hepsi yerine yerleşti."));
+        paintRows(o.info||info());refresh(0,function(){paintRows(info());});
+      });
+    };
+  }
+  function paintAcc(I){
+    var b=$("#tsAcc");if(!b)return;
+    if(I.account){
+      b.innerHTML='<div class="slab">Tapo hesabı</div><div class="row"><span class="ok">Hesap kayıtlı ✓</span><span style="flex:1"></span><button class="b sm" id="tsAccCh">Değiştir</button></div><p class="mnote" style="margin:.5rem 0 0">Şifre tablette saklanmaz; yalnızca prizin doğrulaması için şifreli özeti tutulur.</p>';
+      $("#tsAccCh").onclick=function(){paintAcc({account:false});};
+      return;
+    }
+    b.innerHTML='<div class="slab">Tapo hesabı</div><p class="mnote" style="margin:.4rem 0 .2rem">Tapo uygulamasına girdiğiniz e-posta ve şifre. Prizler bunu ister.</p>'+
+      '<div class="row"><input class="inp" id="tsEm" type="email" placeholder="Tapo e-postası" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
+      '<div class="row"><input class="inp" id="tsPw" type="password" placeholder="Tapo şifresi" autocomplete="off"><button class="b primary" id="tsAccOk">Kaydet</button></div>';
+    $("#tsAccOk").onclick=function(){
+      var em=$("#tsEm").value.trim(),pw=$("#tsPw").value;
+      if(!em||!pw){toast("E-posta ve şifre gerekli.","warn");return;}
+      var r=sync("setAccount",[em,pw]);$("#tsPw").value="";
+      if(!r.ok){toast(r.err||"Kaydedilemedi","warn");return;}
+      toast("Tapo hesabı kaydedildi.");paintAcc(info());refresh(0,function(){paintRows(info());});
+    };
+  }
+  function paintRows(I){
+    var box=$("#tsRows");if(!box)return;var ips=I.ips||["","",""];
+    box.innerHTML=NM.map(function(n,i){
+      var p=st&&st.plugs&&st.plugs[i],sv=p?(p.ok?(p.on?"Açık":"Kapalı")+(p.nick?" · "+esc(p.nick):""):esc(short(p))):"—";
+      return '<div class="row"><span class="nm">'+n+'</span><input class="inp" id="tsIp'+i+'" inputmode="decimal" placeholder="192.168.1.x" value="'+esc(ips[i]||"")+'"><span class="sv '+(p?(p.ok?"ok":"bad"):"")+'">'+sv+'</span></div>';
+    }).join("")+'<p class="mnote" style="margin:.6rem 0 0">Bar prizi tableti de beslediği için buradan kapatılmaz; yalnızca durumu görünür.</p>';
+  }
+  function paintPhone(I){
+    var b=$("#tsPh");if(!b)return;
+    if(!I.phoneUrl){b.innerHTML='<p class="mnote" style="margin:.4rem 0 0">Tablet Wi-Fi\'ye bağlı görünmüyor; iPhone bağlantısı için önce Wi-Fi gerekli.</p>';return;}
+    b.innerHTML='<div class="qr"><div class="q" id="tsQr"></div><div><div class="url">'+esc(I.phoneUrl.replace(/^http:\/\//,""))+'</div><div class="mnote" style="margin:.5rem 0 .2rem">Bağlantı kodu</div><div class="code">'+esc(I.token||"")+'</div>'+
+      '<button class="b sm" id="tsTok" style="margin-top:.7rem">Kodu yenile</button></div></div>'+
+      '<ol><li>iPhone evdeki Wi-Fi\'de olsun, kamerayla karekodu okutun.</li><li>Safari\'de açılan sayfada <b>Paylaş → Ana Ekrana Ekle</b>.</li><li>Ana ekrandaki <b>Kafkas</b> simgesiyle ışıkları yönetin (ev dışında çalışmaz; orada Tapo uygulaması).</li></ol>'+
+      '<p class="mnote" style="margin:.5rem 0 0">Kodu yenilerseniz eski bağlantılar çalışmaz. Tabletin IP\'si değişmesin diye modemden sabitlemeniz önerilir.</p>';
+    withQr(function(){try{var q=window.qrcode(0,"M");q.addData(I.phoneUrl);q.make();var el=$("#tsQr");if(el)el.innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true});}catch(e){}});
+    $("#tsTok").onclick=function(){var J=sync("newToken",[]);if(J.token){toast("Yeni kod: "+J.token);paintPhone(J);}};
+  }
+  X.tapoSetup=openSetup;
+
+  loop();
+})();
 })();

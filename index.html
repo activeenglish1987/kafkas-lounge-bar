@@ -662,10 +662,12 @@ var DEV=[
 function devOn(k){return k==="klima"?S.klima.on:S[k];}
 function klimaMsg(){return S.klima.on?(S.klima.temp+"°C "+S.klima.mode+" komutu gönderildi."):"Klimaya kapatma komutu gönderildi.";}
 function toggleDev(k){
+  if(X.tapoOn)return;
   if(k==="klima"){S.klima.on=!S.klima.on;render();toast(klimaMsg());return;}
   S[k]=!S[k];render();var d=DEV.filter(function(x){return x.k===k;})[0];toast(d.msg+" "+(S[k]?"açıldı":"kapandı")+".");
 }
 function applyScene(id){
+  if(X.tapoOn&&X.tapoScene){X.tapoScene(id);return;}
   S.scene=id;
   if(id==="lounge"){S.bar=true;S.salon=true;S.ses=true;toast("Lounge: bar, salon ve ses açık.");}
   else if(id==="sinema"){S.tv=true;S.ses=true;S.bar=false;toast("Sinema: TV açık, bar ışığı kapalı.");}
@@ -683,6 +685,7 @@ function buildHome(){
   });
 }
 function render(){
+  if(X.tapoOn){if(X.tapoPaint)X.tapoPaint();return;} /* gerçek prizler devrede */
   $$("#scenes .scene").forEach(function(b){b.classList.toggle("on",b.dataset.id===S.scene);});
   var n=0;
   $$("#tiles .tile").forEach(function(t){var k=t.dataset.k,on=devOn(k);if(on)n++;t.classList.toggle("on",!!on);
@@ -1078,6 +1081,7 @@ function runCommand(raw){
     if(has("duraklat","durdur")||off){S.juke.playing=false;paintJuke();return ack("Plak durdu.");}
     S.juke.playing=true;paintJuke();closeVoice();closeGame();showTab("muzik");return ack("Plak dönüyor.");
   }
+  if(X.tapoVoice){var tvr=X.tapoVoice(has,off);if(tvr){closeVoice();return ack(tvr);}}
   if(has("lounge")){closeVoice();applyScene("lounge");return;}
   if(has("sinema","film")){closeVoice();applyScene("sinema");return;}
   if(has("misafir")){closeVoice();applyScene("misafir");return;}
