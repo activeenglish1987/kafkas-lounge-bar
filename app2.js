@@ -1447,7 +1447,7 @@ X.renderGames();X.paintSug();
     if(full)return "full";
     var ov=document.getElementById("ov");
     if(X.curTab()==="muzik"&&!X.curGame()&&!(ov&&ov.classList.contains("on")))return "plak";
-    return J.playing?"mini":"hide";
+    return "hide"; /* müzik sekmesi dışında görüntü gizli, ses sürer (köşede gezen kutu yok) */
   }
   /* Plak modunda oynatıcı sayfanın üstünde sabit duran ayrı bir kutu: sayfa kaydıkça plak alanını izlesin,
      alan ekrandan çıkınca gizlensin (yoksa ekranda gezer). iframe'i taşımıyoruz, taşınırsa video baştan yüklenir. */
@@ -1481,9 +1481,13 @@ X.renderGames();X.paintSug();
   }
   /* TV'de YouTube gömülü oynatıcıda değil, TV'nin kendi YouTube uygulamasında çalar: Premium (reklamsız) hesap orada. */
   function tvApp(){return X.role==="tv"&&!!(B&&B.openYt);}
-  var appAt=0;
+  var appAt=0,bootAt=Date.now();
   function ytSync(){
-    if(J.src==="yt"&&J.playing&&here()&&tvApp()){destroy();place("off");ytApp();return "app";}
+    if(J.src==="yt"&&here()&&tvApp()){ /* açılışta eski kayıt yüzünden kendiliğinden YouTube açılmasın */
+      destroy();place("off");
+      if(J.playing&&Date.now()-bootAt>12000){ytApp();return "app";}
+      paintUI();return "off";
+    }
     paintUI();
     var m=want();
     if(m==="off"||m==="remote"){destroy();place("off");return m;}
