@@ -1449,10 +1449,19 @@ X.renderGames();X.paintSug();
     if(X.curTab()==="muzik"&&!X.curGame()&&!(ov&&ov.classList.contains("on")))return "plak";
     return J.playing?"mini":"hide";
   }
+  /* Plak modunda oynatıcı sayfanın üstünde sabit duran ayrı bir kutu: sayfa kaydıkça plak alanını izlesin,
+     alan ekrandan çıkınca gizlensin (yoksa ekranda gezer). iframe'i taşımıyoruz, taşınırsa video baştan yüklenir. */
+  var follow=0,lastR="";
+  function track(){
+    follow=0;if(mode!=="plak")return;
+    var r=slot.getBoundingClientRect(),off=r.width<10||r.bottom<40||r.top>innerHeight-40,k=off?"off":(Math.round(r.left)+","+Math.round(r.top)+","+Math.round(r.width)+","+Math.round(r.height));
+    if(k!==lastR){lastR=k;ybox.style.cssText=off?"visibility:hidden;left:0;top:0;width:"+(r.width||356)+"px;height:"+(r.height||200)+"px":"left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";}
+    follow=requestAnimationFrame(track);
+  }
   function place(m){
-    mode=m;ybox.className="ybox m-"+m;
-    if(m==="plak"){var r=slot.getBoundingClientRect();ybox.style.cssText="left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";}
-    else ybox.style.cssText="";
+    mode=m;ybox.className="ybox m-"+m;lastR="";
+    if(m==="plak"){if(!follow)track();}
+    else{if(follow){cancelAnimationFrame(follow);follow=0;}ybox.style.cssText="";}
   }
   function paintUI(){
     var yt=J.src==="yt",y=YL[(J.y|0)%YL.length];
@@ -1468,9 +1477,13 @@ X.renderGames();X.paintSug();
     ["#trkG","#npG"].forEach(function(id){var e=$(id);if(e)e.textContent="YouTube · "+y[1];});
     var img=$("img",slot),src=now.id?"https://i.ytimg.com/vi/"+now.id+"/hqdefault.jpg":"";
     if(img.getAttribute("src")!==src){if(src)img.src=src;else img.removeAttribute("src");}
-    $(".yc b",slot).textContent=t;$(".yc span",slot).textContent=here()?(J.playing?"Yükleniyor…":"Duraklatıldı"):"Ses "+(X.role==="tv"?"tabletten":"TV'den")+" çıkıyor";
+    $(".yc b",slot).textContent=t;$(".yc span",slot).textContent=(!J.playing&&appAt&&Date.now()-appAt<6*3600e3)?"YouTube uygulamasında çalıyor":here()?(J.playing?"Yükleniyor…":"Duraklatıldı"):"Ses "+(X.role==="tv"?"tabletten":"TV'den")+" çıkıyor";
   }
+  /* TV'de YouTube gömülü oynatıcıda değil, TV'nin kendi YouTube uygulamasında çalar: Premium (reklamsız) hesap orada. */
+  function tvApp(){return X.role==="tv"&&!!(B&&B.openYt);}
+  var appAt=0;
   function ytSync(){
+    if(J.src==="yt"&&J.playing&&here()&&tvApp()){destroy();place("off");ytApp();return "app";}
     paintUI();
     var m=want();
     if(m==="off"||m==="remote"){destroy();place("off");return m;}
@@ -1486,7 +1499,7 @@ X.renderGames();X.paintSug();
   }
   function ytApp(){
     var L=list(),url="https://www.youtube.com/"+(now.id?"watch?v="+now.id+"&list="+L:"playlist?list="+L);
-    J.playing=false;X.paintJuke(); /* plak susar, YouTube uygulaması çalar */
+    J.playing=false;appAt=Date.now();X.paintJuke(); /* plak susar, YouTube uygulaması çalar */
     if(B&&B.openYt){B.openYt(url);}else{window.open(url,"_blank");}
   }
   X.ytSync=ytSync;X.ytSrc=ytSrc;X.ytGo=ytGo;X.ytStep=ytStep;X.ytApp=ytApp;
