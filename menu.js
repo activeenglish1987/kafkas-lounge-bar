@@ -583,7 +583,8 @@ function stock(){
 function setOut(id,on){if(on)ST.out[id]=1;else delete ST.out[id];commit();}
 function credits(){
   var used={};INV.forEach(function(v){if(v.img)used[v.img]=v.n;});R.forEach(function(r){if(r.img&&!used[r.img])used[r.img]=r.n;});
-  modal('<h3>Görsel kaynakları</h3><p class="mnote">Fotoğraflar Wikimedia Commons’tan, özgür lisanslarla. Kokteyl fotoğrafları temsilidir. Fotoğrafı olmayanlar barın kendi çizimidir.</p><div class="mnote" style="line-height:1.7">'+
+  modal('<h3>Görsel kaynakları</h3><p class="mnote">Kokteyl fotoğrafları Pexels’ten (ücretsiz Pexels lisansı) ve temsilidir. Şişe fotoğrafları Wikimedia Commons’tan, özgür lisanslarla. Bar içindeki küçük simgeler: Microsoft Fluent Emoji, MIT lisansı.</p><div class="mnote" style="line-height:1.7">'+
+    R.filter(function(r){return RC[r.id]&&!NOPH[r.id];}).map(function(r){return "<b>"+esc(r.n)+"</b>: "+esc(RC[r.id]);}).join("<br>")+(Object.keys(used).length?"<br><br>":"")+
     Object.keys(used).map(function(k){return "<b>"+esc(used[k])+"</b>: "+esc(CR[k]||"");}).join("<br>")+'</div><div class="brow" style="margin-top:1rem"><button class="b" id="mcOk">Kapat</button></div>');
   $("#mcOk").onclick=closeM;
 }
