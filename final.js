@@ -1,0 +1,115 @@
+/* 1.11 final: daha zeki sesli komut katmanı.
+   - "Barmen, …" / "Hey barmen" / "Kafkas, …" hitabı ve nezaket ekleri ("açar mısın", "kapatsana", "lütfen") temizlenir.
+   - "tümünü / hepsini / her şeyi / bütün ışıkları aç-kapat" anlaşılır.
+   - Birleşik komutlar: "ışıkları kapat ve şömineyi yak", "barı ve akvaryumu kapat", "caz çal, sesi biraz kıs".
+   Eski komut çözücü (runCommand) aynen kullanılır; bu katman cümleyi ona anlaşılır parçalar hâlinde verir. */
+(function(){
+"use strict";
+var X=window.KLBX;if(!X||!X.runCommand)return;
+var baseRun=X.runCommand;
+function low(s){return String(s||"").toLocaleLowerCase("tr");}
+
+/* ---------- 1) temizleme ---------- */
+/* Not: JS'te \b Türkçe harfleri (ç ğ ı ö ş ü) kelime saymaz; sınırlar boşlukla kurulur. */
+var L="[a-zçğıöşüâî]";
+function W(t,pat,rep){return t.replace(new RegExp("(^|\\s)(?:"+pat+")(?="+"\\s|$)","g"),function(){var a=[].slice.call(arguments);return a[1]+rep.replace(/\$(\d)/g,function(_,n){return a[+n+1]||"";});});}
+function has(t,pat){return new RegExp("(^|\\s)(?:"+pat+")(?=\\s|$)").test(t);}
+var WAKE=new RegExp("^(?:(?:hey|hay|ey|hadi|selam|merhaba|alo)\\s+)?(?:bar\\s?m[ae]n"+L+"*|parm[ae]n"+L+"*|barmın"+L+"*|kafkas)(?:\\s+(?:bey|efendi|abi|kardeşim|dostum))?[\\s,]*");
+var VERB="aç|kapat|kapa|yak|söndür|çal|başlat|durdur|kıs|yükselt|artır|azalt|çevir|göster|geç|hazırla|getir|öner|koy|yap|dön|sustur|kes|ver|izle";
+var V1="aç|kapat|kapa|yak|söndür|kıs|çal|başlat|durdur|çevir|göster|hazırla|getir|koy|yap|ver";
+function clean(raw){
+  var t=low(raw).replace(/[.!?;:"“”']/g," ").replace(/\s+/g," ").trim();
+  for(var i=0;i<2;i++)t=t.replace(WAKE,"").trim();
+  t=W(t,"lütfen|rica etsem|rica ederim|acaba|bi zahmet|zahmet olmazsa|hemen|artık|bana bi|bir zahmet","");
+  /* nezaket kipleri → yalın emir */
+  t=W(t,"("+L+"+?)(?:abilir|ebilir) ?m[iı]s[iı]n(?:[iı]z)?","$1");
+  t=W(t,"("+V1+")(?:ar|er|ır|ir|ur|ür) ?m[ıiuü]s[ıiuü]n(?:[ıiuü]z)?","$1");
+  t=W(t,"("+V1+")(?:sana|sene|ıver|iver|ıversene|iversene)","$1");
+  t=W(t,"("+V1+")(?:alım|elim|ın|in|ınız|iniz|sın|sin|sun|sün)","$1");
+  /* eş anlamlılar */
+  t=W(t,"(?:odayı |ortamı |salonu )?karart"+L+"*","ışıkları kapat");
+  t=W(t,"(?:odayı |ortamı |salonu )?aydınlat"+L+"*","ışıkları aç");
+  t=W(t,"ışıklar|ışıkları|ışıkların|lambalar"+L+"*","ışıkları");
+  t=W(t,"sönsün|kapansın","kapat");t=W(t,"yansın|açılsın","aç");
+  t=W(t,"film (?:izleyelim|izleyeceğiz|izliyoruz|açalım|zamanı|modu|izle)","film sahnesi");
+  t=W(t,"yatıyoruz|uyuyoruz|yatma vakti|uyku vakti|yatalım","iyi geceler");
+  t=W(t,"misafir(?:ler)? (?:geliyor|geldi|gelecek)","misafir sahnesi");
+  return t.replace(/\s+/g," ").trim();
+}
+X.voiceClean=clean;
+
+/* ---------- 2) "tümü" ---------- */
+var ALL="tümünü|tümü|hepsini|hepsi|her şeyi|herşeyi|her şey|bütün|tüm|ne varsa|komple";
+function offWord(t){return /kapat|kapa(\s|$)|söndür|sustur|kapansın/.test(t);}
+function onWord(t){return has(t,"aç"+L+"*|yak"+L+"*|başlat"+L+"*");}
+function allCmd(t){
+  if(!has(t,ALL)||!(offWord(t)||onWord(t)))return "";
+  var off=offWord(t);
+  if(/ışık|lamba|abajur/.test(t))return off?"ışıkları kapat":"ışıkları aç";
+  if(/müzi|şarkı|plak/.test(t))return off?"müziği durdur":"müzik çal";
+  /* oda geneli: kapatırken kapanış sahnesi (bar en son kapanır), açarken akşam sahnesi */
+  return off?"iyi geceler":"akşam sahnesi";
+}
+
+/* ---------- 3) birleşik cümle ---------- */
+var SEP=/\s*(?:,|(?:^|\s)(?:ve sonra|ardından|sonra da|sonra|bir de|ayrıca|hem de|ve)(?=\s|$))\s*/;
+var HASV=new RegExp("(^|\\s)("+VERB+")"+L+"*(\\s|$)");
+var IMP=["aç","kapat","kapa","yak","söndür","çal","başlat","durdur","kıs","yükselt","artır","azalt","çevir","göster","geç","sustur","kes","değiştir","koy"];
+var ORDER=/(^|\s)(hazırla|getir|ver|yap|öner|ısmarla)(\s|$)/; /* içecek siparişi: "nane ve limon soda hazırla" bölünmez */
+function lead(x){return x.replace(/^(ve sonra|sonra da|sonra|ardından|bir de|ayrıca|hem de|ve)\s+/,"").trim();}
+function byVerb(t){ /* bağlaçsız: "barı aç şömineyi yak" */
+  var w=t.split(" "),out=[],cur=[];
+  w.forEach(function(x,k){cur.push(x);if(IMP.indexOf(x)>-1&&w.slice(k+1).some(function(y){return IMP.indexOf(y)>-1;})){out.push(cur.join(" "));cur=[];}});
+  if(cur.length)out.push(cur.join(" "));
+  return out.length>1&&out.every(function(x){return x.split(" ").length>=2;})?out:[t];
+}
+function split(t){
+  if(ORDER.test(t))return [t];
+  var p=t.split(SEP).map(lead).filter(Boolean);
+  if(p.length<2)return byVerb(t);
+  var withV=p.filter(function(x){return HASV.test(x);}).length;
+  if(withV===p.length)return [].concat.apply([],p.map(byVerb));
+  /* "barı ve akvaryumu kapat": fiil yalnız sonda, öncekiler kısa isim → fiili her birine dağıt */
+  var last=p[p.length-1],m=last.match(new RegExp("(?:^|\\s)((?:"+VERB+")"+L+"*)\\s*$"));
+  if(withV===1&&m&&p.slice(0,-1).every(function(x){return x.split(" ").length<=3;}))return p.slice(0,-1).map(function(x){return x+" "+m[1];}).concat([last]);
+  return [t];
+}
+
+/* ---------- 4) çalıştır ---------- */
+function status(){var v=document.getElementById("vstatus");return v?v.textContent:"";}
+function setStatus(m){var v=document.getElementById("vstatus");if(v)v.textContent=m;}
+function runSmart(raw){
+  var t=clean(raw);
+  if(!t){setStatus("Buyur, dinliyorum. Ne yapayım?");return;}
+  var a=allCmd(t);if(a){baseRun(a);return;}
+  var parts=split(t);
+  if(parts.length===1){baseRun(t);return;}
+  var msgs=[];
+  function one(p,i){
+    setStatus("");var al=allCmd(p);baseRun(al||p);var s=status();if(s)msgs.push(s.replace(/\s+—\s+bunu anlamadım\.?$/,": anlamadım"));
+    setStatus(msgs.join(" · ")+(i<parts.length-1?" …":""));
+  }
+  parts.forEach(function(p,i){if(!i)one(p,0);else setTimeout(function(){one(p,i);},i*450);}); /* prizler sırayla, röle sesleri üst üste binmesin */
+}
+X.runCommand=runSmart;
+X.voicePlan=function(raw){var t=clean(raw),al=allCmd(t);if(al)return [al];return split(t).map(function(p){return allCmd(p)||p;});};
+X.runSmart=runSmart;
+
+/* yapay zekâ açıksa cümleyi hitabından arındırıp ona ver; kapalıysa akıllı çözücü çalışsın.
+   (index.html'deki heard() önce aiCommand'i dener; true dönersek eski runCommand'e düşmez.) */
+var origAI=X.aiCommand;
+X.aiCommand=function(t){
+  var c=clean(t);
+  if(origAI&&c&&origAI(c)){X.aiBusy=true;return true;}
+  X.aiBusy=false;runSmart(t);return true;
+};
+
+/* ---------- 5) sesli komut penceresinde yeni örnekler ---------- */
+var EX=["Barmen, tüm ışıkları kapat","Şömineyi yak ve caz çal","Barı ve akvaryumu aç","Bana bir gin tonik hazırla","Ne önerirsin?","Film izleyelim","Müziği biraz kıs","Çarkı çevir"];
+function chips(){
+  var vc=document.getElementById("vchips");if(!vc||vc.getAttribute("data-f"))return;
+  vc.setAttribute("data-f","1");vc.innerHTML="";
+  EX.forEach(function(c){var b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=function(){X.heard(c);};vc.appendChild(b);});
+}
+var fab=document.getElementById("fab");if(fab)fab.addEventListener("click",function(){setTimeout(function(){chips();var i=document.getElementById("vinfo");if(i&&!/Barmen/.test(i.textContent))i.textContent="İstediğin gibi söyle: “Barmen, tüm ışıkları kapat”, “şömineyi yak ve caz çal”. Birden çok şeyi tek cümlede isteyebilirsin.";},0);});
+})();

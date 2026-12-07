@@ -1,0 +1,44 @@
+/* 1.11 final: Bar, gezinme ve genel düzen dokunuşları (index.html'deki stillerin üstüne) */
+
+/* gerçekçi 3D simgeler (Fluent Emoji, MIT) */
+.fi{width:1.35rem;height:1.35rem;object-fit:contain;flex:0 0 auto;vertical-align:middle;-webkit-user-drag:none;user-select:none}
+.fi.sm{width:1.15rem;height:1.15rem;margin-right:.15rem}
+.fi.lg{width:2.2rem;height:2.2rem;align-self:center}
+body .mhead .fi.lg{width:2rem;height:2rem;transform:translateY(.25rem)}
+
+/* alt sekme çubuğu: eski zarif çizgi simgeler; yalnız biraz daha okunur */
+.tab{font-size:.72rem}
+.tab.on{font-weight:600}
+.fab::before{content:"Barmen";position:absolute;bottom:-1.25rem;left:50%;transform:translateX(-50%);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:var(--gold2);white-space:nowrap;pointer-events:none}
+
+/* Bar: kartlar fotoğraf ağırlıklı; tablet dikeyde 3 sütun */
+@media (max-width:900px) and (orientation:portrait){body .mgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}body .mcard .nm{font-size:1.3rem}}
+@media (max-width:520px){body .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}body .mhow s{display:none}}
+body .mchips button{font-size:.9rem;padding:.5rem .95rem}
+body .mhow{justify-content:center}
+
+/* adım adım hazırlık: dikey tablette tek sütun, büyük dokunma düğmeleri */
+@media (orientation:portrait){
+  body .mprep{padding:1.4rem 1.4rem calc(1.4rem + var(--safe-b,0px))}
+  body .mprep .in{grid-template-columns:1fr;gap:1.2rem}
+  body .mprep .in>div:first-child{display:grid;grid-template-columns:13rem minmax(0,1fr);column-gap:1.4rem;align-items:start}
+  body .mprep .in>div:first-child .mpic{grid-row:1 / span 3;height:16rem}
+  body .mprep .in>div:first-child h2{margin-top:0}
+  body .mprep .sts li{font-size:1.15rem}body .mprep .sts li.cur{font-size:1.55rem}
+}
+body .mprep .brow{position:sticky;bottom:0;padding:1rem 0 .4rem;background:linear-gradient(180deg,transparent,#0b0705 35%);gap:.8rem}
+body .mprep .brow .b{font-size:1.1rem;padding:.95rem 1.5rem;min-height:3.4rem}
+body .mprep .brow #mpNext{flex:1;font-size:1.35rem}
+
+/* yatay (TV) ekran: kartlar ilk bakışta görünsün; rehber şeridi ve öneri kutusu tek satır */
+@media (orientation:landscape) and (max-height:900px){
+  body .mhow{display:none}
+  body .mmood{padding:.55rem .9rem;display:flex;align-items:center;gap:.8rem}
+  body .mmood .hd{margin:0;flex:0 0 auto}body .mmood .hd p{display:none}body .mmood h4{font-size:1.2rem}
+  body .mmood body .mchips#mMood{flex:1;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  body .mmood body .mchips#mMood::-webkit-scrollbar{display:none}
+  body .mmood .brow{margin:0!important;flex:0 0 auto}
+  body .mmood .mwho,body .mmood .msug{display:none}
+  body .mmood:has(.msug){flex-wrap:wrap}body .mmood:has(.msug) .msug{display:grid;flex-basis:100%}
+  body .msrch{margin-top:.6rem!important}
+}

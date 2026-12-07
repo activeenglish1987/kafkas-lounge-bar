@@ -273,6 +273,8 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .wheelptr{position:absolute;top:-.5rem;left:50%;transform:translateX(-50%);width:0;height:0;border-left:.9rem solid transparent;border-right:.9rem solid transparent;border-top:1.7rem solid var(--gold1);filter:drop-shadow(0 2px 4px #000);z-index:3}
 .wheelhub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:4.2rem;height:4.2rem;border-radius:50%;background:radial-gradient(circle at 42% 34%,var(--gold1),var(--gold3));border:2px solid #2a1c0d;display:grid;place-items:center;color:#20140a;cursor:pointer;font-weight:700;font-size:.72rem;letter-spacing:.08em;box-shadow:0 0 1.4rem -.2rem var(--gold-g)}
 .wresult{min-height:3.6rem;text-align:center;font-family:var(--serif);font-weight:600;font-size:1.7rem;color:var(--gold1);max-width:36rem;line-height:1.25}
+.wresult.hit{animation:wpop .55s cubic-bezier(.3,1.5,.5,1)}@keyframes wpop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+#wptr{transform-origin:50% 22%}
 
 .bigcard{border:1px solid var(--line2);border-radius:1.3rem;padding:1.6rem 1.3rem;background:linear-gradient(165deg,var(--panel2),#120c07);box-shadow:0 1.4rem 3rem -1.6rem #000;text-align:center;position:relative}
 .bigcard .k{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold3)}
@@ -482,6 +484,7 @@ body{background:
   radial-gradient(120% 90% at 50% 46%,transparent 40%,rgba(0,0,0,.66)),
   linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,transparent 56%,rgba(0,0,0,.84))}
 </style>
+<link rel="stylesheet" href="final.css">
 </head>
 <body>
 <canvas id="smokeBg"></canvas>
@@ -740,7 +743,7 @@ var GAMES=[
 ];
 function renderGames(){var g=$("#games");g.innerHTML="";GAMES.forEach(function(gm,i){var c=mk("div","gcard",'<span class="no">No. '+(i+1)+'</span><span class="no b2">No. '+(i+1)+'</span>'+(gm.tag?'<span class="tag">'+gm.tag+'</span>':'')+'<div class="gi">'+svg(gm.ic)+'</div><div><div class="gn">'+gm.nm+'</div><div class="gd">'+gm.gd+'</div></div><span class="play">Oyna</span>');c.style.setProperty("--i",i);c.onclick=function(){openGame(gm.id);};g.appendChild(c);});}
 var HOW={
- cark:["Sırası gelen çarkı çevirir (ortadaki düğme ya da “çarkı çevir”).","Ok hangi dilimde durursa o görev yapılır.","Yapmayan bir yudum alır ya da sırayı devreder.","Her oyunda 12 görev rastgele gelir; çark her seferinde farklıdır."],
+ cark:["Sırası gelen çarkı çevirir (ortadaki düğme ya da “çarkı çevir”).","Çark çivilere takıla takıla yavaşlar; ibre hangi dilimde durursa o görev yapılır. Misafir listesi varsa görevi kimin yapacağını da çark seçer.","Yapmayan bir yudum alır ya da sırayı devreder.","Her oyunda 60’a yakın görevden 12’si gelir; “Görevleri değiştir” yeni bir çark kurar."],
  quiz:["Takımları ve soru sayısını seç; istersen tek kategoriyle oyna.","Sırası gelen takım cevaplar: doğru şık 10 puan, yanlışta puan yok ve doğrusu açılır.","Emin değilsen “Cevabı göster”: puan gelmez, sıra geçer.","Sonunda sıralama ve kazanan ekrana gelir.","Dokunmadan: “A şıkkı”, “göster”, “sonraki”."],
  film:["Ekranda kült bir film repliği belirir.","Sırası gelen takım dört filmden doğru olanı seçer: 10 puan.","Cevap açılınca repliği kimin söylediği de yazılır.","En çok puanı toplayan takım geceyi alır."],
  tabu:["İki ya da daha çok takım kurulur; süreyi seç.","Anlatan, büyük yazan kelimeyi alttaki yasaklı kelimeleri kullanmadan anlatır.","Takımı bilirse “Doğru”, takılırsa “Pas”.","Süre bitince sıra diğer takıma geçer; istediğiniz zaman oyunu bitirip kazananı görürsünüz."],
@@ -852,36 +855,47 @@ function confetti(){
 }
 
 /* ---- Kadeh Çarkı ---- */
-var CARK=[],wheelRot=0,wheelBusy=false;
+var CARK=[],CARKL=null,wheelRot=0,wheelBusy=false,wheelWin=-1;
 function gCark(){
-  CARK=shuffle(D.cark).slice(0,12);
-  $("#gbody").innerHTML='<div class="wheelwrap"><div class="wheelbox"><canvas id="wc" width="1120" height="1120"></canvas><div class="wheelptr"></div><div class="wheelhub" id="hub">ÇEVİR</div></div><div class="wresult" id="wres">Çarkı çevir.</div><div class="brow"><button class="b primary lg" id="spin">Çarkı çevir</button><button class="b" id="mix">Görevleri değiştir</button></div></div>';
-  wheelBusy=false;drawWheel();$("#spin").onclick=spinWheel;$("#hub").onclick=spinWheel;$("#mix").onclick=function(){if(!wheelBusy)gCark();};
+  CARK=shuffle(D.cark).slice(0,12);CARKL=null;wheelWin=-1;
+  $("#gbody").innerHTML='<div class="wheelwrap"><div class="wheelbox"><canvas id="wc" width="1120" height="1120"></canvas><div class="wheelptr" id="wptr"></div><div class="wheelhub" id="hub">ÇEVİR</div></div><div class="wresult" id="wres">Çarkı çevir.</div><div class="brow"><button class="b primary lg" id="spin">Çarkı çevir</button><button class="b" id="mix">Görevleri değiştir</button></div></div>';
+  wheelBusy=false;drawWheel();$("#spin").onclick=spinWheel;$("#hub").onclick=spinWheel;$("#mix").onclick=function(){if(!wheelBusy){sfx("flip");gCark();}};
+}
+/* dilim yazıları bir kez sığdırılır (her karede ölçmek zayıf tablette pahalı) */
+function wheelLabels(x,R){
+  var mw=R-64;CARKL=CARK.map(function(t){var f=15;x.font="600 "+f+"px Inter, sans-serif";if(x.measureText(t).width>mw){f=12.5;x.font="600 "+f+"px Inter, sans-serif";}
+    var s=t;while(s.length>6&&x.measureText(s).width>mw)s=s.slice(0,-1);if(s!==t)s=s.replace(/[\s,.;:]+$/,"")+"…";return {t:s,f:f};});
 }
 function drawWheel(){
   var c=$("#wc");if(!c)return;var x=c.getContext("2d"),n=CARK.length,R=274,cx=280,cy=280;
-  x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,560,560);
+  x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,560,560);if(!CARKL)wheelLabels(x,R);
   for(var i=0;i<n;i++){
-    var a0=(i/n)*2*Math.PI+wheelRot,a1=((i+1)/n)*2*Math.PI+wheelRot;
+    var a0=(i/n)*2*Math.PI+wheelRot,a1=((i+1)/n)*2*Math.PI+wheelRot,win=i===wheelWin;
     x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,R,a0,a1);x.closePath();
-    x.fillStyle=(i%3===0)?"#5e1c24":((i%3===1)?"#1f1811":"#2c1f12");x.fill();
-    x.strokeStyle="rgba(222,180,104,.45)";x.lineWidth=1.5;x.stroke();
-    x.save();x.translate(cx,cy);x.rotate((a0+a1)/2);x.textAlign="right";x.fillStyle="#f1e6d0";x.font="600 15px Inter, sans-serif";
-    var t=CARK[i];if(t.length>25)t=t.slice(0,24)+"…";x.fillText(t,R-18,5);x.restore();
+    x.fillStyle=win?"#9a3440":((i%3===0)?"#5e1c24":((i%3===1)?"#1f1811":"#2c1f12"));x.fill();
+    x.strokeStyle=win?"#f3d9a0":"rgba(222,180,104,.45)";x.lineWidth=win?3:1.5;x.stroke();
+    x.save();x.translate(cx,cy);x.rotate((a0+a1)/2);x.textAlign="right";x.fillStyle=win?"#fff4dc":"#f1e6d0";x.font="600 "+CARKL[i].f+"px Inter, sans-serif";
+    x.fillText(CARKL[i].t,R-20,5);x.restore();
   }
   x.beginPath();x.arc(cx,cy,R,0,2*Math.PI);x.strokeStyle="#cfa55c";x.lineWidth=5;x.stroke();
   x.beginPath();x.arc(cx,cy,R-8,0,2*Math.PI);x.strokeStyle="rgba(243,217,160,.35)";x.lineWidth=1;x.stroke();
+  x.fillStyle="#f3d9a0";for(i=0;i<n;i++){var a=(i/n)*2*Math.PI+wheelRot;x.beginPath();x.arc(cx+Math.cos(a)*(R-13),cy+Math.sin(a)*(R-13),3.4,0,2*Math.PI);x.fill();} /* pirinç çiviler */
 }
 function spinWheel(){
-  if(wheelBusy||!$("#wc"))return;wheelBusy=true;
-  var n=CARK.length,target=Math.floor(Math.random()*n),seg=2*Math.PI/n;
-  var base=-Math.PI/2-(target+0.5)*seg,start=wheelRot;
+  if(wheelBusy||!$("#wc"))return;wheelBusy=true;wheelWin=-1;
+  /* bütün rastgelelik dokunuş anında (iki ekran aynı tohumla aynı sonucu bulur): dilim, kim, süre, durma noktası */
+  var n=CARK.length,target=Math.floor(Math.random()*n),seg=2*Math.PI/n,who=X.pickGuest?X.pickGuest():"";
+  var base=-Math.PI/2-(target+0.5)*seg+(Math.random()-.5)*seg*.6,start=wheelRot;
   var finalRot=base;while(finalRot<start+10*Math.PI)finalRot+=2*Math.PI;
-  var t0=performance.now(),dur=3800,ended=false,lastSeg=-1;$("#wres").textContent="…";
-  function finish(){if(ended)return;ended=true;wheelRot=finalRot%(2*Math.PI);wheelBusy=false;if(!$("#wc"))return;drawWheel();var who=X.pickGuest?X.pickGuest():"",txt=(who?who+": ":"")+CARK[target];var r=$("#wres");if(r)r.textContent=txt;sfx("ding");say(txt);}
+  var t0=performance.now(),dur=4200+Math.floor(Math.random()*900),ended=false,lastSeg=null,ptr=$("#wptr"),wr=$("#wres");wr.textContent="…";wr.classList.remove("hit");sfx("whoosh");
+  function finish(){if(ended)return;ended=true;wheelRot=finalRot%(2*Math.PI);wheelBusy=false;wheelWin=target;if(ptr)ptr.style.transform="";if(!$("#wc"))return;drawWheel();
+    var txt=(who?who+": ":"")+CARK[target];var r=$("#wres");if(r){r.textContent=txt;r.classList.add("hit");}sfx("pop");setTimeout(function(){sfx("clink");},230);say(txt);}
   function tick(t){
     if(ended)return;if(!$("#wc")){ended=true;wheelBusy=false;return;}
-    var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);wheelRot=start+(finalRot-start)*e;drawWheel();var sg=Math.floor(wheelRot/seg);if(sg!==lastSeg){lastSeg=sg;sfx("tick");}
+    var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,4);wheelRot=start+(finalRot-start)*e;drawWheel();
+    var pos=(wheelRot+Math.PI/2)/seg,sg=Math.floor(pos),fr=pos-sg; /* çivi ibrenin altından geçti mi */
+    if(lastSeg!==null&&sg!==lastSeg)sfx("peg",Math.max(.3,1-p));lastSeg=sg;
+    if(ptr)ptr.style.transform="translateX(-50%) rotate("+(fr<.3?(-24*(1-fr/.3)*(1-p*.6)):0).toFixed(1)+"deg)"; /* ibre çiviye takılıp sekiyor */
     if(p<1){requestAnimationFrame(tick);}else{finish();}
   }
   requestAnimationFrame(tick);setTimeout(finish,dur+300);
@@ -942,7 +956,7 @@ function gTabu(){
       $("#rgo").onclick=round;$("#tend").onclick=function(){showWinner(teams,gTabu);};
     }
     function round(){rs=0;time=cfg.sec;card();
-      gTimer=setInterval(function(){time--;var tm=$("#tm"),tb=$("#tb");if(tm)tm.textContent=time;if(tb)tb.style.width=(100*time/cfg.sec)+"%";if(time>0&&time<=5)sfx("beep");if(time<=0)endRound();},1000);}
+      gTimer=setInterval(function(){time--;var tm=$("#tm"),tb=$("#tb");if(tm)tm.textContent=time;if(tb)tb.style.width=(100*time/cfg.sec)+"%";if(time>0&&time<=5)sfx("beep");else if(time>5&&time<=10)sfx("tense");if(time<=0)endRound();},1000);}
     function card(){
       var it=pool[idx%pool.length];
       $("#gbody").innerHTML='<div class="score"><div class="sc act"><span class="n">'+esc(teams[ti].n)+'</span><span class="p" id="sc">'+rs+'</span></div><div class="sc"><span class="n">Süre</span><span class="p" id="tm">'+time+'</span></div></div>'+
@@ -952,7 +966,7 @@ function gTabu(){
       $("#dogru").onclick=function(){sfx("ok");rs++;idx++;card();};$("#pas").onclick=function(){sfx("pass");idx++;card();};$("#stopg").onclick=endRound;
     }
     function endRound(){
-      sfx("end");clearInterval(gTimer);gTimer=null;teams[ti].s+=rs;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
+      sfx(time<=0?"buzz":"end");clearInterval(gTimer);gTimer=null;teams[ti].s+=rs;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
       $("#gbody").innerHTML=scoreHTML(teams,-1)+'<div class="bigcard"><div class="k">Tur bitti</div><div class="q">'+esc(who)+': '+got+' doğru</div><div class="fun">'+(got>=7?"Anlatım ustası.":(got>=3?"Fena değil.":"Anlatan değişsin."))+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="nextr">Sıradaki takım</button><button class="b" id="tend">Oyunu bitir</button></div>';
       $("#nextr").onclick=ready;$("#tend").onclick=function(){showWinner(teams,gTabu);};
     }
@@ -1286,5 +1300,6 @@ X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");re
 <script src="guest.js"></script>
 <script src="life.js"></script>
 <script src="menu.js"></script>
+<script src="final.js"></script>
 </body>
 </html>
