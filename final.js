@@ -124,4 +124,39 @@ function chips(){
   EX.forEach(function(c){var b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=function(){X.heard(c);};vc.appendChild(b);});
 }
 var fab=document.getElementById("fab");if(fab)fab.addEventListener("click",function(){setTimeout(function(){chips();var i=document.getElementById("vinfo");if(i&&!/Barmen/.test(i.textContent))i.textContent="İstediğin gibi söyle: “Barmen, tüm ışıkları kapat”, “şömineyi yak ve caz çal”. Birden çok şeyi tek cümlede isteyebilirsin.";},300);});
+/* ---------- 6) Google'sız cihaz (Huawei) içi tanıyıcı: yedek yazımı geri çevir, en yakın bilinen komuta yasla ----------
+   Model sözlüğünde olmayan kelimeler (şömine, caz, barmen…) dilbilgisinde sesçe benzer yazımla duruyor ("şu mine yi");
+   asr/asrfix.json: m = yedek→asıl, p = bilinen komut cümleleri, d = içecek adları (tek başına söylenirse "hazırla"). */
+var VF=null,VFp=null,vosk=false;
+function ph(x){return x.replace(/ck/g,"k").replace(/sh/g,"ş").replace(/ph/g,"f").replace(/th/g,"t").replace(/ee/g,"i").replace(/oo/g,"u").replace(/j/g,"c").replace(/q/g,"k").replace(/w/g,"v").replace(/x/g,"k").replace(/ğ/g,"g").replace(/(.)\1/g,"$1");}
+function lev(a,b){var p=[],c,i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){c=[i];for(j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}return p[b.length];}
+function vfLoad(){
+  if(VF||VFp)return VFp;
+  VFp=fetch("asr/asrfix.json").then(function(r){return r.json();}).then(function(d){
+    d.keys=Object.keys(d.m).sort(function(a,b){return b.length-a.length;});
+    d.pp=d.p.map(function(p){return [p,ph(p)];});d.ds={};(d.d||[]).forEach(function(x){d.ds[x]=1;});VF=d;return d;
+  }).catch(function(){VFp=null;});
+  return VFp;
+}
+function unmap(t){var x=" "+t+" ";VF.keys.forEach(function(k){x=x.split(" "+k+" ").join(" "+VF.m[k]+" ");});return x.trim();}
+function snap1(seg){
+  seg=seg.replace(/^(hey )?barmen /,"").trim();if(!seg)return seg;
+  var q=ph(seg),best=seg,bd=9;
+  VF.pp.forEach(function(e){var pp=e[1];if(Math.abs(pp.length-q.length)>q.length*0.5+2)return;var d=lev(q,pp)/Math.max(q.length,pp.length);if(d<bd){bd=d;best=e[0];}});
+  var r=bd<=0.34?best:seg;if(VF.ds[r])r+=" hazırla";return r;
+}
+function vfix(t){
+  t=unmap(t);
+  return (" "+t+" ").split(/ (?:ve|sonra|ardından|bir de) /).map(function(p){return snap1(p.trim());}).filter(Boolean).join(" ve ");
+}
+X.vfix=function(t){return VF?vfix(t):t;};
+X.voskStart=function(){vosk=true;vfLoad();};
+X.voskPartial=function(s){var v=document.getElementById("vstatus");if(v)v.textContent="“"+(VF?unmap(s):s)+"…”";};
+var origVR=X.voiceResult;
+if(origVR)X.voiceResult=function(t,fail){
+  var was=vosk;vosk=false;
+  if(!was||fail||!t)return origVR(t,fail);
+  var go=function(){var r=String(t);try{r=vfix(r.toLocaleLowerCase("tr"));}catch(e){}origVR(r||t,fail);};
+  if(VF)go();else{var p=vfLoad();if(p)p.then(go,go);else go();}
+};
 })();
