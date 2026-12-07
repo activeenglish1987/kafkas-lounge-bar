@@ -68,6 +68,7 @@ var SEP=/\s*(?:,|(?:^|\s)(?:ve sonra|ardından|sonra da|sonra|bir de|ayrıca|hem
 var HASV=new RegExp("(^|\\s)("+VERB+")"+L+"*(\\s|$)");
 var IMP=["aç","kapat","kapa","yak","söndür","çal","başlat","durdur","kıs","yükselt","artır","azalt","çevir","göster","geç","sustur","kes","değiştir","koy"];
 var ORDER=/(^|\s)(hazırla|getir|ver|yap|öner|ısmarla)(\s|$)/; /* içecek siparişi: "nane ve limon soda hazırla" bölünmez */
+var SOLO=/^(film sahnesi|akşam sahnesi|lounge|sinema|misafir|gece|iyi geceler|kapanış|tabu|trivia|quiz|mafya|rulet|blackjack|sessiz sinema|ben hiç|kim daha|bilgi yarışması|menü|ekran koruyucu|youtube( caz)?|caz|blues|bossa( nova)?|sonraki şarkı|önceki şarkı)$/;
 function lead(x){return x.replace(/^(ve sonra|sonra da|sonra|ardından|bir de|ayrıca|hem de|ve)\s+/,"").trim();}
 function byVerb(t){ /* bağlaçsız: "barı aç şömineyi yak" */
   var w=t.split(" "),out=[],cur=[];
@@ -81,6 +82,8 @@ function split(t){
   if(p.length<2)return byVerb(t);
   var withV=p.filter(function(x){return HASV.test(x);}).length;
   if(withV===p.length)return [].concat.apply([],p.map(byVerb));
+  /* fiilsiz ama kendi başına komut olan parçalar: "müziği kıs sonra film sahnesi", "çarkı çevir ve tabu" */
+  if(p.every(function(x){return HASV.test(x)||SOLO.test(x);}))return [].concat.apply([],p.map(function(x){return HASV.test(x)?byVerb(x):[x];}));
   /* "barı ve akvaryumu kapat": fiil yalnız sonda, öncekiler kısa isim → fiili her birine dağıt */
   var last=p[p.length-1],m=last.match(new RegExp("(?:^|\\s)((?:"+VERB+")"+L+"*)\\s*$"));
   if(withV===1&&m&&p.slice(0,-1).every(function(x){return x.split(" ").length<=3;}))return p.slice(0,-1).map(function(x){return x+" "+m[1];}).concat([last]);
