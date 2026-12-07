@@ -123,5 +123,5 @@ function chips(){
   vc.setAttribute("data-f","1");vc.innerHTML="";
   EX.forEach(function(c){var b=document.createElement("button");b.className="chip";b.textContent=c;b.onclick=function(){X.heard(c);};vc.appendChild(b);});
 }
-var fab=document.getElementById("fab");if(fab)fab.addEventListener("click",function(){setTimeout(function(){chips();var i=document.getElementById("vinfo");if(i&&!/Barmen/.test(i.textContent))i.textContent="İstediğin gibi söyle: “Barmen, tüm ışıkları kapat”, “şömineyi yak ve caz çal”. Birden çok şeyi tek cümlede isteyebilirsin.";},0);});
+var fab=document.getElementById("fab");if(fab)fab.addEventListener("click",function(){setTimeout(function(){chips();var i=document.getElementById("vinfo");if(i&&!/Barmen/.test(i.textContent))i.textContent="İstediğin gibi söyle: “Barmen, tüm ışıkları kapat”, “şömineyi yak ve caz çal”. Birden çok şeyi tek cümlede isteyebilirsin.";},300);});
 })();
