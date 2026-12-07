@@ -935,7 +935,8 @@ X.renderGames();X.paintSug();
   /* Tablet ⇄ TV: eşit iki ekran. Biri diğerinin kodunu bir kez girer; hesap, prizler, kod ve durum paylaşılır.
      Sonra hangisi açıksa o çalışır; ikisi açıkken her şey aynı anda olur. */
   function otherName(I){return I.peerRole==="tv"?"TV":I.peerRole==="tablet"?"Tablet":(X.role==="tv"?"Tablet":"TV");}
-  X.peerText=function(){var I=info();if(!I.paired)return "Eşleşmedi";return otherName(I)+(I.peerOnline?" bağlı":" şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0];};
+  function peerList(I){return (I.peers||[]).map(function(p){return (p.role==="tv"?"TV":"Tablet")+(p.online?" bağlı":" kapalı")+" · "+String(p.host||"").split(":")[0];}).join(", ");}
+  X.peerText=function(){var I=info();if(!I.paired)return "Eşleşmedi";if(I.peers&&I.peers.length>1)return peerList(I);return otherName(I)+(I.peerOnline?" bağlı":" şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0];};
   function pairSetup(){
     var I=info(),me=X.role==="tv"?"TV":"tablet",other=X.role==="tv"?"tabletteki":"TV'deki";
     modal('<h3>Tablet ⇄ TV</h3><p class="mnote">İki ekran eşittir: hangisi açıksa prizler, müzik, oyunlar ve iPhone kumandası onunla çalışır. İkisi açıkken dokunduğunuz her şey diğerinde de olur. Eşleştirmek için '+other+' Kafkas uygulamasında <b>Salon → Prizler → iPhone</b> bölümündeki 6 karakterlik kodu buraya girin.</p>'+
@@ -945,7 +946,7 @@ X.renderGames();X.paintSug();
       '<p class="mnote" id="prMsg" style="margin-top:.6rem"></p></div>'+
       '<div class="blk"><div class="slab">Bu '+me+'</div><p class="mnote" style="margin:.4rem 0 0">Kod: <b class="code" style="font-size:1.1rem">'+esc(I.token||"")+'</b> · Adres: '+esc(String(I.phoneUrl||"").replace(/^http:\/\//,"").replace(/\/\?k=.*$/,"")||"Wi-Fi yok")+'</p></div></div>'+
       '<div class="act"><button class="b" id="prSkip">Şimdilik geç</button><button class="b primary" id="prOk">Kapat</button></div>');
-    function paintSt(I){$("#prSt").textContent=I.paired?(otherName(I)+(I.peerOnline?" ile eşleşti, bağlı ✓":" ile eşleşti — şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0]):"Eşleşmedi. Bu ekran tek başına da tam çalışır.";$("#prOff").style.display=I.paired?"":"none";$("#prSkip").style.display=I.paired?"none":"";}
+    function paintSt(I){$("#prSt").textContent=I.paired&&I.peers&&I.peers.length>1?("Eşli: "+peerList(I)):I.paired?(otherName(I)+(I.peerOnline?" ile eşleşti, bağlı ✓":" ile eşleşti — şu an ulaşılamıyor")+" · "+String(I.peer||"").split(":")[0]):"Eşleşmedi. Bu ekran tek başına da tam çalışır.";$("#prOff").style.display=I.paired?"":"none";$("#prSkip").style.display=I.paired?"none":"";}
     paintSt(I);$("#prOk").onclick=closeM;$("#prSkip").onclick=function(){save("klb.pairSkip",1);closeM();};
     $("#prOff").onclick=function(){if(!this.dataset.sure){this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";return;}var J=sync("unpair",[]);paintSt(J);toast("Eşleşme kaldırıldı. Bu ekranın kodu yenilendi.");};
     $("#prGo").onclick=function(){

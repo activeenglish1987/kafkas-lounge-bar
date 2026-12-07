@@ -130,7 +130,7 @@ function sunset(d){ /* NOAA yaklaşık formülü: yerel saatle gün batımı (Da
 X.sunsetToday=function(){return sunset(new Date());};
 function hhmm(d){return ("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
 function iAmLead(){ /* iki ekran açıksa otomatik işleri yalnızca TV yapsın */
-  if(!APP)return true;try{var i=JSON.parse(B.info()||"{}");if(B.role()==="tv")return true;return !(i.peerOnline&&i.peerRole==="tv"&&i.peerPage);}catch(e){return true;}
+  if(!APP)return true;try{var i=JSON.parse(B.info()||"{}");if(B.role()==="tv")return true;if(typeof i.lead==="boolean")return i.lead;return !(i.peerOnline&&i.peerRole==="tv"&&i.peerPage);}catch(e){return true;}
 }
 setInterval(function(){
   if(!load("klb.sunset",false)||document.hidden||!iAmLead())return;
