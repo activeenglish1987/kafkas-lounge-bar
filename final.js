@@ -17,8 +17,20 @@ function has(t,pat){return new RegExp("(^|\\s)(?:"+pat+")(?=\\s|$)").test(t);}
 var WAKE=new RegExp("^(?:(?:hey|hay|ey|hadi|selam|merhaba|alo)\\s+)?(?:bar\\s?m[ae]n"+L+"*|parm[ae]n"+L+"*|barmın"+L+"*|kafkas)(?:\\s+(?:bey|efendi|abi|kardeşim|dostum))?[\\s,]*");
 var VERB="aç|kapat|kapa|yak|söndür|çal|başlat|durdur|kıs|yükselt|artır|azalt|çevir|göster|geç|hazırla|getir|öner|koy|yap|dön|sustur|kes|ver|izle";
 var V1="aç|kapat|kapa|yak|söndür|kıs|çal|başlat|durdur|çevir|göster|hazırla|getir|koy|yap|ver";
+/* Cihaz içi tanıyıcının (Vosk, Huawei) sözlüğünde olmayan kelimeleri yakın sesli yazımlarla duyar; asıllarına çevir */
+function asrFix(t){
+  t=W(t,"(?:var|bar|mar|par) (?:men|ben)|marvel","barmen");
+  t=W(t,"(?:senin |şu )?iyi (yak|kapat|söndür|aç)","şömineyi $1");
+  t=W(t,"(?:yaz|beyaz|kaz|jaz) (çal|başlat|aç)","caz $1");
+  t=W(t,"bırak","barı aç");t=W(t,"bari|barın","barı");
+  t=W(t,"serap","şarap");t=W(t,"express|ekspres","espresso");t=W(t,"lady|leydi","latte");
+  t=W(t,"cin (?:çinko|toni|ton|sonraki)","cin tonik");t=W(t,"çinko","cin tonik");
+  t=W(t,"çift ali","şeftali");t=W(t,"aba","abajur");
+  return t;
+}
 function clean(raw){
   var t=low(raw).replace(/[.!?;:"“”']/g," ").replace(/\s+/g," ").trim();
+  t=asrFix(t);
   for(var i=0;i<2;i++)t=t.replace(WAKE,"").trim();
   t=W(t,"lütfen|rica etsem|rica ederim|acaba|bi zahmet|zahmet olmazsa|hemen|artık|bana bi|bir zahmet","");
   /* nezaket kipleri → yalın emir */
