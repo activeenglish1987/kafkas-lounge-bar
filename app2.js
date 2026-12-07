@@ -1481,12 +1481,14 @@ X.renderGames();X.paintSug();
   }
   /* TV'de YouTube gömülü oynatıcıda değil, TV'nin kendi YouTube uygulamasında çalar: Premium (reklamsız) hesap orada. */
   function tvApp(){return X.role==="tv"&&!!(B&&B.openYt);}
-  var appAt=0,bootAt=Date.now();
+  var appAt=0,seenPlay=null;
   function ytSync(){
-    if(J.src==="yt"&&here()&&tvApp()){ /* açılışta eski kayıt yüzünden kendiliğinden YouTube açılmasın */
+    if(J.src==="yt"&&here()&&tvApp()){
       destroy();place("off");
-      if(J.playing&&Date.now()-bootAt>12000){ytApp();return "app";}
-      paintUI();return "off";
+      var key=J.playing?"p"+(J.y|0):"";
+      if(seenPlay===null){seenPlay="";if(J.playing){J.playing=false;X.paintJuke();return "off";}} /* açılışta eski kayıt: kendiliğinden açma, duraklat */
+      else if(key&&key!==seenPlay){seenPlay=key;ytApp();return "app";}
+      seenPlay=key;paintUI();return "off";
     }
     paintUI();
     var m=want();
