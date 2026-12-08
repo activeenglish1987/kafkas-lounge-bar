@@ -118,6 +118,16 @@ X.guestQR=function(){
   $("#gqnew").onclick=function(){try{u=B.guestNewKey();}catch(e){}P={};saveP();qrInto($("#gqr"),u);$(".qrurl").textContent=u;toast("Yeni kod: eski karekod artık çalışmaz.");touch();};
 };
 
+/* fotoğraf karekodu: telefon ad sormadan doğrudan fotoğraf gönderme ekranını açar */
+X.photoQR=function(){
+  if(!HAS){toast("Telefondan fotoğraf yalnızca uygulamada.","warn");return;}
+  var u=gurl();if(u)u+=(u.indexOf("?")<0?"?":"&")+"f=1";
+  modal('<h3>Telefondan fotoğraf gönder</h3><p class="mnote">Telefon kamerasıyla okutun (aynı Wi-Fi). Açılan sayfada “Fotoğraf çek ya da seç”e dokunun; fotoğraf barın ekranına düşer.</p>'+
+    '<div style="display:flex;justify-content:center;margin-top:.4rem"><div><div class="qrbox" id="pqr"></div><div class="qrurl">'+esc(u)+'</div></div></div>'+
+    '<div class="act"><button class="b primary" id="pqok">Tamam</button></div>');
+  qrInto($("#pqr"),u);
+  $("#pqok").onclick=closeM;
+};
 /* telefon dokunuşu: yeni durum yanıttan ÖNCE uygulamaya yazılsın; telefon hemen sorduğunda güncel ekranı görür (0,8 sn gecikme kalkar) */
 (function(){var ga=X.guestAct;X.guestAct=function(c){var r=ga(c);try{flush();}catch(e){}return r;};})();
 X.qrInto=qrInto;X.guestUrl=gurl;X.guestCount=function(){try{return online().length;}catch(e){return 0;}};X.guestHas=function(){return HAS;};
@@ -513,7 +523,7 @@ function paintDuvar(){
 if(DV){
   DV.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
     if(b.dataset.f){showPhoto(b.dataset.f,"",true);return;}
-    if(b.id==="dQR"){X.guestQR();return;}
+    if(b.id==="dQR"){X.photoQR();return;}
     if(b.id==="dRef"){paintDuvar();return;}
     if(b.id==="dDel"){if(b.dataset.sure){try{B.clearPhotos();}catch(x){}toast("Gecenin fotoğrafları silindi.");paintDuvar();}else{b.dataset.sure="1";b.textContent="Emin misin? Geri alınamaz";setTimeout(function(){if(b.isConnected){delete b.dataset.sure;b.textContent="Tümünü sil";}},4000);}return;}
     if(b.id==="dPlay"){if(dvPlay){clearInterval(dvPlay);dvPlay=null;}else{var l=X.photoList();if(l.length){var nx=function(){var L=X.photoList();if(!L.length)return;showPhoto(L[dvI%L.length],"",true);dvI++;};nx();dvPlay=setInterval(nx,9500);}}paintDuvar();}
