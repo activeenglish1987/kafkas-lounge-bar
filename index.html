@@ -1236,7 +1236,7 @@ $("#idle").addEventListener("click",hideIdle);
 })();
 
 /* ================= İNTERNETSİZ ÇALIŞMA ================= */
-var OFF_FILES=["index.html","games-data.js","games2-data.js","g2-core.js","g2-quiz.js","g2-casino.js","g2-slots.js","casino/casino.mp3","app2.js","guest.js","life.js","menu.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
+var OFF_FILES=["index.html","games-data.js","games2-data.js","g2-core.js","g2-quiz.js","g2-casino.js","g2-slots.js","g2-poker.js","g2-look.js","casino/tex/felt.webp","casino/tex/leather.webp","casino/tex/wood.webp","casino/tex/velvet.webp","casino/cards/deck.webp","casino/casino.mp3","app2.js","guest.js","life.js","menu.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
 var swState="none";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol)){swState="none";return;}
@@ -1302,7 +1302,7 @@ X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");re
 <script src="app2.js"></script>
 <script src="g2-core.js"></script>
 <script src="g2-quiz.js"></script>
-<script src="g2-casino.js"></script><script src="g2-slots.js"></script>
+<script src="g2-casino.js"></script><script src="g2-slots.js"></script><script src="g2-poker.js"></script><script src="g2-look.js"></script>
 <script src="guest.js"></script>
 <script src="life.js"></script>
 <script src="menu.js"></script>

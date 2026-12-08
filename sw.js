@@ -2,9 +2,9 @@
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
    Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v7";
+const CACHE = "klb-v8";
 const CORE = [
-  "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "casino/casino.mp3", "manifest.webmanifest",
+  "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-look.js", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
