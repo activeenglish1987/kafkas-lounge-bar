@@ -193,6 +193,8 @@ function relay(t,on){
   burst(t+(on?.019:.029),.004,on?3500:2300,1,on?.08:.1,hp);
   setTimeout(function(){try{out.disconnect();}catch(e){}},400);
 }
+X.audio={ac:ac,tone:tone,burst:burst,brass:brass,sweep:sweep,crash:crash,chord:chord,roll:roll,on:function(){return sfxOn&&!(X.quiet&&X.quiet());}};
+X.needGuests=function(g,m){needGuests(g,m);};X.later=later;X.every=every;
 X.setSfx=function(v){sfxOn=!!v;save("klb.sfx",sfxOn);paintGsfx();};
 X.sfxOn=function(){return sfxOn;};
 /* oyun ekranında ses düğmesi (Ayarlar'daki "ses efektleri" ile aynı ayar; diğer ekranla da eşitlenir) */
@@ -249,6 +251,7 @@ if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
 function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} /* 16 saatlik süre son hareketten sayılır */
 X.guests=function(){return N.guests.slice();};
 X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
+X.debt=function(n){N.debt[n]=(N.debt[n]||0)+1;saveN();};
 X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
 X.setChips=function(n,v){N.chips[n]=v;saveN();};
 function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}

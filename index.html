@@ -598,6 +598,7 @@ body{background:
 <div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
 
 <script src="games-data.js"></script>
+<script src="games2-data.js"></script>
 <script>
 (function(){
 "use strict";
@@ -769,7 +770,7 @@ function openGame(id,direct){
   }finally{if(sd!=null&&X.seedEnd)X.seedEnd();}
 }
 function showHow(id){
-  stopGame();
+  stopGame();if(X.showHow2&&X.showHow2(id))return;
   $("#gbody").innerHTML=medal(true)+'<div class="howbox"><h4>Nasıl oynanır</h4><ol>'+(HOW[id]||[]).map(function(s){return "<li>"+s+"</li>";}).join("")+'</ol><div class="vt">Barmen her oyunda dinler: mikrofon varsa sesle, yoksa yazarak komut verebilirsin.</div></div><div class="brow"><button class="b primary lg" id="startg">Başla</button>'+(X.phoneGame&&X.phoneGame(id)?'<button class="b lg" id="startp">📱 Telefonlarla oyna</button>':'')+'</div>';
   $("#startg").onclick=function(){buildGame(id);};
   if($("#startp"))$("#startp").onclick=function(){stopGame();X.phoneStart(id);};
@@ -825,9 +826,10 @@ function makeTeams(st,split){
   var t=[];for(var i=0;i<st.count;i++){t.push({n:(st.count===1?"Masa":((st.names[i]||"").trim()||TEAM_DEF[i])),s:0,m:split?split[i]:[]});}return t;
 }
 function savedTeams(min){var st=teamState(min);return makeTeams(st,splitGuests(st));}
-function scoreHTML(teams,act){return '<div class="score">'+teams.map(function(t,i){return '<div class="sc'+(i===act?" act":"")+'" data-i="'+i+'"><span class="n">'+esc(t.n)+'</span><span class="p">'+t.s+'</span></div>';}).join("")+'</div>';}
+function scoreHTML(teams,act){if(X.scoreHTML2)return X.scoreHTML2(teams,act);return '<div class="score">'+teams.map(function(t,i){return '<div class="sc'+(i===act?" act":"")+'" data-i="'+i+'"><span class="n">'+esc(t.n)+'</span><span class="p">'+t.s+'</span></div>';}).join("")+'</div>';}
 function bump(i){var e=$('.sc[data-i="'+i+'"]');if(e){e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump");}}
 function showWinner(teams,again){
+  if(X.showWinner2){X.showWinner2(teams,again);return;}
   hush();var r=teams.slice().sort(function(a,b){return b.s-a.s;});
   var solo=teams.length===1,tie=!solo&&r.length>1&&r[0].s===r[1].s;
   var head=solo?('Toplam '+r[0].s+' puan'):(tie?'Berabere':esc(r[0].n)+' kazandı');
@@ -1101,7 +1103,7 @@ function runCommand(raw){
   function has(){for(var i=0;i<arguments.length;i++)if(t.indexOf(arguments[i])>-1)return true;return false;}
   var off=has("kapat","söndür","kapa");
   if(has("bekleme","ekran koruyucu")||(has("tablo")&&!off&&!has("abajur","aç","yak"))){closeVoice();showIdle();return;}
-  var gl=[["çark","cark"],["hangi film","film"],["replik","film"],["trivia","quiz"],["quiz","quiz"],["bilgi yarış","quiz"],["tabu","tabu"],["kim daha","kim"],["parmak","finger"],["rulet","rulet"],["mafya","mafya"],["mafia","mafya"],["yirmi bir","bj"],["blackjack","bj"],["sessiz sinema","sinema"],["ben hiç","benhic"],["bu mu","wyr"],["yalan","lie"],["sohbet","sohbet"]],gid=null;
+  var gl=[["çark","cark"],["hangi film","film"],["replik","film"],["trivia","quiz"],["quiz","quiz"],["bilgi yarış","quiz"],["tabu","tabu"],["kim daha","kim"],["parmak","finger"],["rulet","rulet"],["mafya","mafya"],["mafia","mafya"],["yirmi bir","bj"],["blackjack","bj"],["sessiz sinema","sinema"],["ben hiç","benhic"],["bu mu","wyr"],["yalan","lie"],["sohbet","sohbet"],["emoji","emoji"],["slot","slot"],["kollu","slot"],["zar","zar"],["çarkıfelek","carkifelek"],["para çark","carkifelek"],["büyük mü","hilo"],["poker","poker"],["kumarhane","casino"]],gid=null;
   for(var i=0;i<gl.length;i++){if(t.indexOf(gl[i][0])>-1){gid=gl[i][1];break;}}
   if($("#gameov").classList.contains("on")&&(!gid||gid===curGame)){
     var lm=t.match(/^([abcd])(\s+şıkkı)?$/);
@@ -1125,7 +1127,8 @@ function runCommand(raw){
     if(has("kafkas","bizim")||yi<0||!X.ytGo){if(X.ytSrc&&has("kafkas","bizim"))X.ytSrc("loc");S.juke.playing=true;paintJuke();return ack("Müzik başladı.");}
     X.ytGo(yi);return ack((X.YL&&X.YL[yi]?X.YL[yi][1]:"Caz")+" çalıyor.");
   }
-  if(gid){var direct=(["tabu","lie","mafya","bj","rulet","sinema"].indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
+  if(gid==="casino"){closeVoice();closeGame();showTab("oyunlar");if(X.hubFilter)X.hubFilter("kumar");return ack("Kumarhane açık.");}
+  if(gid){var direct=(["tabu","lie","mafya","bj","rulet","sinema","slot","zar","carkifelek","hilo","poker","quiz","emoji"].indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
   if(has("oyun")){closeVoice();closeGame();showTab("oyunlar");return ack("Oyun masası.");}
   /* müzik sesi: "müziği kıs", "sesi aç", "sesi yüzde 40 yap", "sessiz" */
   if(has("kıs","azalt","alçalt","yükselt","artır","sessiz","sesi aç","sesi kapat","sesi aç","sesini aç","sesini kapat")||(has("ses")&&/\d{1,3}/.test(t)&&!has("sistem"))){
@@ -1233,7 +1236,7 @@ $("#idle").addEventListener("click",hideIdle);
 })();
 
 /* ================= İNTERNETSİZ ÇALIŞMA ================= */
-var OFF_FILES=["index.html","games-data.js","app2.js","guest.js","life.js","menu.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
+var OFF_FILES=["index.html","games-data.js","games2-data.js","g2-core.js","g2-quiz.js","g2-casino.js","g2-slots.js","casino/casino.mp3","app2.js","guest.js","life.js","menu.js","music/m1.mp3","music/m6.mp3","hero.jpg","hero.mp4","sc-poster.jpg","fonts/cg-n.woff2","fonts/inter.woff2"].concat(SC);
 var swState="none";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol)){swState="none";return;}
@@ -1288,8 +1291,8 @@ function openSettings(){
 buildHome();showQuote();setInterval(showQuote,12500);
 renderGames();render();paintSug();paintJuke();resetIdle();
 X.$=$;X.$$=$$;X.mk=mk;X.esc=esc;X.load=load;X.save=save;X.shuffle=shuffle;X.toast=toast;X.modal=modal;X.closeM=closeM;X.say=say;X.hush=hush;X.svg=svg;X.IC=IC;X.S=S;
-X.GAMES=GAMES;X.HOW=HOW;X.GAMEFN=GAMEFN;X.openGame=openGame;X.closeGame=closeGame;X.renderGames=renderGames;X.paintSug=paintSug;X.teamSetup=teamSetup;X.scoreHTML=scoreHTML;X.bump=bump;
-X.showWinner=showWinner;X.chipRow=chipRow;X.confetti=confetti;X.medal=medal;X.onStop=function(h){stopHooks.push(h);};X.au=au;X.STN=STN;X.idleOn=idleOn;
+X.GAMES=GAMES;X.savedTeams=savedTeams;X.HOW=HOW;X.GAMEFN=GAMEFN;X.openGame=openGame;X.closeGame=closeGame;X.renderGames=renderGames;X.paintSug=paintSug;X.teamSetup=teamSetup;X.scoreHTML=scoreHTML;X.bump=bump;
+X.showWinner=showWinner;X.stopGame=stopGame;X.showHow=showHow;X.chipRow=chipRow;X.confetti=confetti;X.medal=medal;X.onStop=function(h){stopHooks.push(h);};X.au=au;X.STN=STN;X.idleOn=idleOn;
 X.showIdle=showIdle;X.resetIdle=resetIdle;X.openSettings=openSettings;
 X.jukeGo=function(i){S.juke.i=i;S.juke.src="loc";save("klb.src","loc");S.juke.playing=true;save("klb.stn",i);paintJuke();};
 X.jukeToggle=jukeToggle;X.jukeStep=jukeStep;X.paintJuke=paintJuke;X.showTab=showTab;X.hideIdle=hideIdle;X.runCommand=runCommand;X.closeVoice=closeVoice;
@@ -1297,6 +1300,9 @@ X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");re
 })();
 </script>
 <script src="app2.js"></script>
+<script src="g2-core.js"></script>
+<script src="g2-quiz.js"></script>
+<script src="g2-casino.js"></script><script src="g2-slots.js"></script>
 <script src="guest.js"></script>
 <script src="life.js"></script>
 <script src="menu.js"></script>

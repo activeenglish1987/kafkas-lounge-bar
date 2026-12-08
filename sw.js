@@ -2,15 +2,15 @@
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
    Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v6";
+const CACHE = "klb-v7";
 const CORE = [
-  "./", "index.html", "games-data.js", "app2.js", "manifest.webmanifest",
+  "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "casino/casino.mp3", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
 const MEDIA = ["fire5.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3"];
-const FRESH = /(\/|index\.html|games-data\.js|app2\.js|guest\.js|life\.js|menu\.js|final\.js|final\.css|menu\/[a-z0-9_-]+\.json|asr\/asrfix\.json|manifest\.webmanifest)$/;
+const FRESH = /(\/|index\.html|games-data\.js|games2-data\.js|g2-[a-z]+\.js|app2\.js|guest\.js|life\.js|menu\.js|final\.js|final\.css|menu\/[a-z0-9_-]+\.json|asr\/asrfix\.json|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {

@@ -438,7 +438,7 @@ function phoneMafia(orig){
 }
 
 /* ---------- oyunlara bağla: telefon varsa telefon sürümü, yoksa eskisi; "Nasıl oynanır"da ayrıca düğme ---------- */
-var PHONE={quiz:{min:1,fn:function(o){phoneQuiz("quiz",o);}},film:{min:1,fn:function(o){phoneQuiz("film",o);}},kim:{min:2,fn:phoneKim},wyr:{min:2,fn:phoneWyr},lie:{min:3,fn:phoneLie},tabu:{min:2,fn:phoneTabu},mafya:{min:4,fn:phoneMafia}};
+var PHONE={film:{min:1,fn:function(o){phoneQuiz("film",o);}},kim:{min:2,fn:phoneKim},wyr:{min:2,fn:phoneWyr},lie:{min:3,fn:phoneLie},tabu:{min:2,fn:phoneTabu},mafya:{min:4,fn:phoneMafia}};
 var ORIG={};
 /* telefonlu sürüm bu cihazdaki telefonlarla oynanır: diğer ekrana aynalanmaz (orada telefon yok, klasik sürüm açılırdı) */
 X.isPhoneGame=function(id){return !!(HAS&&PHONE[id]&&online().length>=PHONE[id].min);};
