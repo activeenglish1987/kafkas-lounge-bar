@@ -194,6 +194,7 @@ function rWin(s,n,mode,lit){ /* kâr çarpanı; 0 = kayıp */
 function sName(s){return s.charAt(0)==="n"?("Sayı "+s.slice(1)):OUT[s][0];}
 var RL={
   open:["Bahisler açık, buyurun.","Yerlerinizi alın, bahisler açık.","Masaya hoş geldiniz. Bahislerinizi koyun.","Şans bu masada. Bahisler açık.","Faites vos jeux! Bahisler açık."],
+  last:["Son bahisler.","Top yolda, son bahisler!","Son bahislerinizi alayım.","Top döndü, son bahisler."],
   close:["Bahisler kapandı.","Rien ne va plus! Bahisler kapandı.","Son bahisler alındı, top yolda.","Masa kapandı, iyi şanslar."],
   win:["Tebrikler {n}, masa sizi seviyor.","{n} kazandı, fişler geliyor.","Bravo {n}! Bir tur daha?","{n}, bugün şanslı gününüz."],
   lose:["Kasa kazandı. Bir sonraki tur sizin olabilir.","Bu sefer olmadı, top yakındı ama.","Kasa toplar. Yeni tur, yeni şans.","Şans döner, rulet de döner."],
@@ -203,7 +204,7 @@ function fill(s,n){return s.replace("{n}",n);}
 function gRulet(){
   if(CZ.need(gRulet,1))return;
   document.body.classList.add("g2casino");
-  var rnd=CZ.rng(),names=CZ.players(10),sel=0,amt=load("klb.rlamt",10),mode=load("klb.rlmode","l"),bets=[],prev=[],ready={},busy=false,lit={},hist=load("klb.rlhist",[]),rot=0,spinN=0;
+  var rnd=CZ.rng(),names=CZ.players(10),sel=0,amt=load("klb.rlamt",10),mode=load("klb.rlmode","l"),bets=[],prev=[],ready={},busy=false,lit={},hist=load("klb.rlhist",[]),rot=0,spinN=0,late=false,dolly=-1;
   if(DEN.indexOf(amt)<0)amt=10;if(!Array.isArray(hist))hist=[];
   var tmr=CZ.timer({sec:30,close:function(){spin();}});
   function betOf(n){return bets.filter(function(b){return b.n===n;}).reduce(function(a,b){return a+b.a;},0);}
@@ -211,7 +212,7 @@ function gRulet(){
   /* ---- masa ---- */
   function boardHTML(){
     var port=matchMedia("(orientation:portrait)").matches,h="";
-    function cell(s,txt,cls,ga){var t=spotTot(s),l=s.charAt(0)==="n"&&lit[+s.slice(1)];return '<button class="'+cls+(l?" lit":"")+'" data-sp="'+s+'" style="grid-area:'+ga+'">'+txt+(t?stack(t):"")+(l?'<span class="lx">×'+lit[+s.slice(1)]+'</span>':'')+'</button>';}
+    function cell(s,txt,cls,ga){var t=spotTot(s),l=s.charAt(0)==="n"&&lit[+s.slice(1)];return '<button class="'+cls+(l?" lit":"")+'" data-sp="'+s+'" style="grid-area:'+ga+'">'+txt+(t?stack(t):"")+(l?'<span class="lx">×'+lit[+s.slice(1)]+'</span>':'')+(s==="n"+dolly?'<span class="dolly"></span>':'')+'</button>';}
     if(port){ /* dikey masa: 3 sütun × 12 sıra */
       h+='<div class="rbd" id="rbd" style="grid-template-columns:2.2rem 2.2rem repeat(3,1fr);grid-template-rows:repeat(13,1.62rem)">';
       h+=cell("n0","0","g","1/3/2/6");
@@ -253,12 +254,12 @@ function gRulet(){
     wheel(0,null);render();
   }
   function place(n,s,a,screen){
-    if(busy||!n)return false;
+    if((busy&&!late)||!n)return false;
     if(X.chips(n)<a)G2.need(n,a);
     if(X.chips(n)<a){toast(n+": bakiye yetmiyor.","warn");return false;}
-    G2.pay(n,-a);bets.push({n:n,s:s,a:a});delete ready[n];
+    G2.pay(n,-a);bets.push({n:n,s:s,a:a});delete ready[n];if(dolly>=0){dolly=-1;}
     G2.snd(R()<.5?"chip":"stack",.75);
-    if(!tmr.run)tmr.start();
+    if(!tmr.run&&!busy)tmr.start();
     render();return true;
   }
   /* ---- çark çizimi: sabit gövde + dönen rotor ayrı katmanda, her karede yalnızca döndürülür ---- */
@@ -281,13 +282,14 @@ function gRulet(){
   /* ---- tur ---- */
   function spin(){
     if(busy)return;if(!bets.length){CZ.talk("Önce bahis: koltuğunu seç, fişini seç, masaya dokun.",false);toast("Önce bahis koyun.","warn");return;}
-    busy=true;tmr.stop();spinN++;CZ.talk(G2.pick(RL.close));prev=bets.map(function(b){return {n:b.n,s:b.s,a:b.a};});
+    busy=true;late=true;dolly=-1;tmr.stop();spinN++;CZ.talk(G2.pick(RL.last));var rb0=$("#rboard");if(rb0)rb0.classList.add("late");
     /* sonuç ve şimşek: tohumlu zar */
     var res=Math.floor(rnd()*37);lit={};
     if(mode==="l"){var cnt=1+Math.floor(rnd()*5),mults=[50,50,100,100,150,200,250,300,400,500];for(var q=0;q<cnt;q++){var ln=Math.floor(rnd()*37);lit[ln]=mults[Math.floor(rnd()*mults.length)];}}
     var dur=6200+Math.floor(rnd()*1400),laps=3+Math.floor(rnd()*2);
     phones();
-    if(mode==="l")later(strike,900);
+    /* gerçek masa: top atılır, "son bahisler"; top yavaşlarken kurpiyer el sallar, bahisler kapanır. şimşek kapanıştan sonra çakar */
+    later(closeBets,Math.round(dur*.4));
     var idx=RORD.indexOf(res),seg=2*Math.PI/37,start=rot,wheelEnd=start+(2+rnd())*2*Math.PI;
     POCK=WIMG["casino/wheel/rotor.webp"]&&WIMG["casino/wheel/rotor.webp"].naturalWidth?263:282;var t0=performance.now(),lastD=-1,lastTick=0,bounced=0;X.sfx("whoosh");X.sfx("rumble",dur/1000);
     later(function(){G2.snd("handle",.35);},120);
@@ -308,11 +310,17 @@ function gRulet(){
     }
     G2.raf(tick);
   }
+  function closeBets(){
+    if(!late)return;late=false;prev=bets.map(function(b){return {n:b.n,s:b.s,a:b.a};});
+    var rb=$("#rboard");if(rb){rb.classList.remove("late");rb.classList.add("closed");}
+    X.sfx("lock");G2.snd("handle",.45);CZ.talk(G2.pick(RL.close));phones();
+    if(mode==="l")later(strike,850);
+  }
   function strike(){
     var f=$("#rflash");if(!f){f=mk("div");f.id="rflash";document.body.appendChild(f);}f.classList.remove("go");void f.offsetWidth;f.classList.add("go");X.sfx("thunder");
     var ks=Object.keys(lit);CZ.talk("Şimşek çaktı! "+ks.map(function(k){return k+" × "+lit[k];}).join(", "),true);render();
   }
-  function finish(res){
+  function finish(res){var rbz=$("#rboard");if(rbz)rbz.classList.remove("closed","late");
     var k=rc(res),nm=res+(k==="g"?" · yeşil":(k==="r"?" · kırmızı":" · siyah"))+(res?(res%2?" · tek":" · çift"):"");
     hist.unshift(res);hist=hist.slice(0,40);save("klb.rlhist",hist);
     $("#rres").textContent=nm;
@@ -320,24 +328,32 @@ function gRulet(){
     bets.forEach(function(b){var m=rWin(b.s,res,mode,lit),ret=m?b.a*(m+1):0;per[b.n]=(per[b.n]||0)+ret-b.a;if(ret)G2.pay(b.n,ret);if(m>=29&&(!big||ret>big.r))big={n:b.n,r:ret,m:m};
       if(!m&&b.s.charAt(0)==="n"){var bi=RORD.indexOf(+b.s.slice(1)),ri=RORD.indexOf(res);if(Math.abs(bi-ri)===1||Math.abs(bi-ri)===36)near=true;}});
     G2.say(res+(k==="r"?", kırmızı":(k==="b"?", siyah":", sıfır")));
-    var hit=$('#rboard [data-sp="n'+res+'"]');if(hit)hit.classList.add("hit");
+    var hit=$('#rboard [data-sp="n'+res+'"]');if(hit){hit.classList.add("hit");hit.insertAdjacentHTML("beforeend",'<span class="dolly drop"></span>');}dolly=res;
+    later(function(){G2.snd("chip",.5);},380);
+    /* süpürme ve ödeme: bahis yerindeki fişlere göre */
+    var spot={};bets.forEach(function(b){var m=rWin(b.s,res,mode,lit);var o=spot[b.s]||(spot[b.s]={w:0,a:0});o.a+=b.a;if(m)o.w+=b.a*m;});
+    later(function(){var sw=0;Object.keys(spot).forEach(function(s){if(spot[s].w)return;var e=$('#rboard [data-sp="'+s+'"] .stk');if(e){e.classList.add("sw");sw++;}});
+      if(sw){G2.snd("handle",.6);later(function(){G2.snd("chips",.45);},260);}},700);
+    var payAt=1500;Object.keys(spot).filter(function(s){return spot[s].w;}).forEach(function(s,i){later(function(){var c=$('#rboard [data-sp="'+s+'"]');if(!c)return;
+      c.insertAdjacentHTML("beforeend",stack(spot[s].w).replace('class="stk"','class="stk pay"'));c.classList.add("paid");G2.snd("stack",.8);},payAt+i*320);});
+    var nWin=Object.keys(spot).filter(function(s){return spot[s].w;}).length;
     later(function(){
-      G2.snd("chips",.6);
+      G2.snd("chips",.5);
       var any=false;names.forEach(function(n,i){if(per[n]==null)return;var d=per[n];if(d>0)any=true;CZ.flashSeat(i,d>0,(d>0?"+":"")+tl(d));});
       if(big){X.sfx(big.m>=100?"jackpot":"bigwin");if(big.m>=100)X.confetti();X.sfx("applause",big.m>=100?1:.6);later(function(){CZ.talk(big.n+" tek sayıdan "+tl(big.r)+" kazandı! "+(big.m>=100?"Şimşek çarpanı!":"Tam isabet!"));},700);}
       else if(any){X.sfx("coins");var w=Object.keys(per).sort(function(a,b){return per[b]-per[a];})[0];later(function(){CZ.talk(fill(G2.pick(RL.win),w));},700);}
       else{if(near)X.sfx("ooh");later(function(){CZ.talk(near?G2.pick(RL.near):G2.pick(RL.lose));},700);}
       lastRes={res:res,per:per};bets=[];ready={};lit={};
-      later(function(){busy=false;render();if($("#rres"))CZ.talk(G2.pick(R()<.3?RL.idle:RL.open),false);phones();},3600);
+      later(function(){busy=false;late=false;var rb=$("#rboard");if(rb)rb.classList.remove("closed","late");render();if($("#rres"))CZ.talk(G2.pick(R()<.3?RL.idle:RL.open),false);phones();},3800);
       phones();
-    },900);
+    },payAt+nWin*320+300);
   }
   var lastRes=null;
   function end(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];CZ.endTable("Rulet",names,gRulet);}
   /* ---- telefonlar ---- */
   G2.phoneGame("rulet");
   G2.ph.on("ramt",function(p,c){var v=+c.v;if(DEN.indexOf(v)>-1){pAmt[p.n]=v;phones();}});
-  G2.ph.on("rbet",function(p,c){if(busy)return {ok:false,err:"Top dönüyor, bekle."};if(names.indexOf(p.n)<0)return {ok:false,err:"Masada değilsin."};var s=String(c.v||"");if(!(OUT[s]||/^n([0-9]|[12][0-9]|3[0-6])$/.test(s)))return null;place(p.n,s,pAmt[p.n]||10,false);return {ok:true};});
+  G2.ph.on("rbet",function(p,c){if(busy&&!late)return {ok:false,err:"Bahisler kapandı, bekle."};if(names.indexOf(p.n)<0)return {ok:false,err:"Masada değilsin."};var s=String(c.v||"");if(!(OUT[s]||/^n([0-9]|[12][0-9]|3[0-6])$/.test(s)))return null;place(p.n,s,pAmt[p.n]||10,false);return {ok:true};});
   G2.ph.on("rundo",function(p){if(busy)return null;for(var i=bets.length-1;i>=0;i--)if(bets[i].n===p.n){G2.pay(p.n,bets[i].a);bets.splice(i,1);break;}render();});
   G2.ph.on("rrdy",function(p){if(busy)return null;if(!betOf(p.n))return {ok:false,err:"Önce bahis koy."};ready[p.n]=1;render();checkReady();});
   var pAmt={};
@@ -376,14 +392,14 @@ CZ.endTable=function(game,names,again){
    BLACKJACK
    ===================================================================== */
 var SUITS=["♠","♥","♦","♣"],RANKS=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
-function cardHTML(c,back,flip){if(back)return '<span class="pk bk"><i></i></span>';var r=c.s==="♥"||c.s==="♦";
-  return '<span class="pk'+(r?" r":"")+(flip?" fl":"")+(CZ.deckOK?" im k-"+c.r+({"♠":"S","♥":"H","♦":"D","♣":"C"}[c.s]):"")+'"><span class="ci">'+c.r+'<i>'+c.s+'</i></span><span class="ce">'+c.s+'</span><span class="ci ft">'+c.r+'<i>'+c.s+'</i></span></span>';}
+function cardHTML(c,back,flip){var dl=c&&c.nw&&Date.now()-c.nw<350?" dl":"";if(back)return '<span class="pk bk'+dl+'"><i></i></span>';var r=c.s==="♥"||c.s==="♦";
+  return '<span class="pk'+dl+(r?" r":"")+(flip?" fl":"")+(CZ.deckOK?" im k-"+c.r+({"♠":"S","♥":"H","♦":"D","♣":"C"}[c.s]):"")+'"><span class="ci">'+c.r+'<i>'+c.s+'</i></span><span class="ce">'+c.s+'</span><span class="ci ft">'+c.r+'<i>'+c.s+'</i></span></span>';}
 CZ.cardHTML=cardHTML;
 function hv(h){var t=0,a=0;h.forEach(function(c){if(c.r==="A"){a++;t+=11;}else if(/[JQK]|10/.test(c.r))t+=10;else t+=+c.r;});while(t>21&&a){t-=10;a--;}return {t:t,soft:a>0};}
 function cv10(c){return c.r==="A"?11:(/[JQK]|10/.test(c.r)?10:+c.r);}
 CZ.shoe=function(rnd,decks){var s={c:[],cut:0};s.fill=function(){s.c=[];for(var d=0;d<decks;d++)SUITS.forEach(function(su){RANKS.forEach(function(r){s.c.push({r:r,s:su});});});
     for(var i=s.c.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=s.c[i];s.c[i]=s.c[j];s.c[j]=t;}s.cut=Math.floor(s.c.length*(.22+rnd()*.08));};
-  s.draw=function(){return s.c.pop();};s.low=function(){return s.c.length<=s.cut;};s.fill();return s;};
+  s.draw=function(){var c=s.c.pop();if(c)c.nw=Date.now();return c;};s.low=function(){return s.c.length<=s.cut;};s.fill();return s;};
 var BL={
   open:["Bahislerinizi alalım.","Masa açık, buyurun.","Yeni el, yeni şans. Bahisler?","Kartlar hazır, bahisleri bekliyorum."],
   turn:["{n}, kart mı, dur mu?","{n}, sıra sizde.","{n}, kararınız?","Buyurun {n}."],
