@@ -1239,7 +1239,7 @@ function hideIdle(){
   if(X.heroSync)X.heroSync();
   resetIdle();
 }
-function resetIdle(){clearTimeout(idleT);if(idleOn())return;var sec=$("#gameov").classList.contains("on")?Math.max(S.idleSec,300):S.idleSec;idleT=setTimeout(showIdle,sec*1000);}
+function resetIdle(){clearTimeout(idleT);if(idleOn())return;var sec=$("#gameov").classList.contains("on")?Math.max(S.idleSec,900):S.idleSec;idleT=setTimeout(showIdle,sec*1000);}
 $("#idle").addEventListener("click",hideIdle);
 ["pointerdown","keydown","touchstart"].forEach(function(ev){document.addEventListener(ev,function(){if(!idleOn())resetIdle();if(X.mirror)X.mirror("act");},{passive:true});});
 

@@ -129,7 +129,7 @@ X.photoQR=function(){
   $("#pqok").onclick=closeM;
 };
 /* telefon dokunuşu: yeni durum yanıttan ÖNCE uygulamaya yazılsın; telefon hemen sorduğunda güncel ekranı görür (0,8 sn gecikme kalkar) */
-(function(){var ga=X.guestAct;X.guestAct=function(c){var r=ga(c);try{flush();}catch(e){}return r;};})();
+(function(){var ga=X.guestAct;X.guestAct=function(c){var r=ga(c);try{flush();}catch(e){}try{if($("#gameov")&&$("#gameov").classList.contains("on")){if(X.idleOn&&X.idleOn()){if(X.hideIdle)X.hideIdle();}else if(X.resetIdle)X.resetIdle();}}catch(e){}return r;};})();
 X.qrInto=qrInto;X.guestUrl=gurl;X.guestCount=function(){try{return online().length;}catch(e){return 0;}};X.guestHas=function(){return HAS;};
 /* ---------- telefon lobisi (oyun başlamadan) ---------- */
 function lobby(o){

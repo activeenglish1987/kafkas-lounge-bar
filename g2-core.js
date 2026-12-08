@@ -180,10 +180,14 @@ X.scoreHTML2=function(teams,act){
 
 /* ---------- kürsü: tüm takım oyunlarının kapanışı ---------- */
 X.showWinner2=function(teams,again,o){
-  o=o||{};if(X.hush)X.hush();G2.ph.end();
+  o=o||{};if(X.hush)X.hush();
   var r=teams.slice().sort(function(a,b){return b.s-a.s;}),solo=teams.length===1,tie=!solo&&r.length>1&&r[0].s===r[1].s;
   var unit=o.unit||"puan",fmt=o.fmt||function(v){return v+" "+unit;};
   var head=solo?("Toplam "+fmt(r[0].s)):(tie?"Berabere!":r[0].n+" kazandı!");
+  try{if(X.idleOn&&X.idleOn()&&X.hideIdle)X.hideIdle();if(X.resetIdle)X.resetIdle();}catch(e){}
+  var scl=r.slice(0,6).map(function(t){return t.n+" "+fmt(t.s);}).join(" · ");
+  if(PH.g){var ttl=PH.g.title||"";PH.pv={};PH.h={};G2.ph.set({type:"msg",title:ttl,k:"Oyun bitti",text:head,sub:scl});}else G2.ph.end();
+  try{if(X.mirror)X.mirror("win",{k:o.k||"Gecenin sonucu",h:head,r:r.slice(0,6).map(function(t){return {n:t.n,v:fmt(t.s)};}),w:!solo&&!tie});}catch(e){}
   var subs=solo?(o.soloSub||["Rekor kırıldı mı? Bir tur daha.","Masa bu gece formda.","Fena değil. Rövanş?"]):(tie?["Kadehler eşit kalkıyor. Rövanş şart."]:["Kaybedenler bir sonraki turu ısmarlar.","Masa ayakta alkışlıyor.","Kayıtlara geçti: gecenin şampiyonu.","Rövanş isteyen var mı?"]);
   var h='<div class="bigcard"><div class="k">'+esc(o.k||"Gecenin sonucu")+'</div><div class="q">'+esc(head)+'</div><div class="fun">'+esc(G2.pick(subs))+'</div>';
   if(!solo){var top=r.slice(0,3),ord=top.length===3?[1,0,2]:(top.length===2?[1,0]:[0]);
