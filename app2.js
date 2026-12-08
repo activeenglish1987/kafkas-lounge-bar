@@ -1359,6 +1359,11 @@ X.renderGames();X.paintSug();
   var css=document.createElement("style");
   css.textContent=[
     ".srcsw{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}",
+    ".ytsr{width:min(92vw,52rem);margin:.2rem auto .4rem}.ytsr .ysq{display:flex;gap:.5rem}.ytsr .ysq .inp{flex:1;min-width:0}",
+    ".ytres{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem;margin-top:.5rem}.ytres:empty{display:none}",
+    ".ytr{display:flex;gap:.7rem;align-items:center;text-align:left;padding:.45rem;border-radius:.8rem;border:1px solid var(--line);background:rgba(0,0,0,.28);color:inherit;font:inherit;cursor:pointer}",
+    ".ytr img{width:5.6rem;aspect-ratio:16/9;object-fit:cover;border-radius:.45rem;flex:none;background:#000}.ytr b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:500;font-size:.88rem;line-height:1.25}",
+    ".ytr span{display:block;font-size:.7rem;opacity:.65;margin-top:.2rem}.ytr.on{border-color:var(--gold2);box-shadow:0 0 0 1px var(--gold2) inset}.ytres .fun{grid-column:1/-1}",
     ".ytslot{display:none;position:relative;width:min(92vw,52rem);aspect-ratio:16/9;border-radius:1rem;overflow:hidden;background:#000 center/cover no-repeat;border:1px solid var(--line);box-shadow:0 1.5rem 4rem rgba(0,0,0,.55)}",
     ".ytslot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}",
     ".ytslot .yc{position:absolute;left:0;right:0;bottom:0;padding:1.2rem 1.2rem .9rem;background:linear-gradient(transparent,rgba(0,0,0,.8));font-family:Inter,sans-serif;color:#f1e6d0;display:flex;flex-direction:column;gap:.2rem}",
@@ -1390,12 +1395,16 @@ X.renderGames();X.paintSug();
   var amb=$("#juke .amb"),stnRow=amb?amb.children[0]:null;
   var ytRow=mk("div","r",'<div class="slab">YouTube</div><div class="chips" id="ytChips"></div>');
   if(amb)amb.insertBefore(ytRow,amb.children[1]);
+  var sr=mk("div","ytsr",'<div class="ysq"><input class="inp" id="ytQ" placeholder="İstediğin şarkıyı ara: şarkı ya da sanatçı…" autocomplete="off" enterkeyhint="search"><button class="b primary" id="ytQgo">Ara</button></div><div class="ytres" id="ytRes"></div>');
+  juke.insertBefore(sr,sw.nextSibling);
   YL.forEach(function(y,i){var c=mk("button","chip");c.textContent=y[1];c.onclick=function(){ytGo(i);};$("#ytChips").appendChild(c);});
   $$(".chip",sw).forEach(function(c){c.onclick=function(){ytSrc(c.dataset.s);};});
   var ybox=mk("div","ybox",'<div class="ysh"></div><div class="ycatch" tabindex="-1"></div><div class="ybar"><button class="b sm" id="ytSmall">Küçült</button><button class="b sm" id="ytNextV">Sonraki video</button></div>');
   document.body.appendChild(ybox);
 
   var player=null,ready=false,creating=false,apiLoading=false,apiWait=[],curList=null,shuffled=false,full=false,mode="off",now={id:"",t:""},ourPause=0;
+  var pick=null,pickLoaded=""; /* istek şarkı: {id,t,q:[{id,t}],at} — bitince listeye döner */
+  function pk(o){return o?o.id+"|"+o.at:"";}
   function here(){return !X.audioHere||X.audioHere();}
   function api(cb){
     if(window.YT&&window.YT.Player){cb();return;}
@@ -1414,8 +1423,9 @@ X.renderGames();X.paintSug();
       var o=encodeURIComponent(location.origin),f=document.createElement("iframe");
       f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");f.setAttribute("allowfullscreen","");f.setAttribute("frameborder","0");
       f.setAttribute("referrerpolicy","strict-origin-when-cross-origin"); /* sayfa referans göndermiyor; YouTube ise kaynağı ister (hata 153) */
-      curList=list();shuffled=false;
-      f.src="https://www.youtube.com/embed/videoseries?list="+curList+"&enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&origin="+o+"&widget_referrer="+o;
+      shuffled=false;var tail="enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&origin="+o+"&widget_referrer="+o;
+      if(pick){curList=null;pickLoaded=pk(pick);f.src="https://www.youtube.com/embed/"+pick.id+"?"+tail;}
+      else{curList=list();f.src="https://www.youtube.com/embed/videoseries?list="+curList+"&"+tail;}
       $(".ysh",ybox).appendChild(f);
       try{player=new YT.Player(f,{events:{onReady:onReady,onStateChange:onState,onError:onErr}});}catch(e){player=null;}
       creating=false;place(want());
@@ -1423,12 +1433,13 @@ X.renderGames();X.paintSug();
   }
   function destroy(){
     if(player){try{player.destroy();}catch(e){}}
-    player=null;ready=false;curList=null;shuffled=false;$(".ysh",ybox).innerHTML="";
+    player=null;ready=false;curList=null;shuffled=false;pickLoaded="";$(".ysh",ybox).innerHTML="";
   }
   function onReady(){ready=true;apply();}
   function onState(e){
+    if(e.data===0&&pick){pickEnd();return;}
     if(e.data===1){
-      if(!shuffled){shuffled=true;try{player.setShuffle(true);var pl=player.getPlaylist();if(pl&&pl.length>2){player.playVideoAt(Math.floor(Math.random()*pl.length));return;}}catch(x){}}
+      if(!shuffled&&!pick){shuffled=true;try{player.setShuffle(true);var pl=player.getPlaylist();if(pl&&pl.length>2){player.playVideoAt(Math.floor(Math.random()*pl.length));return;}}catch(x){}}
       if(!J.playing){ourPause=Date.now();try{player.pauseVideo();}catch(x){}}
       publish();
     }
@@ -1436,12 +1447,17 @@ X.renderGames();X.paintSug();
   function onErr(e){
     var c=e&&e.data;
     if(c===153||c===152){toast("YouTube bu ekranda oynatmaya izin vermedi ("+c+"). \"YouTube uygulamasında aç\"ı deneyin.","warn");return;}
+    if(pick){var q=(pick.q||[]).slice(),nx=q.shift();
+      if(nx){pick={id:nx.id,t:nx.t||"",q:q,at:(pick.at||0)+1};now={id:pick.id,t:pick.t};apply();paintUI();if(X.onJuke)X.onJuke();}
+      else{toast("Bu şarkı burada çalınamıyor (sahibi izin vermiyor). Başka bir sonuç seçin.","warn");pickEnd();}
+      return;}
     try{player.nextVideo();}catch(x){} /* gömülemeyen ya da kalkmış video: sıradakine */
   }
   function apply(){
     if(!player||!ready)return;
-    var L=list();
-    if(L!==curList){curList=L;shuffled=false;try{player.loadPlaylist({list:L,listType:"playlist",index:0});}catch(x){}}
+    if(pick){if(pickLoaded!==pk(pick)){pickLoaded=pk(pick);curList=null;try{player.loadVideoById(pick.id);}catch(x){}}}
+    else{var L=list();
+      if(L!==curList){curList=L;pickLoaded="";shuffled=false;try{player.loadPlaylist({list:L,listType:"playlist",index:0});}catch(x){}}}
     try{player.setVolume(Math.round(X.au.volume*100));}catch(x){}
     var st=-1;try{st=player.getPlayerState();}catch(x){}
     if(J.playing&&st!==1&&st!==3){try{player.playVideo();}catch(x){}}
@@ -1487,7 +1503,7 @@ X.renderGames();X.paintSug();
     if(!yt)return;
     var t=now.t||y[1];
     ["#trk","#npT"].forEach(function(id){var e=$(id);if(e)e.textContent=t;});
-    ["#trkG","#npG"].forEach(function(id){var e=$(id);if(e)e.textContent="YouTube · "+y[1];});
+    ["#trkG","#npG"].forEach(function(id){var e=$(id);if(e)e.textContent=pick?"YouTube · istek şarkı":"YouTube · "+y[1];});
     var img=$("img",slot),src=now.id?"https://i.ytimg.com/vi/"+now.id+"/hqdefault.jpg":"";
     if(img.getAttribute("src")!==src){if(src)img.src=src;else img.removeAttribute("src");}
     $(".yc b",slot).textContent=t;$(".yc span",slot).textContent=(!J.playing&&appAt&&Date.now()-appAt<6*3600e3)?"YouTube uygulamasında çalıyor":here()?(J.playing?"Yükleniyor…":"Duraklatıldı"):"Ses "+(X.role==="tv"?"tabletten":"TV'den")+" çıkıyor";
@@ -1510,8 +1526,8 @@ X.renderGames();X.paintSug();
     apply();place(m);
     return m;
   }
-  function ytSrc(s){if(s!=="yt"&&s!=="loc")return;J.src=s;X.save("klb.src",s);if(s==="yt")J.playing=true;full=false;X.paintJuke();}
-  function ytGo(i){if(!(i>=0&&i<YL.length))return;J.y=i;J.src="yt";J.playing=true;now={id:"",t:""};X.save("klb.y",i);X.save("klb.src","yt");X.paintJuke();}
+  function ytSrc(s){if(s!=="yt"&&s!=="loc")return;if(s==="loc")pick=null;J.src=s;X.save("klb.src",s);if(s==="yt")J.playing=true;full=false;X.paintJuke();}
+  function ytGo(i){if(!(i>=0&&i<YL.length))return;pick=null;J.y=i;J.src="yt";J.playing=true;now={id:"",t:""};X.save("klb.y",i);X.save("klb.src","yt");X.paintJuke();}
   function ytStep(d){
     if(player&&ready){try{if(d<0)player.previousVideo();else player.nextVideo();}catch(x){}return;}
     if(X.emit)X.emit({t:"yt",op:d<0?"prev":"next"}); /* oynatıcı diğer ekranda */
@@ -1521,6 +1537,41 @@ X.renderGames();X.paintSug();
     J.playing=false;appAt=Date.now();X.paintJuke(); /* plak susar, YouTube uygulaması çalar */
     if(B&&B.openYt){B.openYt(url);}else{window.open(url,"_blank");}
   }
+  /* ---- istek şarkı: ara, seç, çal (TV'de de uygulama içinde; bitince seçili listeye döner) ---- */
+  function pickEnd(){pick=null;pickLoaded="";now={id:"",t:""};apply();paintUI();if(X.onJuke)X.onJuke();}
+  function ytPlay(o){
+    if(!o||!/^[A-Za-z0-9_-]{11}$/.test(o.id||""))return false;
+    pick={id:o.id,t:String(o.t||"").slice(0,140),q:(o.q||[]).filter(function(x){return x&&/^[A-Za-z0-9_-]{11}$/.test(x.id||"");}).slice(0,6),at:Date.now()};
+    now={id:pick.id,t:pick.t};J.src="yt";J.playing=true;full=false;X.save("klb.src","yt");X.paintJuke();return true;
+  }
+  function ytFind(q,cb){
+    q=String(q||"").trim();if(!q){cb({ok:false,err:"Bir şarkı ya da sanatçı yaz."});return;}
+    if(!(B&&typeof B.ytSearch==="function"&&X.tapoCall)){cb({ok:false,err:"Arama için uygulamanın yeni sürümü gerekiyor."});return;}
+    X.tapoCall("ytSearch",[q],function(o){if(!o||o.ok===false||!o.r){cb({ok:false,err:(o&&o.err)?"YouTube'a ulaşılamadı.":"Arama olmadı."});return;}cb({ok:true,r:o.r});});
+  }
+  function playFrom(r,i){var rest=r.slice(i+1).concat(r.slice(0,i));return ytPlay({id:r[i].id,t:r[i].t,q:rest});}
+  X.ytPlay=ytPlay;X.ytFind=ytFind;
+  X.ytPickGet=function(){return pick?{id:pick.id,t:pick.t,q:pick.q,at:pick.at}:null;};
+  X.ytPickSet=function(p){if(pk(p)===pk(pick))return;pick=p&&/^[A-Za-z0-9_-]{11}$/.test(p.id||"")?{id:p.id,t:String(p.t||""),q:p.q||[],at:p.at||0}:null;if(pick)now={id:pick.id,t:pick.t};else now={id:"",t:""};};
+  /* sesle: "… çal" → ilk uygun sonuç */
+  X.ytAsk=function(q,done){ytFind(q,function(o){if(!o.ok||!o.r.length){toast(o.err||"Bulunamadı.","warn");if(done)done(false);return;}playFrom(o.r,0);toast("Çalıyor: "+o.r[0].t);if(done)done(true);});};
+  var qi=$("#ytQ"),qr=$("#ytRes");
+  function doSearch(){
+    var q=qi.value.trim();if(!q){qi.focus();return;}
+    qr.innerHTML='<div class="fun">Aranıyor…</div>';
+    ytFind(q,function(o){
+      if(!o.ok){qr.innerHTML='<div class="fun"></div>';qr.firstChild.textContent=o.err;return;}
+      if(!o.r.length){qr.innerHTML='<div class="fun">Sonuç yok. Başka türlü yaz.</div>';return;}
+      qr.innerHTML="";
+      o.r.forEach(function(x,i){var b=mk("button","ytr",'<img alt="" loading="lazy"><div><b></b><span></span></div>');b.type="button";
+        $("img",b).src="https://i.ytimg.com/vi/"+x.id+"/mqdefault.jpg";$("b",b).textContent=x.t;$("span",b).textContent=x.ch||"";
+        b.onclick=function(){$$(".ytr",qr).forEach(function(e){e.classList.toggle("on",e===b);});if(playFrom(o.r,i))toast("Çalıyor: "+x.t);};
+        qr.appendChild(b);});
+      if(document.body.classList.contains("tvmode")){var f=$(".ytr",qr);if(f)try{f.focus();}catch(e){}}
+    });
+  }
+  $("#ytQgo").onclick=doSearch;
+  qi.addEventListener("keydown",function(e){if(e.key==="Enter"||e.keyCode===13){e.preventDefault();qi.blur();doSearch();}});
   X.ytSync=ytSync;X.ytSrc=ytSrc;X.ytGo=ytGo;X.ytStep=ytStep;X.ytApp=ytApp;
   X.ytFull=function(on){full=!!on&&J.src==="yt";if(full&&!J.playing){J.playing=true;X.paintJuke();}else ytSync();};
   X.ytBack=function(){if(mode==="full"){full=false;ytSync();return true;}return false;};
@@ -1612,7 +1663,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
   var NOLS=/^klb\.(stn|vol|night|idle|sfx|saver|src|y|book|ambvol|ambauto|gp|k|pane|dev|pairSkip)$|^klb\.(upd|tapo|base|sw)/;
   X.onSave=function(k,v){if(applying||NOLS.test(k))return;var t=JSON.stringify(v);if(t&&t.length<20000)emit({t:"ls",k:k,v:v});};
   X.putSet=function(){put("set",{idle:X.S.idleSec,sfx:X.sfxOn?X.sfxOn():true,saver:X.S.saver||"sahne"});};
-  function cur(){var j=X.S.juke;return {i:j.i,playing:!!j.playing,vol:Math.round(X.au.volume*100),src:j.src||"loc",y:j.y|0};}
+  function cur(){var j=X.S.juke;return {i:j.i,playing:!!j.playing,vol:Math.round(X.au.volume*100),src:j.src||"loc",y:j.y|0,p:X.ytPickGet?X.ytPickGet():null};}
   X.onJuke=function(){if(!applying)put("music",cur());};
 
   function aMusic(m){
@@ -1621,6 +1672,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     if((m.src==="yt"||m.src==="loc")&&j.src!==m.src){j.src=m.src;X.save("klb.src",m.src);}
     if(typeof m.y==="number"&&m.y!==j.y){j.y=m.y;X.save("klb.y",m.y);}
     if(typeof m.playing==="boolean")j.playing=m.playing;
+    if(m.p!==undefined&&X.ytPickSet)X.ytPickSet(m.p);
     if(typeof m.vol==="number"){var v=Math.max(0,Math.min(100,m.vol))/100;if(Math.abs(X.au.volume-v)>.005){X.au.volume=v;X.save("klb.vol",v);var r=document.getElementById("jvol");if(r)r.value=m.vol;}}
     X.paintJuke(); /* bu ekran çalacaksa çalar, değilse susar */
   }

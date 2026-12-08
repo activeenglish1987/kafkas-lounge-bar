@@ -112,9 +112,21 @@ X.runSmart=runSmart;
 
 /* yapay zekâ açıksa cümleyi hitabından arındırıp ona ver; kapalıysa akıllı çözücü çalışsın.
    (index.html'deki heard() önce aiCommand'i dener; true dönersek eski runCommand'e düşmez.) */
+var GEN=/^(müzi\S*|şarkı\S*|parça\S*|plak\S*|caz\S*|jazz|blues|bossa( nova)?|swing|youtube( caz)?|bir şey(ler)?|bir şarkı|güzel bir \S+|sakin \S+|hareketli \S+|radyo|kafkas plakları?|sonraki \S+|önceki \S+)$/;
+var NOTSONG=/ışı|lamba|abajur|bar[ıi]?$|bar |şömine|tv|televizyon|akvaryum|priz|oyun|çark|perde|tablo|sahne|rulet|tabu|quiz|trivia|mafya|blackjack|yarışma/;
+function songAsk(c){
+  var m=c.match(/^(?:youtube(?:'?(?:da|dan|ta|tan|de|den))?\s+)?(.+?)\s+(?:şarkısını\s+|parçasını\s+|şarkısı\s+)?(?:çal|çalsana|çalar mısın|çalabilir misin|aç|koy|dinlet|açar mısın)(?:\s+youtube(?:'?(?:da|dan|ta|tan|de|den))?)?$/);
+  if(!m)return null;var q=m[1].replace(/'(yi|yı|yu|yü|i|ı|u|ü)$|(yi|yı|yu|yü)$/,"").trim();
+  var strong=/youtube|şarkısı|parçası/.test(c),verb=c.split(" ").pop();
+  if(!strong&&verb!=="çal"&&verb!=="çalsana")return null; /* "barı aç" gibi işler şarkı sanılmasın */
+  if(q.length<3||GEN.test(q)||NOTSONG.test(q))return null;
+  return q;
+}
 var origAI=X.aiCommand;
 X.aiCommand=function(t){
   var c=clean(t);
+  var sq=c&&X.ytAsk&&songAsk(c);
+  if(sq){setStatus("YouTube'da aranıyor: "+sq+"…");X.ytAsk(sq,function(ok){setStatus(ok?"Çalıyor.":"Bulamadım. Plak ekranından arayabilirsin.");});return true;}
   if(origAI&&c&&origAI(c)){X.aiBusy=true;return true;}
   X.aiBusy=false;runSmart(t);return true;
 };

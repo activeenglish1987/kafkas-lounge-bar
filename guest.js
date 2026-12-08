@@ -76,6 +76,10 @@ X.guestAct=function(c){
     var p=P[id];if(!p)return {ok:false,err:"Önce masaya otur.",code:"join"};
     var was=Date.now()-(p.seen||0)>=45000;p.seen=Date.now();if(was){touch();if(X.onPhones)X.onPhones();}
     if(op==="hb")return {ok:true};
+    if(op==="yt"){var vid=String(c.v||"");if(!/^[A-Za-z0-9_-]{11}$/.test(vid)||!X.ytPlay)return {ok:false,err:"Bu şarkı açılamadı."};
+      var yq=[];try{yq=JSON.parse(String(c.q||"[]"));}catch(e){}if(!Array.isArray(yq))yq=[];
+      var yt=String(c.t||"").replace(/[<>]/g,"").slice(0,140);
+      X.ytPlay({id:vid,t:yt,q:yq});toast(p.n+" istedi: "+yt);return {ok:true};}
     if(ops[op])return ops[op](p,c)||{ok:true};
     if(handler){var r=handler(op,p,c);if(r)return r;}
     return {ok:true};
