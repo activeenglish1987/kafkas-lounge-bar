@@ -14,10 +14,10 @@ CZ.rng=function(){var r=prng(Math.floor(Math.random()*4294967296));return r;};
 
 /* ---------- fişler ---------- */
 var DEN=[5,10,20,50,100,250,500],CCOL={5:"#c0262f",10:"#2459b5",20:"#2b8a4b",50:"#e0781c",100:"#222",250:"#7b3db0",500:"#caa23f"};CZ.DEN=DEN;
-function chip(v,cls){var c=CCOL[v]||"#555";return '<span class="cz'+(cls?" "+cls:"")+'" style="--c:'+c+'"><b>'+(v>=1000?(v/1000)+"B":v)+'</b></span>';}
+function chip(v,cls){var c=CCOL[v]||"#555";return '<span class="cz v'+v+(cls?" "+cls:"")+'" style="--c:'+c+'"><b>'+(v>=1000?(v/1000)+"B":v)+'</b></span>';}
 CZ.chip=chip;
 function stack(total){if(!total)return "";var l=[],t=total;for(var i=DEN.length-1;i>=0&&l.length<5;i--){while(t>=DEN[i]&&l.length<5){l.push(DEN[i]);t-=DEN[i];}}if(!l.length)l=[5];
-  return '<span class="stk">'+l.reverse().map(function(v,i){return '<span class="cz s" style="--c:'+CCOL[v]+';bottom:'+(i*.22)+'rem"></span>';}).join("")+'<em>'+(total>=1000?(Math.round(total/100)/10).toLocaleString("tr-TR")+"B":total)+'</em></span>';}
+  return '<span class="stk">'+l.reverse().map(function(v,i){return '<span class="cz s v'+v+'" style="--c:'+CCOL[v]+';bottom:'+(i*.16)+'rem"></span>';}).join("")+'<em>'+(total>=1000?(Math.round(total/100)/10).toLocaleString("tr-TR")+"B":total)+'</em></span>';}
 CZ.stack=stack;
 
 /* ---------- stil ---------- */
@@ -93,9 +93,12 @@ var CROUP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 /* ---------- oyuncular ---------- */
 CZ.players=function(max){return (X.guests?X.guests():[]).slice(0,max||10);};
 CZ.phoneOf=function(n){return G2.ph.byName(n);};
-CZ.table=function(inner){return '<div class="g2felt"><div class="crp"><span class="av">'+CROUP+'</span><span class="tx" id="crpT"></span><span class="tm" id="crpM"></span></div>'+inner+'</div>';};
+CZ.table=function(inner,live){var crp='<div class="crp"><span class="av">'+CROUP+'</span><span class="tx" id="crpT"></span><span class="tm" id="crpM"></span></div>';
+  if(!live)return '<div class="g2felt">'+crp+inner+'</div>';
+  return '<div class="g2live"><div class="dlr"><video class="dv" src="casino/dealer/elena.mp4" poster="casino/dealer/elena.jpg" muted loop playsinline autoplay preload="auto" disableremoteplayback></video><span class="dfade"></span><span class="onair"><i></i>CANLI · Kurpiyer Elena</span>'+crp+'</div><div class="g2felt">'+inner+'</div></div>';};
+document.addEventListener("playing",function(e){var v=e.target;if(v&&v.classList&&v.classList.contains("dv"))v.classList.add("on");},true);
 var lastSay=0;
-CZ.talk=function(t,speak){var e=$("#crpT");if(e){e.innerHTML='<small>Kurpiyer</small>'+esc(t);}if(speak!==false){var n=Date.now();if(n-lastSay>1800){lastSay=n;G2.say(t);}}};
+CZ.talk=function(t,speak){var e=$("#crpT");if(e){e.innerHTML='<small>Kurpiyer Elena</small>'+esc(t);}if(speak!==false){var n=Date.now();if(n-lastSay>1800){lastSay=n;G2.say(t);}}};
 CZ.seats=function(names,o){o=o||{};
   return '<div class="seats2">'+names.map(function(n,i){var p=CZ.phoneOf(n),b=o.bet?o.bet(n):0;
     return '<button class="seat2'+(o.sel===i?" on":"")+(o.ready&&o.ready[n]?" rd":"")+'" data-seat="'+i+'">'+(p?'<i class="ph"></i>':'')+'<span class="n">'+esc(n)+'</span><span class="m">'+tl(X.chips(n))+'</span><span class="bt">'+(b?"bahis "+tl(b):"")+'</span></button>';}).join("")+'</div>';};
@@ -123,6 +126,8 @@ function rc(n){return n===0?"g":(RRED.indexOf(n)>-1?"r":"b");}
 var WLY=null,WIMG={};
 function wimg(src,cb){var i=WIMG[src];if(i)return i.complete&&i.naturalWidth?i:null;i=new Image();i.onload=cb;i.src=src;WIMG[src]=i;return null;}
 CZ.wheelLayers=function(redraw){
+  var wb=wimg("casino/wheel/base.webp",redraw),wr=wimg("casino/wheel/rotor.webp",redraw),wl=wimg("casino/wheel/ball.webp",redraw);
+  if(wb&&wr&&wl)return {img:true,base:wb,rotor:wr,ball:wl};
   var wood=wimg("casino/tex/wood.webp",function(){WLY=null;redraw();});
   if(WLY&&(WLY.wood||!wood))return WLY;
   var S=900,C=450,n=37,seg=2*Math.PI/n;
@@ -208,7 +213,7 @@ function gRulet(){
     var port=matchMedia("(orientation:portrait)").matches,h="";
     function cell(s,txt,cls,ga){var t=spotTot(s),l=s.charAt(0)==="n"&&lit[+s.slice(1)];return '<button class="'+cls+(l?" lit":"")+'" data-sp="'+s+'" style="grid-area:'+ga+'">'+txt+(t?stack(t):"")+(l?'<span class="lx">×'+lit[+s.slice(1)]+'</span>':'')+'</button>';}
     if(port){ /* dikey masa: 3 sütun × 12 sıra */
-      h+='<div class="rbd" id="rbd" style="grid-template-columns:2.2rem 2.2rem repeat(3,1fr);grid-template-rows:repeat(13,2.1rem)">';
+      h+='<div class="rbd" id="rbd" style="grid-template-columns:2.2rem 2.2rem repeat(3,1fr);grid-template-rows:repeat(13,1.62rem)">';
       h+=cell("n0","0","g","1/3/2/6");
       for(var r=0;r<12;r++)for(var c=0;c<3;c++){var n=r*3+c+1;h+=cell("n"+n,n,rc(n),(r+2)+"/"+(c+3)+"/"+(r+3)+"/"+(c+4));}
       h+=cell("d1","1–12","o",  "2/2/6/3")+cell("d2","13–24","o","6/2/10/3")+cell("d3","25–36","o","10/2/14/3");
@@ -235,8 +240,8 @@ function gRulet(){
     phones();
   }
   function frame(){
-    $("#gbody").innerHTML=CZ.table('<div class="rlay" id="rbox"><div><div class="rwheel"><canvas id="rcv" width="900" height="900"></canvas></div><div class="rres" id="rres"></div><div class="rhist" id="rhist"></div></div>'+
-      '<div><div id="rseats"></div><div id="rrack"></div><div id="rboard"></div><div class="g2ctl"><button class="b primary lg" id="spin">Çevir</button><button class="b" id="rundo">Geri al</button><button class="b" id="rrep">Tekrarla</button><button class="b" id="rclr">Temizle</button><button class="b" id="rmode">'+(mode==="l"?"Şimşek: açık":"Klasik rulet")+'</button><button class="b" id="rleave">Masadan kalk</button></div></div></div>');
+    $("#gbody").innerHTML=CZ.table('<div class="rlay" id="rbox"><div class="rtop"><div class="rwheel"><canvas id="rcv" width="900" height="900"></canvas></div><div class="rside"><div class="rres" id="rres"></div><div class="rhist" id="rhist"></div><div id="rseats"></div><div id="rrack"></div></div></div>'+
+      '<div class="rmain"><div id="rboard"></div><div class="g2ctl"><button class="b primary lg" id="spin">Çevir</button><button class="b" id="rundo">Geri al</button><button class="b" id="rrep">Tekrarla</button><button class="b" id="rclr">Temizle</button><button class="b" id="rmode">'+(mode==="l"?"Şimşek: açık":"Klasik rulet")+'</button><button class="b" id="rleave">Masadan kalk</button></div></div></div>',true);
     $("#rrack").innerHTML=CZ.rack(amt);
     $$("#rrack [data-amt]").forEach(function(b){b.onclick=function(){amt=+b.dataset.amt;save("klb.rlamt",amt);X.sfx&&G2.snd("chip",.6);$$("#rrack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});};});
     $("#spin").onclick=function(){spin();};
@@ -257,11 +262,15 @@ function gRulet(){
     render();return true;
   }
   /* ---- çark çizimi: sabit gövde + dönen rotor ayrı katmanda, her karede yalnızca döndürülür ---- */
-  var cv,cx,W=900,CXY=450;
+  var cv,cx,W=900,CXY=450,POCK=282;
   function wheel(ballA,ballR){
     cv=cv&&document.body.contains(cv)?cv:$("#rcv");if(!cv)return;cx=cx&&cx.canvas===cv?cx:cv.getContext("2d");var x=cx;
     var L=CZ.wheelLayers(function(){if(cv&&document.body.contains(cv))wheel(ballA,ballR);});
-    x.clearRect(0,0,W,W);x.drawImage(L.base,0,0);
+    x.clearRect(0,0,W,W);
+    if(L.img){x.drawImage(L.base,0,0,W,W);x.save();x.translate(CXY,CXY);x.rotate(rot);x.drawImage(L.rotor,-CXY,-CXY,W,W);x.restore();
+      if(ballR){var ix=CXY+Math.cos(ballA)*ballR,iy=CXY+Math.sin(ballA)*ballR,ish=ballR>300?8:4;var sg=x.createRadialGradient(ix+ish,iy+ish*1.2,2,ix+ish,iy+ish*1.2,19);sg.addColorStop(0,"rgba(0,0,0,.55)");sg.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=sg;x.beginPath();x.arc(ix+ish,iy+ish*1.2,19,0,7);x.fill();x.drawImage(L.ball,ix-16,iy-16,32,32);}
+      return;}
+    x.drawImage(L.base,0,0);
     x.save();x.translate(CXY,CXY);x.rotate(rot);x.drawImage(L.rotor,-CXY,-CXY);x.restore();
     if(ballR){var bx=CXY+Math.cos(ballA)*ballR,by=CXY+Math.sin(ballA)*ballR,sh=ballR>300?9:5;
       x.beginPath();x.ellipse(bx+sh*.7,by+sh,18,15,0,0,7);x.fillStyle="rgba(0,0,0,.5)";x.fill();
@@ -280,7 +289,7 @@ function gRulet(){
     phones();
     if(mode==="l")later(strike,900);
     var idx=RORD.indexOf(res),seg=2*Math.PI/37,start=rot,wheelEnd=start+(2+rnd())*2*Math.PI;
-    var t0=performance.now(),lastD=-1,lastTick=0,bounced=0;X.sfx("whoosh");X.sfx("rumble",dur/1000);
+    POCK=WIMG["casino/wheel/rotor.webp"]&&WIMG["casino/wheel/rotor.webp"].naturalWidth?263:282;var t0=performance.now(),lastD=-1,lastTick=0,bounced=0;X.sfx("whoosh");X.sfx("rumble",dur/1000);
     later(function(){G2.snd("handle",.35);},120);
     function tick(t){
       if(!document.body.contains(cv)){busy=false;return;}
@@ -290,7 +299,7 @@ function gRulet(){
       if(p<.62){var bp=p/.62,be=1-Math.pow(1-bp,1.8);ballA=-Math.PI/2-(laps*2*Math.PI+2.2)*be+0;ballR=382;
         var dn=Math.floor((-ballA)/(Math.PI/4));if(dn!==lastD&&t-lastTick>60){lastD=dn;lastTick=t;X.sfx("ball",Math.max(.2,1-bp));}}
       else{var q2=(p-.62)/.38,qe=1-Math.pow(1-q2,3);var from=-Math.PI/2-(laps*2*Math.PI+2.2);var target=pocketA;while(target>from)target-=2*Math.PI;target+=2*Math.PI*Math.ceil((from-target)/(2*Math.PI));
-        ballA=from+(target-from)*qe;ballR=382-(382-282)*Math.min(1,q2*1.6);
+        ballA=from+(target-from)*qe;ballR=382-(382-POCK)*Math.min(1,q2*1.6);
         var bz=q2<.55?Math.abs(Math.sin(q2*22))*26*(1-q2/.55):0;ballR+=bz;
         if(q2<.55&&Math.sin(q2*22)>.95&&t-lastTick>120){lastTick=t;bounced++;X.sfx("diamond",1-q2);}
         if(q2>.62&&!tick.dr){tick.dr=1;X.sfx("drop");}}
@@ -391,7 +400,7 @@ function gBJ(){
   names.forEach(function(n){P[n]={bet:0,side:0,hands:[],hi:0,ins:0,res:""};});
   tmr=CZ.timer({sec:25,close:function(){deal();}});
   function seatHTML(n,i){
-    var p=P[n],act=phase==="play"&&order[turn]===n,h='<div class="bjs'+(act?" act":"")+(phase==="bet"&&sel===i?" sel":"")+'" data-seat="'+i+'"><div class="nm">'+esc(n)+(CZ.phoneOf(n)?' <span style="color:#5fb37a;font-size:.7rem">●</span>':'')+'</div><div class="mn">'+tl(X.chips(n))+'</div>';
+    var p=P[n],act=phase==="play"&&order[turn]===n,h='<div class="bjs'+(act?" act":"")+(phase==="bet"&&sel===i?" sel":"")+'" data-seat="'+i+'" style="--dy:'+(Math.sin(Math.PI*(i+.5)/names.length)*2.4).toFixed(2)+'rem"><div class="nm">'+esc(n)+(CZ.phoneOf(n)?' <span style="color:#5fb37a;font-size:.7rem">●</span>':'')+'</div><div class="mn">'+tl(X.chips(n))+'</div>';
     if(p.hands.length){h+='<div class="hd'+(p.hands.length>1?" sp":"")+'">'+p.hands.map(function(hd,k){var v=hv(hd.c);return '<div class="'+(k===p.hi&&act?"cur":"")+'">'+hd.c.map(function(c){return cardHTML(c);}).join("")+'<div><span class="tt">'+(v.soft&&v.t<21?(v.t-10)+"/":"")+v.t+'</span> '+(hd.bet?'<small style="color:#e9cf8f">'+tl(hd.bet)+'</small>':'')+'</div>'+(hd.res?'<div class="rs '+hd.rc+'">'+esc(hd.res)+'</div>':'')+'</div>';}).join("")+'</div>';}
     else h+='<div class="hd bet">'+(p.bet?stack(p.bet).replace('class="stk"','class="stk" style="position:relative;left:auto;top:auto;transform:none;display:inline-block;margin:1.4rem auto 0"'):'<span style="color:rgba(255,255,255,.35);font-size:.8rem">'+(phase==="bet"?"bahis yok":"")+'</span>')+(p.side?'<div style="font-size:.65rem;color:#ffb9c0">Çift bahsi '+tl(p.side)+'</div>':'')+'</div>';
     return h+'</div>';
@@ -399,7 +408,7 @@ function gBJ(){
   var order=[];
   function render(){
     if(!$("#bjt"))return;
-    $("#bjdl").innerHTML=dealer.map(function(c,i){return cardHTML(c,hole&&i===1,!hole&&i===1&&render.flipNow);}).join("")||'<span class="pk bk" style="opacity:.25"></span>';
+    $("#bjdl").innerHTML=dealer.map(function(c,i){return cardHTML(c,hole&&i===1,!hole&&i===1&&render.flipNow);}).join("")||'';
     var dv=hv(hole?dealer.slice(0,1):dealer);$("#bjdv").textContent=dealer.length?(hole?dv.t+" + ?":dv.t):"";
     $("#bjss").innerHTML=names.map(seatHTML).join("");
     $$("#bjss [data-seat]").forEach(function(b){b.onclick=function(){if(phase==="bet"){sel=+b.dataset.seat;render();}};});
@@ -533,7 +542,7 @@ function gBJ(){
   }
   G2.amb(true);
   $("#gbody").innerHTML=CZ.table('<div class="bjt" id="bjt"><span class="shoe"></span><div class="bjd"><div class="lb">Kasa</div><div id="bjdl" style="min-height:5.6rem;margin-top:.3rem"></div><div><span class="tt" id="bjdv" style="display:inline-block;padding:.1rem .6rem;border-radius:999px;background:rgba(0,0,0,.6);font-weight:800"></span></div></div>'+
-    '<svg class="bjarc2" viewBox="0 0 600 112" aria-label="Blackjack 3’e 2 öder. Kasa 17’de durur. Sigorta 2’ye 1."><path id="bjA1" d="M40,14 Q300,104 560,14" fill="none"/><path id="bjA2" d="M70,62 Q300,146 530,62" fill="none"/><path d="M20,34 Q300,128 580,34" fill="none" stroke="rgba(236,206,150,.55)" stroke-width="2"/><path d="M20,40 Q300,134 580,40" fill="none" stroke="rgba(236,206,150,.3)" stroke-width="1"/><text font-family="Georgia,serif" font-size="25" font-weight="700" fill="rgba(246,222,165,.88)" letter-spacing="5"><textPath href="#bjA1" startOffset="50%" text-anchor="middle">BLACKJACK 3’E 2 ÖDER</textPath></text><text font-family="Georgia,serif" font-style="italic" font-size="17" fill="rgba(246,222,165,.7)" letter-spacing="2"><textPath href="#bjA2" startOffset="50%" text-anchor="middle">Kasa 17’de durur · Sigorta 2’ye 1 öder</textPath></text></svg><div class="bjss" id="bjss"></div>'+CZ.rack(amt).replace('class="rack"','class="rack" id="bjrack"')+'<div class="g2ctl" id="bjc"></div></div>');
+    '<svg class="bjarc2" viewBox="0 0 600 112" aria-label="Blackjack 3’e 2 öder. Kasa 17’de durur. Sigorta 2’ye 1."><path id="bjA1" d="M40,14 Q300,104 560,14" fill="none"/><path id="bjA2" d="M70,62 Q300,146 530,62" fill="none"/><path d="M20,34 Q300,128 580,34" fill="none" stroke="rgba(236,206,150,.55)" stroke-width="2"/><path d="M20,40 Q300,134 580,40" fill="none" stroke="rgba(236,206,150,.3)" stroke-width="1"/><text font-family="Georgia,serif" font-size="25" font-weight="700" fill="rgba(246,222,165,.88)" letter-spacing="5"><textPath href="#bjA1" startOffset="50%" text-anchor="middle">BLACKJACK 3’E 2 ÖDER</textPath></text><text font-family="Georgia,serif" font-style="italic" font-size="17" fill="rgba(246,222,165,.7)" letter-spacing="2"><textPath href="#bjA2" startOffset="50%" text-anchor="middle">Kasa 17’de durur · Sigorta 2’ye 1 öder</textPath></text></svg><div class="bjss" id="bjss"></div>'+CZ.rack(amt).replace('class="rack"','class="rack" id="bjrack"')+'<div class="g2ctl" id="bjc"></div></div>',true);
   $$("#bjrack [data-amt]").forEach(function(b){b.onclick=function(){amt=+b.dataset.amt;save("klb.bjamt",amt);G2.snd("chip",.6);$$("#bjrack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});render();};});
   G2.splash("Kafkas Kumarhanesi","Blackjack","Kasa 17’de durur. Blackjack 3’e 2 öder.",null,1900);
   CZ.talk(G2.pick(BL.open));render();

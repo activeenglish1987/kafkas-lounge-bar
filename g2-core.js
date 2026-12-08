@@ -125,11 +125,11 @@ var css=mk("style");css.textContent=[
 "@keyframes g2rise{from{transform:scaleY(0)}}",
 /* nasıl oynanır */
 ".g2how{border:1px solid var(--line2);border-radius:1.3rem;background:linear-gradient(165deg,var(--panel2),#120c07);padding:1.3rem;text-align:center}",
-".g2how .tg{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:.2rem 0 1rem}.g2how .tg span{font-size:.72rem;letter-spacing:.08em;padding:.3rem .7rem;border-radius:999px;border:1px solid var(--line2);color:var(--gold1);background:rgba(0,0,0,.3)}",
-".g2how .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.7rem;text-align:left}",
+".g2how .g2tags{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;margin:.2rem 0 1rem}.g2how .g2tags span{font-size:.72rem;letter-spacing:.08em;padding:.3rem .7rem;border-radius:999px;border:1px solid var(--line2);color:var(--gold1);background:rgba(0,0,0,.3)}",
+".g2how .st{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.7rem;text-align:left}",
 ".g2how .st div{display:flex;gap:.7rem;align-items:flex-start;padding:.8rem;border-radius:1rem;border:1px solid var(--line);background:rgba(0,0,0,.25)}",
-".g2how .st b{flex:0 0 2rem;height:2rem;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:1.2rem;color:#1c1208;background:linear-gradient(160deg,var(--gold1),var(--gold2))}",
-".g2how .st span{font-size:.95rem;line-height:1.4;color:var(--fg)}.g2how .tip{margin-top:.9rem;font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1.05rem}",
+".g2how .st .n{font-style:normal;flex:0 0 2rem;height:2rem;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:1.2rem;color:#1c1208;background:linear-gradient(160deg,var(--gold1),var(--gold2))}",
+".g2how .st span{font-size:.95rem;line-height:1.45;color:var(--fg);min-width:0;overflow-wrap:anywhere}.g2how .st span b{color:var(--gold1);font-weight:700}.g2how .tip{margin-top:.9rem;font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1.05rem}",
 /* oyun salonu */
 ".g2hub{display:flex;flex-direction:column;gap:1rem}",
 ".g2top{display:grid;grid-template-columns:1fr auto;gap:.8rem;align-items:center;border:1px solid var(--line2);border-radius:1.3rem;padding:1rem 1.2rem;background:radial-gradient(120% 140% at 0% 0%,rgba(143,44,53,.45),transparent 55%),radial-gradient(90% 120% at 100% 100%,rgba(207,165,92,.18),transparent 60%),linear-gradient(165deg,#22180e,#0d0907)}",
@@ -311,8 +311,8 @@ X.showHow2=function(id){
   var h=H2[id];if(!h)return false;
   var g=X.GAMES.filter(function(x){return x.id===id;})[0]||{};
   var phoneOk=(PHG[id]||(X.phoneGame&&X.phoneGame(id)))&&G2.ph.has();
-  $("#gbody").innerHTML=X.medal(false)+'<div class="g2how"><div class="tg">'+(h.tags||[]).map(function(t){return "<span>"+esc(t)+"</span>";}).join("")+'</div><div class="st">'+
-    h.steps.map(function(s,i){return '<div><b>'+(i+1)+'</b><span>'+s+'</span></div>';}).join("")+'</div>'+(h.tip?'<div class="tip">'+esc(h.tip)+'</div>':'')+'</div>'+
+  $("#gbody").innerHTML=X.medal(false)+'<div class="g2how"><div class="g2tags">'+(h.tags||[]).map(function(t){return "<span>"+esc(t)+"</span>";}).join("")+'</div><div class="st">'+
+    h.steps.map(function(s,i){return '<div><em class="n">'+(i+1)+'</em><span>'+s+'</span></div>';}).join("")+'</div>'+(h.tip?'<div class="tip">'+esc(h.tip)+'</div>':'')+'</div>'+
     '<div class="brow" style="margin-top:1rem"><button class="b primary lg" id="startg">Başla</button>'+(phoneOk&&!PHG[id]?'<button class="b lg" id="startp">Telefonlarla oyna</button>':'')+(phoneOk?'<button class="b" id="g2qr2">Telefonla katıl</button>':'')+'</div>';
   $("#startg").onclick=function(){X.GAMEFN[id]&&X.GAMEFN[id](false);};
   if($("#startp"))$("#startp").onclick=function(){X.stopGame();X.phoneStart(id);};

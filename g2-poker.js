@@ -108,7 +108,7 @@ function gPoker(){
       '<div class="srow"><div class="slab">Körler</div><div class="chips" id="pkbl"></div></div>'+
       '<div class="srow"><div class="slab">Bot rakip</div><div class="chips" id="pkbt"></div></div>'+
       '<div class="pkrank">El sıralaması: Royal floş · Sıralı renk · Kare · Ful · Renk · Kent · Üçlü · Döper · Per · Yüksek kart</div>'+
-      '<button class="b primary lg" id="pkgo">Masaya otur</button></div>');
+      '<button class="b primary lg" id="pkgo">Masaya otur</button></div>',true);
     X.chipRow($("#pkbl"),BLINDS.map(function(b,i){return {l:b[0]+" / "+b[1]+" ₺",v:i};}),cfg.bl,function(v){cfg.bl=v;});
     var mx=Math.min(8-humans.length,BOTN.length),bo=[];for(var i=0;i<=Math.min(mx,4);i++)bo.push({l:i?String(i):"Yok",v:i});
     X.chipRow($("#pkbt"),bo,botN,function(v){botN=v;});
@@ -130,7 +130,7 @@ function gPoker(){
     /* botları araya serpiştir */
     if(botN&&humans.length>1){var bs=S.filter(function(s){return s.bot;}),hs=S.filter(function(s){return !s.bot;}),o=[];var step=hs.length/bs.length;hs.forEach(function(h,i){o.push(h);if(bs.length&&(i+1)>=step*(o.filter(function(x){return x.bot;}).length+1)-.01)o.push(bs.shift());});S=o.concat(bs);}
     btn=Math.floor(rnd()*S.length)-1;
-    $("#gbody").innerHTML=CZ.table('<div class="pkt" id="pkt"><div class="pks" id="pksT"></div><div class="pkbd"><div class="pkboard" id="pkboard"></div><div class="pkpot" id="pkpot"></div><div class="pkst-l" id="pkst"></div></div><div class="pks" id="pksB"></div><div class="g2ctl" id="pkc"></div></div>');
+    $("#gbody").innerHTML=CZ.table('<div class="pkt" id="pkt"><div class="pks" id="pksT"></div><div class="pkbd"><div class="pkboard" id="pkboard"></div><div class="pkpot" id="pkpot"></div><div class="pkst-l" id="pkst"></div></div><div class="pks" id="pksB"></div><div class="g2ctl" id="pkc"></div></div>',true);
     newHand();
   }
   function fresh(){var d=[];["♠","♥","♦","♣"].forEach(function(su){["A","2","3","4","5","6","7","8","9","10","J","Q","K"].forEach(function(r){d.push({r:r,s:su});});});for(var i=d.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),t=d[i];d[i]=d[j];d[j]=t;}return d;}
