@@ -1233,6 +1233,10 @@ function showIdle(){
   /* 12 sn'lik klipler başa sarmadan önce geçiş biter: 9,5 sn + 1,8 sn solma < 12 sn. */
   scT=setInterval(function(){if(scIdx()!==sci)scNext();},1000); /* TV/hub: her geçiş yeni çözücü açar, seyrek geç */
 }
+/* koruyucu sahnelerini durdur / sürdür (müzik videosu koruyucu olunca sahneler çözülmez) */
+function scStop(){clearInterval(scT);scT=null;scBusy=0;[scA,scB].forEach(function(v){v.classList.remove("on");vFree(v);});}
+function scResume(){if(!idleOn()||scT||X.idleHold)return;sci=scIdx();scMark();scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});scT=setInterval(function(){if(scIdx()!==sci)scNext();},1000);}
+X.scStop=scStop;X.scResume=scResume;
 function hideIdle(){
   if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;scBusy=0;if(X.mirror)X.mirror("idle",false);if(X.ytSync)X.ytSync();
   [scA,scB].forEach(function(v){v.classList.remove("on");try{v.pause();}catch(e){}});

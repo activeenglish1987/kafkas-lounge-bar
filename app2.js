@@ -1398,6 +1398,7 @@ X.renderGames();X.paintSug();
       else if(a==="close"){if(X.menuPrepClose)X.menuPrepClose();X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
       else if(a==="table"){if(!Array.isArray(c.guests))return {ok:false};X.setTable(c.guests,c.hosts||[]);return {ok:true,guests:X.guests()};}
       else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
+      else if(a==="reload"){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){X.vFree(v);});}catch(e){}setTimeout(function(){location.reload();},1500);}
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
         var vs=document.getElementById("vstatus"),before=vs?vs.textContent:"";if(vs)vs.textContent="";
@@ -1534,7 +1535,7 @@ X.renderGames();X.paintSug();
     if(J.src!=="yt")return "off";
     if(!here())return "remote";
     if(!player&&!J.playing)return "off";
-    if(X.idleOn()&&J.playing&&X.S.saver==="youtube")return "saver";
+    if(X.idleOn()&&J.playing&&(X.S.saver==="youtube"||document.documentElement.classList.contains("lite")))return "saver"; /* uygulamada (TV/tablet) müzik videosu çalarken koruyucu ayrı video açmaz: tek çözücü, donma yok */
     if(X.idleOn()||(X.fireIsOn&&X.fireIsOn()))return "hide";
     if(full)return "full";
     var ov=document.getElementById("ov");
@@ -1548,12 +1549,12 @@ X.renderGames();X.paintSug();
     follow=0;if(mode!=="plak")return;
     var r=slot.getBoundingClientRect(),off=r.width<10||r.bottom<40||r.top>innerHeight-40,k=off?"off":(Math.round(r.left)+","+Math.round(r.top)+","+Math.round(r.width)+","+Math.round(r.height));
     if(k!==lastR){lastR=k;ybox.style.cssText=off?"visibility:hidden;left:0;top:0;width:"+(r.width||356)+"px;height:"+(r.height||200)+"px":"left:"+r.left+"px;top:"+r.top+"px;width:"+r.width+"px;height:"+r.height+"px";}
-    follow=requestAnimationFrame(track);
+    follow=document.documentElement.classList.contains("lite")?setTimeout(track,250):requestAnimationFrame(track); /* TV: her karede yerleşim ölçmek işlemciyi yoruyordu */
   }
   function place(m){
     mode=m;ybox.className="ybox m-"+m;lastR="";
     if(m==="plak"){if(!follow)track();}
-    else{if(follow){cancelAnimationFrame(follow);follow=0;}ybox.style.cssText="";}
+    else{if(follow){cancelAnimationFrame(follow);clearTimeout(follow);follow=0;}ybox.style.cssText="";}
   }
   function paintUI(){
     var yt=J.src==="yt",y=YL[(J.y|0)%YL.length];
@@ -1586,7 +1587,8 @@ X.renderGames();X.paintSug();
     var m=want();
     if(m==="off"||m==="remote"){destroy();place("off");return m;}
     if(J.playing&&!player)create();
-    apply();place(m);
+    var pm=mode;apply();place(m);
+    if(m==="saver"&&X.scStop)X.scStop();else if(pm==="saver"&&X.idleOn()&&X.scResume)X.scResume();
     return m;
   }
   function ytSrc(s){if(s!=="yt"&&s!=="loc")return;if(s==="loc")pick=null;J.src=s;X.save("klb.src",s);if(s==="yt")J.playing=true;full=false;X.paintJuke();}
