@@ -2,14 +2,14 @@
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
    Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v9";
+const CACHE = "klb-v11";
 const CORE = [
-  "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-look.js", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/tex/felt2.webp", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "casino/dealer/elena.jpg", "manifest.webmanifest",
+  "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-vip.js", "g2-dealer.js", "g2-look.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",
   "fonts/cg-n.woff2", "fonts/cg-n-ext.woff2", "fonts/cg-i.woff2", "fonts/cg-i-ext.woff2",
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
-const MEDIA = ["fire5.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3"];
+const MEDIA = ["fire5.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "casino/dealer/r_idle.mp4", "casino/dealer/r_spin.mp4", "casino/dealer/r_collect.mp4", "casino/dealer/r_pay.mp4", "casino/dealer/c_idle.mp4", "casino/dealer/c_deal.mp4", "casino/dealer/c_shuffle.mp4", "casino/dealer/c_spread.mp4"];
 const FRESH = /(\/|index\.html|games-data\.js|games2-data\.js|g2-[a-z]+\.js|app2\.js|guest\.js|life\.js|menu\.js|final\.js|final\.css|menu\/[a-z0-9_-]+\.json|asr\/asrfix\.json|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {

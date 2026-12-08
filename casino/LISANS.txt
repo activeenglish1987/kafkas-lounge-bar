@@ -3,5 +3,7 @@ casino.mp3: Kenney "Casino Audio" 1.1 seslerinden derlendi (kenney.nl, CC0 1.0 �
 Kart desenleri: casino/cards/deck.webp — "English pattern playing cards deck", Dmitry Fomin, Wikimedia Commons, CC0 (kamu malı).
 Dokular: casino/tex/leather.webp (brown_leather), wood.webp (dark_wood) — Poly Haven, CC0. felt.webp ve velvet.webp bu proje için üretildi.
 
-Fişler (casino/chips/*.webp), rulet çarkı (casino/wheel/*.webp) ve felt2.webp: bu proje için three.js ile üretildi; ışık ortamı Poly Haven "brown_photostudio_02" HDRI (CC0).
-Kurpiyer Elena (casino/dealer/elena.jpg, elena.mp4): Canva yapay zekâ araçlarıyla bu proje için üretildi; gerçek bir kişi değildir.
+Fişler (casino/chips/*.webp), rulet çarkı (casino/wheel/*.webp) ve felt3.webp: bu proje için three.js ile üretildi; ışık ortamı Poly Haven "brown_photostudio_02" HDRI (CC0).
+Canlı kurpiyer çekimleri (casino/dealer/r_*.mp4, c_*.mp4 ve .jpg kareleri): Pavel Danilyuk, Pexels (Pexels Lisansı — ücretsiz kullanım). Kaynak videolar 7607440, 7607441, 7607443, 7607958, 7608137, 7608138, 7608618, 7608623; kırpılıp kısaltıldı.
+Lobi fotoğrafları (casino/lobby/*.webp): Pexels (Pexels Lisansı) — 24643920, 7594180, 1871508, 5412324, 3021120, 965879, 30563480, 269630 numaralı fotoğraflar (Pavel Danilyuk, Drew Rae, Darya Sannikova, Elizabeth Ferreira, Vitezslav Vylicil ve diğerleri).
+Kurpiyer sesi (casino/voice/): Microsoft Edge metin-okuma "Emel" (tr-TR) sesiyle bu proje için kaydedildi.
