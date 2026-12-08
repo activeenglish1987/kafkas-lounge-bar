@@ -144,7 +144,7 @@ G2.amb=function(on){
 /* TV ve tabletler: oyun açılınca ekran koruyucu kapanır (yoksa üstte kalıp arkada video çözüyordu);
    görünmeyen koruyucudaki sonsuz parlama durur (her karede tam ekran çizim yaptırıyordu) */
 (function(){
-  var s=document.createElement("style");s.textContent="#idle:not(.on) .wpn,#idle:not(.on) .wpn::before,body:has(#gameov.on) .wpn,body:has(#gameov.on) .wpn::before,html.lite .wpn::before{animation:none!important}";document.head.appendChild(s);
+  var s=document.createElement("style");s.textContent="#idle:not(.on) .wpn,#idle:not(.on) .wpn::before,body:has(#gameov.on) .wpn,body:has(#gameov.on) .wpn::before,html.lite .wpn::before{animation:none!important}html.lite .wpn .wn{clip-path:none!important;transition:none!important}";document.head.appendChild(s);
   var go=document.getElementById("gameov");if(!go||!window.MutationObserver)return;
   new MutationObserver(function(){if(go.classList.contains("on")&&X.idleOn&&X.idleOn()&&X.hideIdle)X.hideIdle();}).observe(go,{attributes:true,attributeFilter:["class"]});
 })();

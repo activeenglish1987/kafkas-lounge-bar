@@ -280,7 +280,8 @@ function paintNight(){
   var l=$("#ngList");l.innerHTML="";
   if(!N.guests.length){l.innerHTML='<span class="emp">Henüz kimse yok. Misafirleri ekle: çark isim seçsin, takımlar kurulsun, adisyon tutulsun.</span>';}
   N.guests.forEach(function(g){var c=mk("span","gc");c.textContent=g;var w=N.wins[g]||0;if(w){var e=mk("em");e.textContent=w+" galibiyet";c.appendChild(e);}l.appendChild(c);});
-  igs.textContent=N.guests.length?("Hoş geldiniz — "+N.guests.join(" · ")):"";
+  var gH=N.hosts||[],gG=N.guests.filter(function(x){return gH.indexOf(x)<0;});if(!gG.length)gG=N.guests;
+  igs.textContent=gG.length?("Hoş geldiniz — "+gG.join(" · ")):"";
   var gb=$("#ngGone");if(gb){gb.style.display=N.guests.length?"":"none";gb.textContent="Misafirler gitti";gb.classList.remove("ox");delete gb.dataset.sure;}
   if(X.tick)X.tick();
 }
