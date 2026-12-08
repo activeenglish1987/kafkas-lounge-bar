@@ -250,6 +250,9 @@ if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
 ["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
 function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} /* 16 saatlik süre son hareketten sayılır */
 X.guests=function(){return N.guests.slice();};
+/* masa: oyuncular + ev sahipleri (karşılamada selamlanmaz, kartın altında imza) */
+X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);N.guests=gs;N.hosts=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
+  gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});saveN();paintNight();};
 X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
 X.debt=function(n){N.debt[n]=(N.debt[n]||0)+1;saveN();};
 X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
@@ -374,6 +377,7 @@ $("#idleFr").insertBefore(iwel,$("#idle .topq"));
 function welFill(box,c){
   var wn=$(".wn",box);$(".wk",box).textContent=c.k;wn.textContent=c.n;$(".ws",box).textContent=c.s;
   wn.className="wn"+(c.n.length>44?" sm":c.n.length>20?" md":"");
+  var hs=(N.hosts||[]).filter(function(h){return N.guests.indexOf(h)>-1;});$(".wr",box).textContent=hs.length?"Ev sahipleriniz · "+joinNames(hs):"Rezerve · Özel Masa";
 }
 /* [çoğul, tekil] ya da ikisine de uyan tek söz */
 var WG=[
@@ -407,7 +411,9 @@ var WP=[
 function joinNames(a){if(a.length<2)return a.join("");return a.slice(0,-1).join(", ")+" ve "+a[a.length-1];}
 var wStep=0,wSec=0,wWas=false,wG=[],wP=[];
 function welCard(){
-  var g=N.guests,one=g.length===1,i=wStep++;
+  /* ev sahipleri oyuncudur ama karşılama kartı yalnızca misafirleri selamlar */
+  var hs=N.hosts||[],g=N.guests.filter(function(x){return hs.indexOf(x)<0;});if(!g.length)g=N.guests;
+  var one=g.length===1,i=wStep++;
   if(i===0||one||i%2===0){
     var s=wG[(one?i:Math.floor(i/2))%wG.length];if(Array.isArray(s))s=s[one?1:0];
     return {k:one?"Hoş geldin":"Hoş geldiniz",n:joinNames(g),s:s};
@@ -1325,6 +1331,7 @@ X.renderGames();X.paintSug();
       else if(a==="game"){wake();X.closeM();if(c.id)X.openGame(c.id,!!c.direct);}
       else if(a==="closegame"){X.closeGame();}
       else if(a==="close"){if(X.menuPrepClose)X.menuPrepClose();X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
+      else if(a==="table"){if(!Array.isArray(c.guests))return {ok:false};X.setTable(c.guests,c.hosts||[]);return {ok:true,guests:X.guests()};}
       else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
