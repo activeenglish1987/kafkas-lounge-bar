@@ -649,9 +649,24 @@ function closeM(){$("#ov").classList.remove("on");var h=X.onCloseM;X.onCloseM=nu
 $("#ov").addEventListener("click",function(e){if(e.target===this)closeM();});
 
 /* ---------- sunucu sesi ---------- */
+/* önce Emel kayıtları (g2-dealer: X.vsay); kaydı olmayan cümlede yalnızca KADIN Türkçe sistem sesi — erkek ses varsa susar, yazı ekranda */
 var TTS=("speechSynthesis" in window);
-function say(t){if(!TTS||(X.quiet&&X.quiet()))return;try{var u=new SpeechSynthesisUtterance(t);u.lang="tr-TR";speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-function hush(){if(!TTS)return;try{speechSynthesis.cancel();}catch(e){}}
+function femV(){
+  var L=[];try{L=speechSynthesis.getVoices()||[];}catch(e){}if(!L.length)return null;
+  var best=null,bs=-1;L.forEach(function(v){
+    var l=(v.lang||"").toLowerCase().replace("_","-"),n=(v.name||"").toLowerCase()+" "+(v.voiceURI||"").toLowerCase();if(l.indexOf("tr")!==0)return;
+    if(/tolga|ahmet|male|erkek|mfm|tmc|ama-/.test(n)&&!/female/.test(n))return;
+    var sc=1;if(/emel/.test(n))sc+=10;if(/natural|neural|online/.test(n))sc+=3;if(/seda|filiz|yelda|zeynep|female|kadın|cfs|efs/.test(n))sc+=5;if(/google/.test(n))sc+=2;
+    if(sc>bs){bs=sc;best=v;}});
+  return best||false;
+}
+function say(t){if(X.quiet&&X.quiet())return;if(X.vsay&&X.vsay(t))return;
+  var v=TTS?femV():false;
+  if(!v&&X.vpart&&X.vpart(t))return; /* kadın sistem sesi yoksa: kayıtlı cümleler Emel'le, gerisi yalnızca yazıda */
+  if(v===false)return;
+  try{if(X.vstop)X.vstop();var u=new SpeechSynthesisUtterance(t);u.lang="tr-TR";if(v)u.voice=v;u.rate=.93;u.pitch=1.03;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function hush(){if(X.vstop)X.vstop();if(!TTS)return;try{speechSynthesis.cancel();}catch(e){}}
+try{if(TTS)speechSynthesis.getVoices();}catch(e){}
 
 /* ---------- ikonlar ---------- */
 var IC={

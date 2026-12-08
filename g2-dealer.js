@@ -33,8 +33,15 @@ function prefetch(){
 }
 function sentences(t){return String(t).replace(/([.!?…])\s+/g,"$1\n").split("\n").map(function(s){return s.trim();}).filter(Boolean);}
 function hand(hs){var h=norm(hs);if(/ per$/.test(h)||h==="per")return M.h.per;for(var i=0;i<M.HK.length;i++)if(h.indexOf(M.HK[i])===0)return M.h[M.HK[i]];return null;}
+function look(k){return M.p[k]||(M.q&&M.q[k])||null;}
+/* "Doğrusu Nil" · "Cevap 31 km" · "Doğru cevap: Nil" · "Ali: bir anını anlat" */
+function comp(s,k){
+  if(M.a){if(M.a[k])return [M.a[k]];var m=k.match(/^(doğru cevap|doğrusu|cevap) (.+)$/);if(m&&M.a[m[2]]&&M.f[m[1]==="doğru cevap"?"dogru cevap":m[1]==="doğrusu"?"dogrusu":"cevap"])return [M.f[m[1]==="doğru cevap"?"dogru cevap":m[1]==="doğrusu"?"dogrusu":"cevap"],M.a[m[2]]];}
+  var c=s.match(/^([^:]{2,24}):\s*(.+)$/);if(c){var nf=M.n[norm(c[1])],rf=look(norm(c[2]))||(M.a&&M.a[norm(c[2])]);if(nf&&rf)return [nf,rf];}
+  return null;
+}
 function one(s){
-  var k=norm(s);if(!k)return null;if(M.p[k])return [M.p[k]];
+  var k=norm(s);if(!k)return null;var lk=look(k);if(lk)return [lk];var cp=comp(s,k);if(cp)return cp;
   var d=k.match(/^([1-6]) ([1-6]) ([1-6])$/);if(d){var z=[+d[1],+d[2],+d[3]].sort();return M.p["zar "+z.join(" ")]?[M.p["zar "+z.join(" ")]]:null;}
   for(var i=0;i<M.T.length;i++){var T=M.T[i],m=k.match(T.re);if(!m)continue;
     var nf=m[1]?M.n[norm(m[1])]:null,r=[];if(nf&&!T.tail)r.push(nf);r.push(T.f);if(nf&&T.tail)r.push(nf);
@@ -44,7 +51,11 @@ function one(s){
   if(/kazandı/.test(k)){var w2=M.n[k.split(" ")[0]];return w2?[w2,M.f.kazandi]:[M.p["tebrikler"]||M.f.kazandi];}
   return null;
 }
-function plan(t){var k=norm(t);if(M.p[k])return [M.p[k]];var out=[];sentences(t).forEach(function(s){var c=one(s);if(c)out.push.apply(out,c);});return out;}
+/* cümle cümle; birden çok cümlelik kayıt (soru, bilgi) varsa en uzununu al. miss: kaydı olmayan cümle sayısı */
+function plan(t,st){var k=norm(t),w=look(k);if(w)return [w];var out=[],S=sentences(t),i=0,miss=0;
+  while(i<S.length){var hit=0;for(var j=S.length;j>i+1;j--){var f=look(norm(S.slice(i,j).join(" ")));if(f){out.push(f);i=j;hit=1;break;}}
+    if(hit)continue;var c=one(S[i]);if(c)out.push.apply(out,c);else miss++;i++;}
+  if(st)st.miss=miss;return out;}
 var Q=[],curA=null,gen=0;
 function stopV(){Q=[];gen++;if(curA){try{curA.pause();}catch(e){}curA=null;}}
 function nextV(g){
@@ -57,6 +68,9 @@ function nextV(g){
 function canSpeak(){if(X.quiet&&X.quiet())return false;if(X.audioHere&&!X.audioHere())return false;return true;}
 var V=G2.voice={norm:norm,plan:function(t){return M?plan(t):null;},stop:stopV};
 V.speak=function(t){if(!M){loadM();return false;}var c=plan(t);if(!c.length)return false;stopV();Q=c;nextV(gen);return true;};
+/* uygulamanın genel sesi: cümlelerin hepsi kayıtlıysa Emel konuşur; değilse false (index.html kadın sistem sesine geçer) */
+V.full=function(t){if(!M){loadM();return false;}var st={},c=plan(t,st);if(!c.length||st.miss)return false;stopV();try{speechSynthesis.cancel();}catch(e){}Q=c;nextV(gen);return true;};
+X.vsay=V.full;X.vstop=stopV;X.vpart=function(t){try{speechSynthesis.cancel();}catch(e){}return V.speak(t);};
 var baseSay=G2.say;
 G2.say=function(t){
   if(!inCasino())return baseSay(t);
