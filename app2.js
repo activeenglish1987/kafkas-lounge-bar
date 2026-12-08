@@ -1492,7 +1492,7 @@ X.renderGames();X.paintSug();
     $(".yc b",slot).textContent=t;$(".yc span",slot).textContent=(!J.playing&&appAt&&Date.now()-appAt<6*3600e3)?"YouTube uygulamasında çalıyor":here()?(J.playing?"Yükleniyor…":"Duraklatıldı"):"Ses "+(X.role==="tv"?"tabletten":"TV'den")+" çıkıyor";
   }
   /* TV'de YouTube gömülü oynatıcıda değil, TV'nin kendi YouTube uygulamasında çalar: Premium (reklamsız) hesap orada. */
-  function tvApp(){return X.role==="tv"&&!!(B&&B.openYt);}
+  function tvApp(){var on=false;try{on=localStorage.getItem("klb.ytapp")==="1";}catch(e){}return on&&X.role==="tv"&&!!(B&&B.openYt);} /* varsayılan: uygulama içinde çalar (şömine/sahne üstünde ses sürer); TV uygulaması yalnızca "YouTube uygulamasında aç" ile */
   var appAt=0,seenPlay=null;
   function ytSync(){
     if(J.src==="yt"&&here()&&tvApp()){
