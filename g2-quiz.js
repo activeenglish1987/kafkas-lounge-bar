@@ -78,7 +78,7 @@ var RD={
 var MODES={show:["isinma","parmak","tahmin","final"],parmak:["parmak"],klasik:["klasik"]};
 function plan(cfg){
   var all=bank(),B=cfg.cat==="Hepsi"?all:all.filter(function(x){return x.c===cfg.cat;});
-  var seen=load("klb.qseen",[]);if(!Array.isArray(seen))seen=[];var S={};seen.forEach(function(h){S[h]=1;});
+  var seen=load("klb.qseen",[]);if(!Array.isArray(seen))seen=[];if(X.seenGet)X.seenGet("quiz").forEach(function(h){if(seen.indexOf(h)<0)seen.push(h);});var S={};seen.forEach(function(h){S[h]=1;});var newH=[];
   var used={},last="",out=[],rounds=MODES[cfg.mode]||MODES.show,per=rounds.length>1?Math.max(1,Math.round(cfg.n/rounds.length)):cfg.n;
   function range(r){if(cfg.lvl==="k")return [1,1];if(cfg.lvl==="z")return [Math.max(2,r.d[0]),3];return r.d;}
   function take(r,ty){
@@ -88,7 +88,7 @@ function plan(cfg){
       var fresh=cand.filter(function(x){return !S[x.h];});
       if(!fresh.length){cand.forEach(function(x){delete S[x.h];});seen=seen.filter(function(h){return S[h];});fresh=cand;}
       var nc=fresh.filter(function(x){return x.c!==last;});if(nc.length)fresh=nc;
-      var x=pickOne(fresh);used[x.h]=1;S[x.h]=1;seen.push(x.h);last=x.c;
+      var x=pickOne(fresh);used[x.h]=1;S[x.h]=1;seen.push(x.h);newH.push(x.h);last=x.c;
       if(x.t==="mc"){var ord=X.shuffle([0,1,2,3]);return {t:"mc",c:x.c,q:x.q,o:ord.map(function(i){return x.o[i];}),a:ord.indexOf(x.a),f:x.f,d:x.d};}
       return x;}
     return null;
@@ -97,7 +97,7 @@ function plan(cfg){
     for(var i=0;i<per;i++){var ty=r.ty.length>1?(Math.random()<.34?"dy":"mc"):r.ty[0];var it=take(r,ty)||(ty==="dy"?take(r,"mc"):null);if(it)list.push(it);}
     if(cfg.lvl==="m")list.sort(function(a,b){return a.d-b.d;}); /* tur içinde kolaydan zora */
     list.forEach(function(it){out.push({rk:rk,ri:ri,it:it});});});
-  save("klb.qseen",seen.slice(-1500));
+  save("klb.qseen",seen.slice(-1500));if(X.seenAdd)X.seenAdd("quiz",newH);
   return out;
 }
 
@@ -341,7 +341,7 @@ function gEmoji(direct){
   function start(teams){
     save("klb.cfg.emoji",cfg);
     var src=cfg.cat==="Hepsi"?all:all.filter(function(x){return x.c===cfg.cat;});
-    var seen=load("klb.eseen",[]);if(!Array.isArray(seen))seen=[];
+    var seen=load("klb.eseen",[]);if(!Array.isArray(seen))seen=[];if(X.seenGet)X.seenGet("emoji").forEach(function(h){if(seen.indexOf(h)<0)seen.push(h);});
     var fresh=src.filter(function(x){return seen.indexOf(x.h)<0;});if(fresh.length<Math.min(cfg.n,src.length)){seen=seen.filter(function(h){return !src.some(function(x){return x.h===h;});});fresh=src;}
     var pool=X.shuffle(fresh).slice(0,Math.min(cfg.n,fresh.length)).sort(function(a,b){return a.d-b.d;});
     /* art arda aynı konu gelmesin */
@@ -349,7 +349,7 @@ function gEmoji(direct){
     pool.forEach(function(x){seen.push(x.h);var oth=X.shuffle(all.filter(function(y){return y.a!==x.a&&y.c===x.c;})).slice(0,3);
       if(oth.length<3)oth=oth.concat(X.shuffle(all.filter(function(y){return y.a!==x.a&&oth.indexOf(y)<0;})).slice(0,3-oth.length));
       var o=X.shuffle([x.a].concat(oth.map(function(y){return y.a;})));x.o=o;x.k=o.indexOf(x.a);});
-    save("klb.eseen",seen.slice(-400));
+    save("klb.eseen",seen.slice(-400));if(X.seenAdd)X.seenAdd("emoji",pool.map(function(x){return x.h;}));
     if(!pool.length){toast("Bu konuda bilmece kalmadı.","warn");return;}
     var phone=!!(cfg.ph&&G2.ph.online().length),who={};
     if(phone){var nt=[],real=teams.filter(function(t){return t.m&&t.m.length&&teams.length>1;});

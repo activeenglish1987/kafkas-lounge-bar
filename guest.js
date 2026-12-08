@@ -184,7 +184,7 @@ function phoneQuiz(kind,orig){
   function begin(){
     save("klb.pcfg."+kind,cfg);
     var src=(cfg.cat==="Hepsi"||isFilm)?all:all.filter(function(x){return x.c===cfg.cat;});
-    var pool=shuffle(src).slice(0,Math.min(cfg.n,src.length)).map(function(it){var ord=shuffle([0,1,2,3]);return {c:it.c,q:it.q,o:ord.map(function(k){return it.o[k];}),a:ord.indexOf(it.a),f:it.f};});
+    var pool=(X.deckTake?X.deckTake(kind,src,Math.min(cfg.n,src.length)):shuffle(src).slice(0,Math.min(cfg.n,src.length))).map(function(it){var ord=shuffle([0,1,2,3]);return {c:it.c,q:it.q,o:ord.map(function(k){return it.o[k];}),a:ord.indexOf(it.a),f:it.f};});
     var sc={},streak={},idx=0;online().forEach(function(p){sc[p.n]=0;});board=boardList(sc);
     function ask(){
       clearT();var it=pool[idx],ends=Date.now()+cfg.sec*1000,ans={};

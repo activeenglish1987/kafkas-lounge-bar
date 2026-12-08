@@ -281,18 +281,38 @@ function dSpread(a){
 X.deckArr=function(key,arr){
   arr=(arr||[]).slice();if(!arr.length)return arr;
   var s=deckSeen(),L=s[key];if(!Array.isArray(L))L=s[key]=[];
-  var S={};L.forEach(function(h){S[h]=1;});
+  var S={};L.forEach(function(h,i){S[h]=i+1;});
   var un=[],sn=[],dup={};arr.forEach(function(x){var h=dHash(x);if(dup[h])return;dup[h]=1;(S[h]?sn:un).push(x);});
-  if(!un.length){s[key]=[];un=sn;sn=[];} /* hepsi görüldü: deste baştan, yeni sırayla */
   var kh=0;for(var i=0;i<key.length;i++)kh=(kh*31+key.charCodeAt(i))|0;
   var seed=((X.nightSeed()*7919)^kh^(L.length*2654435761))>>>0;
-  var ord=dSpread(X.dshuf(un,seed)).concat(X.dshuf(sn,seed+1));
+  /* görülmeyenler önce; hepsi görüldüyse EN ESKİ görülen önce (liste silinmez → ekranlar arası birleşir, kayıp olmaz) */
+  sn.sort(function(a,b){return S[dHash(a)]-S[dHash(b)];});
+  var ord=dSpread(X.dshuf(un,seed)).concat(dSpread(sn));
   deckCur[key]=ord;return ord;
 };
+function seenPush(key,hs){
+  var s=deckSeen();if(!Array.isArray(s[key]))s[key]=[];var L=s[key],ch=false;
+  hs.forEach(function(h){var k=L.indexOf(h);if(k===L.length-1&&k>-1)return;if(k>-1)L.splice(k,1);L.push(h);ch=true;});
+  if(L.length>2500)L.splice(0,L.length-2500);
+  if(ch)saveN();
+}
 X.deckUse=function(key,i){
-  var o=deckCur[key];if(!o||!o.length)return;var h=dHash(o[(i|0)%o.length]),s=deckSeen();
-  if(!Array.isArray(s[key]))s[key]=[];if(s[key].indexOf(h)<0){s[key].push(h);if(s[key].length>1500)s[key].shift();saveN();}
+  var o=deckCur[key];if(!o||!o.length)return;seenPush(key,[dHash(o[(i|0)%o.length])]);
 };
+/* bir oyunluk soru seti: görülmemişlerden n tane, hepsi hemen "görüldü" */
+X.deckTake=function(key,arr,n){var o=X.deckArr(key,arr).slice(0,n);seenPush(key,o.map(dHash));return o;};
+X.seenGet=function(key){var L=deckSeen()[key];return Array.isArray(L)?L.slice():[];};
+X.seenAdd=function(key,hs){if(hs&&hs.length)seenPush(key,hs.map(String));};
+/* gece kaydı ekranlar arasında BİRLEŞİR: görülen kartlar, kazançlar asla geri gitmez */
+function mergeSeen(v){
+  var mine=N&&N.seen&&N.seenN===X.nightSeed()?N.seen:null,more=false;
+  if(!v.seen||v.seenN!==X.nightSeed()){v.seen=mine||{};v.seenN=X.nightSeed();return !!mine&&Object.keys(mine).length>0;}
+  if(!mine)return false;
+  Object.keys(mine).forEach(function(k){var a=Array.isArray(v.seen[k])?v.seen[k]:(v.seen[k]=[]),S={};a.forEach(function(h){S[h]=1;});
+    (Array.isArray(mine[k])?mine[k]:[]).forEach(function(h){if(!S[h]){a.push(h);S[h]=1;more=true;}});});
+  return more;
+}
+X.mergeSeen=mergeSeen;
 /* masa: oyuncular + ev sahipleri (karşılamada selamlanmaz, kartın altında imza) */
 X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);N.guests=gs;N.hosts=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
   gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});saveN();paintNight();};
@@ -412,7 +432,7 @@ function paintSig(){var b=book();if(!b.length||N.guests.length){isig.style.displ
 paintSig();setInterval(function(){if(X.idleOn())paintSig();},11500);
 paintNight();
 /* diğer ekrandan gelen gece durumu (misafirler, skorlar, fişler) */
-X.setNight=function(v){if(!v||!Array.isArray(v.guests))return;N=v;["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];save("klb.night",N);paintNight();};
+X.setNight=function(v){if(!v||!Array.isArray(v.guests))return;var more=mergeSeen(v);N=v;if(more)setTimeout(saveN,300);["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];save("klb.night",N);paintNight();};
 
 /* ---------- bekleme ekranı: misafirlere isimli karşılama ---------- */
 var WPN='<div class="wpn"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="wk"></div><div class="wn"></div><div class="wd"><i></i></div><div class="ws"></div><div class="wr">Rezerve · Özel Masa</div></div>';
@@ -686,7 +706,7 @@ function gSinema(){
     function build(){
       var out=[];cfg.cats.forEach(function(c){["k","o","z"].forEach(function(lv){if(cfg.lvl!=="mix"&&cfg.lvl!==lv)return;
         SIN[c][lv].forEach(function(t){out.push({c:c,t:t,lv:lv,p:lv==="k"?1:(lv==="o"?2:3)});});});});
-      out=shuffle(out);var rules=shuffle(SINRULE),ri=0;
+      if(X.deckArr){var byT={};out.forEach(function(o){byT[o.t]=o;});out=X.deckArr("sinema",out.map(function(o){return o.t;})).map(function(t){return byT[t];});}else out=shuffle(out);var rules=shuffle(SINRULE),ri=0;
       out.forEach(function(it,i){var r=Math.random();if(!cfg.rule||i<2)return;if(r<.14)it.rule=rules[ri++%rules.length];else if(r>.92)it.gold=true;});
       return out;
     }
@@ -721,7 +741,7 @@ function gSinema(){
     }
     function pips(){var h='<span>Pas</span>';for(var i=0;i<3;i++)h+='<i'+(i<passes?' class="on"':'')+'></i>';return h;}
     function card(){
-      cur=deck[di%deck.length];var t=teams[ti],words=cur.t.split(/\s+/).length;
+      cur=deck[di%deck.length];if(X.deckUse)X.deckUse("sinema",di);var t=teams[ti],words=cur.t.split(/\s+/).length;
       var badge=(cur.gold?'<span class="sb gold">Altın kart · ×2</span>':'')+'<span class="sb lv'+cur.lv+'">'+(cur.lv==="k"?"Kolay":(cur.lv==="o"?"Orta":"Zor"))+' · '+cur.p+' puan</span>';
       keepFocus(function(){
       $("#gbody").innerHTML='<div class="sinhud"><div class="sh-t"><i class="tdot" style="background:'+t.col+'"></i><span>'+esc(t.n)+'</span><b id="rsc">'+rs+'</b><em id="gain"></em></div>'+

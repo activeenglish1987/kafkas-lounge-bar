@@ -937,7 +937,7 @@ function quizGame(kind,direct){
   function begin(teams){
     save("klb.cfg."+kind,cfg);
     var src=(cfg.cat==="Hepsi"||isFilm)?all:all.filter(function(x){return x.c===cfg.cat;});
-    var pool=shuffle(src).slice(0,Math.min(cfg.n,src.length)).map(function(it){
+    var pool=(X.deckTake?X.deckTake(kind,src,Math.min(cfg.n,src.length)):shuffle(src).slice(0,Math.min(cfg.n,src.length))).map(function(it){
       var ord=shuffle([0,1,2,3]);return {c:it.c,q:it.q,o:ord.map(function(k){return it.o[k];}),a:ord.indexOf(it.a),f:it.f};});
     var idx=0,ti=0,done=false;
     function paint(){
