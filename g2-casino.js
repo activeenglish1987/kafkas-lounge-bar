@@ -201,6 +201,8 @@ var RL={
   near:["Çok yakındı! Top bir gözle kaçtı.","Bir göz ötede! Az kalsın."],
   idle:["Masa sizi bekliyor.","Kırmızı ısınıyor bu akşam.","Son beş turda siyah ağır bastı, söyleyeyim.","Tek sayıya oynayan cesaret ister.","Sıfır uzun zamandır gelmedi…"]};
 function fill(s,n){return s.replace("{n}",n);}
+/* masadan başlıktan çıkılırsa açık bahisler sahibine döner */
+var rlOut=null;X.onStop(function(){if(rlOut){var f=rlOut;rlOut=null;f();}});
 function gRulet(){
   if(CZ.need(gRulet,1))return;
   document.body.classList.add("g2casino");
@@ -331,7 +333,7 @@ function gRulet(){
     var hit=$('#rboard [data-sp="n'+res+'"]');if(hit){hit.classList.add("hit");hit.insertAdjacentHTML("beforeend",'<span class="dolly drop"></span>');}dolly=res;
     later(function(){G2.snd("chip",.5);},380);
     /* süpürme ve ödeme: bahis yerindeki fişlere göre */
-    var spot={};bets.forEach(function(b){var m=rWin(b.s,res,mode,lit);var o=spot[b.s]||(spot[b.s]={w:0,a:0});o.a+=b.a;if(m)o.w+=b.a*m;});
+    var spot={};bets.forEach(function(b){var m=rWin(b.s,res,mode,lit);var o=spot[b.s]||(spot[b.s]={w:0,a:0});o.a+=b.a;if(m)o.w+=b.a*m;});bets=[];
     later(function(){var sw=0;Object.keys(spot).forEach(function(s){if(spot[s].w)return;var e=$('#rboard [data-sp="'+s+'"] .stk');if(e){e.classList.add("sw");sw++;}});
       if(sw){G2.snd("handle",.6);later(function(){G2.snd("chips",.45);},260);}},700);
     var payAt=1500;Object.keys(spot).filter(function(s){return spot[s].w;}).forEach(function(s,i){later(function(){var c=$('#rboard [data-sp="'+s+'"]');if(!c)return;
@@ -349,7 +351,7 @@ function gRulet(){
     },payAt+nWin*320+300);
   }
   var lastRes=null;
-  function end(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];CZ.endTable("Rulet",names,gRulet);}
+  function end(){rlOut=null;bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];CZ.endTable("Rulet",names,gRulet);}
   /* ---- telefonlar ---- */
   G2.phoneGame("rulet");
   G2.ph.on("ramt",function(p,c){var v=+c.v;if(DEN.indexOf(v)>-1){pAmt[p.n]=v;phones();}});
@@ -362,7 +364,7 @@ function gRulet(){
   function phones(){
     names.forEach(function(n){var p=CZ.phoneOf(n);if(!p)return;
       var my=bets.filter(function(b){return b.n===n;}),a=pAmt[n]||10,u;
-      if(busy){var res=lastRes&&lastRes.done;u={k:"Rulet",t:"Top dönüyor…",bal:X.chips(n),s:"Bahisler kapandı. İyi şanslar!",list:my.map(function(b){return [sName(b.s),tl(b.a)];})};}
+      if(busy&&!late){var res=lastRes&&lastRes.done;u={k:"Rulet",t:"Top dönüyor…",bal:X.chips(n),s:"Bahisler kapandı. İyi şanslar!",list:my.map(function(b){return [sName(b.s),tl(b.a)];})};}
       else{
         var ch=function(s){return {l:OUT[s][0],k:"rbet",v:s,s:s==="rd"?"red":(s==="bk"?"blk":"")};};
         var cells=[{l:"0",k:"rbet",v:"n0",s:"grn"}];for(var i=1;i<=36;i++)cells.push({l:""+i,k:"rbet",v:"n"+i,s:rc(i)==="r"?"red":"blk"});
@@ -373,8 +375,9 @@ function gRulet(){
         u.rows.push([{l:"Geri al",k:"rundo"},{l:ready[n]?"Hazırsın ✓":"Hazırım ✓",k:"rrdy",s:"ok",dis:!my.length||!!ready[n]}]);
       }
       G2.ph.priv(p.id,{ui:u});});
-    G2.ph.set({type:"msg",title:"Şimşek Rulet",k:"Rulet",text:busy?"Top dönüyor…":"Bahisler açık",sub:"Bahislerini telefondan koy."});
+    G2.ph.set({type:"msg",title:"Şimşek Rulet",k:"Rulet",text:busy&&!late?"Top dönüyor…":"Bahisler açık",sub:"Bahislerini telefondan koy."});
   }
+  rlOut=function(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];};
   G2.amb(true);
   G2.splash("Kafkas Kumarhanesi","Şimşek Rulet",mode==="l"?"Tek sayıya şimşek çakarsa 500 kata kadar.":"Klasik Avrupa ruleti.",function(){},1900);
   frame();CZ.talk(G2.pick(RL.open));

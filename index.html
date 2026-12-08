@@ -663,7 +663,7 @@ function femV(){
 function say(t){if(X.quiet&&X.quiet())return;if(X.vsay&&X.vsay(t))return;
   var v=TTS?femV():false;
   if(!v&&X.vpart&&X.vpart(t))return; /* kadın sistem sesi yoksa: kayıtlı cümleler Emel'le, gerisi yalnızca yazıda */
-  if(v===false)return;
+  if(!v)return; /* ses listesi gelmemişse de sus: varsayılan ses erkek olabilir */
   try{if(X.vstop)X.vstop();var u=new SpeechSynthesisUtterance(t);u.lang="tr-TR";if(v)u.voice=v;u.rate=.93;u.pitch=1.03;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 function hush(){if(X.vstop)X.vstop();if(!TTS)return;try{speechSynthesis.cancel();}catch(e){}}
 try{if(TTS)speechSynthesis.getVoices();}catch(e){}

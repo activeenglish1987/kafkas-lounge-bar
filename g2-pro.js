@@ -27,7 +27,7 @@ var css=mk("style");css.textContent=[
 ".stk.pay em{background:#7a5a17;color:#fff6dc;box-shadow:0 0 .6rem rgba(243,217,160,.8)}",
 ".rbd button.paid{box-shadow:inset 0 0 0 2px #f3d9a0,0 0 1.1rem rgba(243,217,160,.55);z-index:5}",
 /* blackjack: çeşki (füme akrilik kutu, içinde 6 deste) ve kart oradan kayar */
-"#bjt{position:relative}#bjt .shoe{display:block;position:absolute;left:61%;right:auto;top:.9rem;width:3.6rem;height:2.7rem;transform:perspective(20rem) rotateX(26deg) rotate(-6deg);border-radius:.3rem .3rem .5rem .5rem;background:linear-gradient(180deg,rgba(34,34,40,.93),rgba(6,6,8,.97));box-shadow:0 .55rem 1rem rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.2),inset 0 .3rem .4rem rgba(255,255,255,.08);z-index:2}",
+"#bjt{position:relative}#bjt .shoe{display:block;position:absolute;left:auto;right:1.2rem;top:.9rem;width:3.6rem;height:2.7rem;transform:perspective(20rem) rotateX(26deg) rotate(-6deg);border-radius:.3rem .3rem .5rem .5rem;background:linear-gradient(180deg,rgba(34,34,40,.93),rgba(6,6,8,.97));box-shadow:0 .55rem 1rem rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.2),inset 0 .3rem .4rem rgba(255,255,255,.08);z-index:2}",
 "#bjt .shoe::before{content:'';position:absolute;left:.38rem;right:.38rem;top:.32rem;bottom:.62rem;border-radius:.12rem;background:repeating-linear-gradient(0deg,#f4efe4 0 1px,#cfc8b8 1px 2px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}",
 "#bjt .shoe::after{content:'';position:absolute;left:.55rem;right:.55rem;top:auto;bottom:.14rem;height:.52rem;border-radius:.1rem;background:repeating-linear-gradient(45deg,#6d1a25 0 3px,#5a1520 3px 6px);box-shadow:0 0 0 1px #c9a25a}",
 /* blackjack: kart çeşkiden kayar */
@@ -48,8 +48,9 @@ if(window.MutationObserver)new MutationObserver(function(ms){
 /* ---------- gerçek sesler ---------- */
 var A=X.audio,SB="casino/sfx/",BUF={},ASK={},INFO=null;
 function ac(){return A&&A.on()?A.ac():null;}
+var HAVE={applause_big:1,applause_small:1,card_deal_shoe:1,casino_amb:1,coins_payout:1,coins_small:1,dice_cup:1,drumroll:1,gameshow_buzzer:1,gameshow_correct:1,gavel:1,heartbeat:1,night_amb:1};
 function get(n){
-  if(BUF[n])return BUF[n];var c=A&&A.ac();if(!c||ASK[n])return null;ASK[n]=1;
+  if(BUF[n])return BUF[n];if(!HAVE[n])return null;var c=A&&A.ac();if(!c||ASK[n])return null;ASK[n]=1;
   fetch(SB+n+".mp3").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();})
     .then(function(b){return new Promise(function(ok,no){c.decodeAudioData(b,ok,no);});}).then(function(b){BUF[n]=b;},function(){});
   return null;
@@ -77,6 +78,7 @@ document.addEventListener("pointerdown",function f(){if(!A||!A.ac())return;warm(
 /* rulet: tek kayıt (top döner → yavaşlar → düşer). sfx.json'daki drop = kaydın içinde topun cebe düştüğü an */
 var rl=null;
 function rlStop(f){if(rl){rl.stop(f);rl=null;}}
+X.onStop(function(){rlStop(.3);});
 function rlEnd(sec){var me=rl;setTimeout(function(){if(rl===me){me.stop(.8);rl=null;}},(sec+2.5)*1000);}
 var base=X.sfx;
 X.sfx=function(n,v){
@@ -113,7 +115,7 @@ var jcss=mk("style");jcss.textContent=[
 ".jqc{display:flex;align-items:center;gap:1.1rem;margin:1rem auto 0;max-width:44rem;padding:.9rem 1.1rem;border:1px solid rgba(201,162,90,.55);border-radius:1rem;background:linear-gradient(180deg,rgba(40,26,14,.85),rgba(20,12,6,.9));text-align:left}",
 ".jqc .qr{flex:0 0 auto;width:8.5rem;height:8.5rem;background:#fff;border-radius:.5rem;padding:.3rem}.jqc .qr svg{width:100%;height:100%;display:block}",
 ".jqc h5{margin:0 0 .3rem;font:600 1.15rem Georgia,serif;color:#f3d9a0;letter-spacing:.02em}.jqc p{margin:0;color:#e8dcc4;font-size:.95rem;line-height:1.45}.jqc .n{margin-top:.45rem;color:#9fd3a8;font-size:.85rem}",
-"@media(max-width:600px){.jqc{flex-direction:column;text-align:center}.gbar .jq span{display:none}}"
+"@media(max-width:600px){.jqc{flex-direction:column;text-align:center}}@media(max-width:900px){.gbar .jq span{display:none}}"
 ].join("\n");document.head.appendChild(jcss);
 function jHas(){return !!(X.guestQR&&X.guestHas&&X.guestHas());}
 function jText(){var g=X.curGame?X.curGame():null,ph=g&&((X.phoneGame&&X.phoneGame(g))||["bj","rulet","poker","emoji","quiz","slot"].indexOf(g)>-1);
