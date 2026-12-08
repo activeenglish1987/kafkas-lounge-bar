@@ -444,7 +444,7 @@ document.body.appendChild(fov);
 var hv=$("#heroVid");
 function heroSync(){
   if(!hv)return;
-  var want=!document.hidden&&!X.idleOn()&&!fov.classList.contains("on")&&!$("#gameov").classList.contains("on")&&hv.getClientRects().length>0;
+  var want=performance.now()>8000&&!document.hidden&&!X.idleOn()&&!fov.classList.contains("on")&&!$("#gameov").classList.contains("on")&&hv.getClientRects().length>0;
   if(want){if(hv.paused){try{var p=hv.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}}
   else if(!hv.paused){try{hv.pause();}catch(e){}}
 }
@@ -1044,7 +1044,8 @@ X.renderGames();X.paintSug();
       if(Date.now()-(+sessionStorage.getItem("klb.updT")||0)<120000)return;
       sessionStorage.setItem("klb.updT",String(Date.now()));sessionStorage.setItem("klb.updIdle",X.idleOn()?"1":"");
     }catch(e){}
-    location.reload();
+    try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){if(X.vFree)X.vFree(v);});}catch(e){}
+    setTimeout(function(){location.reload();},1500); /* TV: eski çözücüler bırakılmadan yeni sayfa video açınca çekirdek çöküyordu */
   }
   function check(){
     if(document.hidden)return Promise.resolve();
@@ -1061,7 +1062,7 @@ X.renderGames();X.paintSug();
   setTimeout(check,25000);setInterval(check,180000);setInterval(apply,15000);
   window.addEventListener("online",function(){setTimeout(check,5000);});
   X.updCheck=check;X.updState=function(){return {base:base,pending:pending,busy:busy()};};
-  try{if(sessionStorage.getItem("klb.updIdle")){sessionStorage.removeItem("klb.updIdle");setTimeout(function(){if(X.showIdle)X.showIdle();},1200);}}catch(e){}
+  try{if(sessionStorage.getItem("klb.updIdle")){sessionStorage.removeItem("klb.updIdle");setTimeout(function(){if(X.showIdle)X.showIdle();},8000);}}catch(e){}
 })();
 /* ================= IŞIK & GÜÇ: gerçek Tapo prizleri =================
    Yalnızca tablet uygulaması 1.3+ içinde çalışır (window.KLBTapo köprüsü). Prizlere tablet ev ağından bağlanır;
@@ -1570,8 +1571,13 @@ X.renderGames();X.paintSug();
       if(document.body.classList.contains("tvmode")){var f=$(".ytr",qr);if(f)try{f.focus();}catch(e){}}
     });
   }
-  $("#ytQgo").onclick=doSearch;
-  qi.addEventListener("keydown",function(e){if(e.key==="Enter"||e.keyCode===13){e.preventDefault();qi.blur();doSearch();}});
+  $("#ytQgo").onclick=function(){lastQ=qi.value.trim();doSearch();};
+  var lastQ="",qT=0;
+  function autoQ(){var v=qi.value.trim();if(v&&v!==lastQ){lastQ=v;doSearch();}}
+  qi.addEventListener("keydown",function(e){if(e.key==="Enter"||e.keyCode===13||e.keyCode===66){e.preventDefault();lastQ=qi.value.trim();qi.blur();doSearch();}});
+  /* TV klavyesi "Ara/Bitti" tuşunda her zaman Enter göndermez: yazı değişip durunca ve klavye kapanınca kendisi arar */
+  qi.addEventListener("change",autoQ);
+  qi.addEventListener("input",function(){clearTimeout(qT);if(document.body.classList.contains("tvmode"))qT=setTimeout(autoQ,1600);});
   X.ytSync=ytSync;X.ytSrc=ytSrc;X.ytGo=ytGo;X.ytStep=ytStep;X.ytApp=ytApp;
   X.ytFull=function(on){full=!!on&&J.src==="yt";if(full&&!J.playing){J.playing=true;X.paintJuke();}else ytSync();};
   X.ytBack=function(){if(mode==="full"){full=false;ytSync();return true;}return false;};
