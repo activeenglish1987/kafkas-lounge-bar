@@ -414,7 +414,7 @@ var wStep=0,wSec=0,wWas=false,wG=[],wP=[];
 function welCard(){
   /* ev sahipleri oyuncudur ama karşılama kartı yalnızca misafirleri selamlar */
   var hs=N.hosts||[],g=N.guests.filter(function(x){return hs.indexOf(x)<0;});if(!g.length)g=N.guests;
-  var one=g.length===1,i=wStep++;
+  var one=g.length===1,i=X.slotOf(12000);
   if(i===0||one||i%2===0){
     var s=wG[(one?i:Math.floor(i/2))%wG.length];if(Array.isArray(s))s=s[one?1:0];
     return {k:one?"Hoş geldin":"Hoş geldiniz",n:joinNames(g),s:s};
@@ -494,9 +494,9 @@ $("#ngEdit").onclick=function(){var was=N.guests.slice();editGuests(function(){
 setInterval(function(){
   var on=X.idleOn()&&N.guests.length>0;
   if(!on){if(wWas){wWas=false;iwel.classList.remove("on");}return;}
-  if(!wWas){wWas=true;wStep=0;wSec=0;wG=[WG[0]].concat(shuffle(WG.slice(1)));wP=shuffle(WP.slice());setTimeout(function(){if(X.idleOn()&&N.guests.length)welPaint();},1200);return;}
+  if(!wWas){wWas=true;wStep=0;wSec=X.slotOf(12000);wG=[WG[0]].concat(X.dshuf(WG.slice(1),X.nightSeed()));wP=X.dshuf(WP.slice(),X.nightSeed()+7);setTimeout(function(){if(X.idleOn()&&N.guests.length)welPaint();},1200);return;}
   welFit();
-  if(++wSec>=11){wSec=0;welNext();}
+  var wsl=X.slotOf(12000);if(wsl!==wSec){wSec=wsl;welNext();}
 },1000);
 
 /* ================= YENİ OYUNLAR ================= */
