@@ -251,6 +251,17 @@ if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
 ["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
 function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} /* 16 saatlik süre son hareketten sayılır */
 X.guests=function(){return N.guests.slice();};
+/* Gecelik deste: her oyunun kartları gece boyu tek sırada döner; oyun yeniden açılınca kaldığı yerden devam eder.
+   Sıra gecenin tohumundan (her ekranda aynı), ilerleme gece kaydında (ekranlar arasında eşitlenir) → aynı gece aynı kart gelmez. */
+var deckBase={};
+function deckSeen(){if(!N.seen||N.seenN!==X.nightSeed()){N.seen={};N.seenN=X.nightSeed();}return N.seen;}
+X.deckArr=function(key,arr){
+  arr=(arr||[]).slice();if(!arr.length)return arr;
+  var h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;
+  var ord=X.dshuf(arr,((X.nightSeed()*7919)^h)>>>0),b=(deckSeen()[key]|0)%ord.length;deckBase[key]=b;
+  return ord.slice(b).concat(ord.slice(0,b));
+};
+X.deckUse=function(key,i){var s=deckSeen(),v=(deckBase[key]|0)+(i|0)+1;if((s[key]|0)<v){s[key]=v;saveN();}};
 /* masa: oyuncular + ev sahipleri (karşılamada selamlanmaz, kartın altında imza) */
 X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);N.guests=gs;N.hosts=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
   gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});saveN();paintNight();};
@@ -686,9 +697,8 @@ function gSinema(){
         '<div class="sh-c'+(time<=10?" hot":"")+'"><b id="tm">'+time+'</b><small>sn</small></div><div class="sh-p">'+pips()+'</div></div>'+
         '<div class="tbar"><i id="tb" style="width:'+(100*time/cfg.sec)+'%"></i></div>'+
         '<button type="button" class="sincard hold'+(cur.gold?" gold":"")+'" id="pk" style="--tc:'+t.col+'"><span class="sbs">'+badge+'</span>'+
-          (cur.rule?'<span class="srule"><small>Gizli kural · +1 puan</small>'+esc(cur.rule)+'</span>':'')+
           '<span class="sface fr"><span class="eye">'+EYE+'</span><span class="sh">Basılı tut, kartı gör</span><span class="ss">Yalnızca anlatan baksın</span></span>'+
-          '<span class="sface bk"><span class="sct">'+esc(cur.c)+'</span><span class="stt">'+esc(cur.t)+'</span><span class="swc">'+words+' kelime · '+esc(SIN[cur.c].g)+'</span></span>'+
+          '<span class="sface bk"><span class="sct">'+esc(cur.c)+'</span><span class="stt">'+esc(cur.t)+'</span><span class="swc">'+words+' kelime · '+esc(SIN[cur.c].g)+'</span>'+(cur.rule?'<span class="srule"><small>Gizli kural · +1 puan</small>'+esc(cur.rule)+'</span>':'')+'</span>'+
         '</button>'+
         '<div class="brow sinbtn"><button class="b ox lg" id="pas">Pas <small>'+passes+' hak</small></button><button class="b ok lg" id="dogru">Anladı ✓</button></div>'+
         '<div class="brow" style="margin-top:.6rem"><button class="b sm" id="stopg">Turu bitir</button></div>';
@@ -745,12 +755,12 @@ function gSinema(){
 function gBenHic(){
   var cfg=load("klb.cfg.benhic",{mod:"mix"});if(["masum","mix","cesur"].indexOf(cfg.mod)<0)cfg.mod="mix";
   var G=X.guests(),idx=0,pool=[];
-  function build(){pool=shuffle(cfg.mod==="masum"?BENHIC:(cfg.mod==="cesur"?BENHIC2:BENHIC.concat(BENHIC2)));idx=0;}
+  function build(){var KD=window.KLB||{},b1=BENHIC.concat(KD.benhic1||[]),b2=BENHIC2.concat(KD.benhic2||[]);pool=X.deckArr("benhic-"+cfg.mod,cfg.mod==="masum"?b1:(cfg.mod==="cesur"?b2:b1.concat(b2)));idx=0;}
   function card(){
     clearAll();var reader=G.length?G[idx%G.length]:"";
     keepFocus(function(){
     $("#gbody").innerHTML='<div class="chips bhmod" id="bhm"></div><div class="bigcard"><div class="k">Ben hiç… · '+(idx+1)+'. itiraf</div>'+(reader?'<div class="turn">Okuyan: '+esc(reader)+'</div>':'')+
-      '<div class="q">… '+esc(pool[idx%pool.length])+'</div><div class="count3 bhc" id="c3"></div><div class="fun" id="bf">Yüksek sesle okunsun. Geri sayım bitince yapmış olan herkes aynı anda kadehini kaldırsın.</div></div>'+
+      '<div class="q">… '+esc((X.deckUse("benhic-"+cfg.mod,idx),pool[idx%pool.length]))+'</div><div class="count3 bhc" id="c3"></div><div class="fun" id="bf">Yüksek sesle okunsun. Geri sayım bitince yapmış olan herkes aynı anda kadehini kaldırsın.</div></div>'+
       '<div class="brow" style="margin-top:1.1rem"><button class="b ox lg" id="kgo">3 · 2 · 1 Kadehler!</button><button class="b primary lg" id="nx">Sonraki</button></div>';
     });
     X.chipRow($("#bhm"),[{l:"Masum",v:"masum"},{l:"Karışık",v:"mix"},{l:"Cesur",v:"cesur"}],cfg.mod,function(v){cfg.mod=v;save("klb.cfg.benhic",cfg);build();card();});
@@ -1608,7 +1618,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
   var B=window.KLBTapo;if(!(B&&typeof B.pull==="function"))return;
   var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,ridN=0,lastN=null;
   var view={tab:"salon",g:null,n:null},scr={idle:false,fire:false};
-  var NOMIRROR={mafya:1}; /* gizli roller: diğer ekranda gösterilmez */
+  var NOMIRROR={mafya:1,sinema:1,tabu:1}; /* gizli roller / gizli kelime: diğer ekranlarda (TV) açılmaz, yalnızca oynanan cihazda */
   function J(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
   function rid(){return Date.now().toString(36)+"-"+(++ridN);} /* Math.random yok: tohumlu diziyi bozmasın */
   function put(n,v){if(applying)return;try{B.put(n,JSON.stringify(v));}catch(e){}}

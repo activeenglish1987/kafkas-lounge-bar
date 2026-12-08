@@ -261,8 +261,8 @@ var DARES=["Bir yudum alsın.","Masaya bir şarkı söylesin.","Bir sonraki turu
 function phoneKim(orig){
   lobby({title:"Kim Daha…?",k:"Kim Daha…? · telefonla",q:"Gizli oylama",fun:"Ekran soruyu sorar, herkes telefonundan gizlice birini seçer. Kimin kime oy verdiği görünmez; sonuç masayı yakar.",min:2,classic:function(){orig(false);},start:begin});
   function begin(){
-    var pool=shuffle(D.kim||[]),idx=0;
-    function round(){
+    var pool=X.deckArr?X.deckArr("kim",D.kim||[]):shuffle(D.kim||[]),idx=0;
+    function round(){if(X.deckUse)X.deckUse("kim",idx);
       var names=uniq(X.phoneNames().concat(X.guests?X.guests():[]));
       runVote({title:"Kim Daha…?",k:"Masada kim daha… · "+(idx+1),text:"… "+pool[idx%pool.length],opts:names,sec:25,anon:true,onDone:function(res,win){
         var w=win.map(function(i){return names[i];}),d=DARES[Math.floor(Math.random()*DARES.length)];
@@ -282,9 +282,9 @@ function uniq(a){var o=[];a.forEach(function(x){if(x&&o.indexOf(x)<0)o.push(x);}
 function phoneWyr(orig){
   lobby({title:"Bu mu, Şu mu?",k:"Bu mu, Şu mu? · telefonla",q:"Masa ikiye bölünsün",fun:"Herkes telefonundan tarafını seçer. Kim hangi tarafta, ekranda görünür; azınlık kendini savunur.",min:2,classic:function(){orig(false);},start:begin});
   function begin(){
-    var pool=shuffle(D.wyr||[]),idx=0;
+    var pool=X.deckArr?X.deckArr("wyr",D.wyr||[]):shuffle(D.wyr||[]),idx=0;
     function round(){
-      var it=pool[idx%pool.length];
+      var it=pool[idx%pool.length];if(X.deckUse)X.deckUse("wyr",idx);
       runVote({title:"Bu mu, Şu mu?",k:"İkilem · "+(idx+1),text:it[0]+"  ya da  "+it[1]+"?",opts:[it[0],it[1]],sec:20,anon:false,onDone:function(res){
         var a=res[0].c,b=res[1].c,msg;
         if(!a&&!b)msg="Kimse seçmedi";else if(!a||!b)msg="Oy birliği!";else if(a===b)msg="Masa tam ikiye bölündü!";
@@ -345,7 +345,7 @@ function phoneTabu(orig){
     X.chipRow($("#tsec"),[{l:"60 sn",v:60},{l:"90 sn",v:90},{l:"120 sn",v:120}],cfg.sec,function(v){cfg.sec=v;});
     var n=mk("div","fun",'Telefonu olan anlatıcının kartı kendi telefonuna gelir; ekranda kelime görünmez. Telefonu yoksa kart ekranda çıkar.');n.style.marginTop=".6rem";w.appendChild(n);}},function(teams){
     save("klb.cfg.tabu",cfg);
-    var pool=shuffle(D.tabu||[]),idx=0,ti=0,rs=0,time=0,turnIx=teams.map(function(){return 0;}),teller=null,iv=null;
+    var pool=X.deckArr?X.deckArr("tabu",D.tabu||[]):shuffle(D.tabu||[]),idx=0,ti=0,rs=0,time=0,turnIx=teams.map(function(){return 0;}),teller=null,iv=null;
     function pickTeller(t){
       var mem=(t.m||[]).map(byName).filter(function(p){return p&&Date.now()-(p.seen||0)<45000;});
       if(!mem.length)return null;var p=mem[turnIx[ti]%mem.length];turnIx[ti]++;return p;
@@ -360,7 +360,7 @@ function phoneTabu(orig){
       iv=every(function(){time--;var tm=$("#tm"),tb=$("#tb");if(tm)tm.textContent=time;if(tb)tb.style.width=(100*time/cfg.sec)+"%";if(time>0&&time<=5)sfx("beep");if(time<=0)endRound();},1000);}
     function hit(ok){if(!game)return;if(ok){sfx("ok");rs++;}else sfx("pass");idx++;card();}
     function card(){
-      var it=pool[idx%pool.length],ends=Date.now()+time*1000;
+      var it=pool[idx%pool.length],ends=Date.now()+time*1000;if(X.deckUse)X.deckUse("tabu",idx);
       var pv={};if(teller)pv[teller.id]={tabu:{w:it[0],bans:it[1],team:teams[ti].n}};
       setGame({type:"msg",title:"Tabu",k:teams[ti].n+" · "+rs+" doğru",text:teller?teller.n+" anlatıyor":"Ekrandaki kelime",sub:"Tahmin et!",ends:ends,total:cfg.sec},pv,function(op,p,c){
         if(op!=="tabu"||!teller||p.id!==teller.id)return null;hit(c.r==="ok");return {ok:true};});

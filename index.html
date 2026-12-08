@@ -601,6 +601,7 @@ body{background:
 
 <script src="games-data.js"></script>
 <script src="games2-data.js"></script>
+<script src="games3-data.js"></script>
 <script>
 (function(){
 "use strict";
@@ -881,7 +882,7 @@ function confetti(){
 /* ---- Kadeh Çarkı ---- */
 var CARK=[],CARKL=null,wheelRot=0,wheelBusy=false,wheelWin=-1;
 function gCark(){
-  CARK=shuffle(D.cark).slice(0,12);CARKL=null;wheelWin=-1;
+  CARK=(X.deckArr?X.deckArr("cark"+(D.cark===D.carkAile?"A":""),D.cark):shuffle(D.cark)).slice(0,12);if(X.deckUse)X.deckUse("cark"+(D.cark===D.carkAile?"A":""),11);CARKL=null;wheelWin=-1;
   $("#gbody").innerHTML='<div class="wheelwrap"><div class="wheelbox"><canvas id="wc" width="1120" height="1120"></canvas><div class="wheelptr" id="wptr"></div><div class="wheelhub" id="hub">ÇEVİR</div></div><div class="wresult" id="wres">Çarkı çevir.</div><div class="brow"><button class="b primary lg" id="spin">Çarkı çevir</button><button class="b" id="mix">Görevleri değiştir</button></div></div>';
   wheelBusy=false;drawWheel();$("#spin").onclick=spinWheel;$("#hub").onclick=spinWheel;$("#mix").onclick=function(){if(!wheelBusy){sfx("flip");gCark();}};
 }
@@ -973,7 +974,7 @@ function gTabu(){
   teamSetup({min:2,extra:function(w){var r=mk("div","srow",'<div class="slab">Tur süresi</div><div class="chips" id="tsec"></div>');w.appendChild(r);
     chipRow($("#tsec"),[{l:"60 sn",v:60},{l:"90 sn",v:90},{l:"120 sn",v:120}],cfg.sec,function(v){cfg.sec=v;});}},function(teams){
     save("klb.cfg.tabu",cfg);
-    var pool=shuffle(D.tabu),idx=0,ti=0,rs=0,time=0;
+    var pool=X.deckArr?X.deckArr("tabu",D.tabu):shuffle(D.tabu),idx=0,ti=0,rs=0,time=0;
     function ready(){
       clearInterval(gTimer);gTimer=null;
       $("#gbody").innerHTML=scoreHTML(teams,ti)+'<div class="bigcard"><div class="k">Sıradaki tur</div><div class="q">'+esc(teams[ti].n)+'</div><div class="fun">Anlatan ekranı alsın; takımı karşısına geçsin. '+cfg.sec+' saniye.</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="rgo">Turu başlat</button><button class="b" id="tend">Oyunu bitir</button></div>';
@@ -982,7 +983,7 @@ function gTabu(){
     function round(){rs=0;time=cfg.sec;card();
       gTimer=setInterval(function(){time--;var tm=$("#tm"),tb=$("#tb");if(tm)tm.textContent=time;if(tb)tb.style.width=(100*time/cfg.sec)+"%";if(time>0&&time<=5)sfx("beep");else if(time>5&&time<=10)sfx("tense");if(time<=0)endRound();},1000);}
     function card(){
-      var it=pool[idx%pool.length];
+      var it=pool[idx%pool.length];if(X.deckUse)X.deckUse("tabu",idx);
       $("#gbody").innerHTML='<div class="score"><div class="sc act"><span class="n">'+esc(teams[ti].n)+'</span><span class="p" id="sc">'+rs+'</span></div><div class="sc"><span class="n">Süre</span><span class="p" id="tm">'+time+'</span></div></div>'+
         '<div class="tbar"><i id="tb" style="width:'+(100*time/cfg.sec)+'%"></i></div>'+
         '<div class="taboocard"><div class="w">'+esc(it[0])+'</div><div class="bans">'+it[1].map(function(x){return "<span>"+esc(x)+"</span>";}).join("")+'</div></div>'+
@@ -1000,9 +1001,9 @@ function gTabu(){
 
 /* ---- Kim Daha…? ---- */
 function gKim(){
-  var pool=shuffle(D.kim),idx=0;
+  var pool=X.deckArr?X.deckArr("kim",D.kim):shuffle(D.kim),idx=0;
   function card(){
-    clearInterval(gTimer);gTimer=null;
+    clearInterval(gTimer);gTimer=null;if(X.deckUse)X.deckUse("kim",idx);
     $("#gbody").innerHTML='<div class="bigcard"><div class="k">Masada kim daha…</div><div class="q">… '+esc(pool[idx%pool.length])+'</div><div class="count3" id="c3"></div><div class="fun" id="kfun">Hazır olunca geri sayımı başlat.</div></div><div class="brow" style="margin-top:1.1rem"><button class="b ox lg" id="kgo">3 · 2 · 1</button><button class="b primary lg" id="nx">Sonraki</button></div>';
     $("#kgo").onclick=function(){clearInterval(gTimer);var c=3,el=$("#c3");el.textContent=c;sfx("beep");$("#kfun").textContent="";
       gTimer=setInterval(function(){c--;if(c>0){el.textContent=c;sfx("beep");}else{sfx("go");clearInterval(gTimer);gTimer=null;el.textContent="Göster!";$("#kfun").textContent="En çok parmağı toplayan bu turun sahibi.";say("Göster");}},800);};
@@ -1033,8 +1034,8 @@ function gFinger(){
 
 /* ---- Bu mu, Şu mu? ---- */
 function gWyr(){
-  var pool=shuffle(D.wyr),idx=0;
-  function card(){var it=pool[idx%pool.length];
+  var pool=X.deckArr?X.deckArr("wyr",D.wyr):shuffle(D.wyr),idx=0;
+  function card(){var it=pool[idx%pool.length];if(X.deckUse)X.deckUse("wyr",idx);
     $("#gbody").innerHTML='<div class="wyr"><button class="b choice" id="oa"></button><div class="or">ya da</div><button class="b choice" id="ob"></button></div><div class="brow" style="margin-top:1.1rem"><button class="b primary lg" id="nx">Sonraki</button></div>';
     $("#oa").textContent=it[0];$("#ob").textContent=it[1];
     function pick(a,b){a.classList.add("ox");b.classList.remove("ox");}
@@ -1067,8 +1068,8 @@ function gLie(){
 
 /* ---- Sohbet Başlatıcı ---- */
 function gSohbet(){
-  var pool=shuffle(D.sohbet),idx=0;
-  function card(){$("#gbody").innerHTML='<div class="bigcard"><div class="k">Masaya soru · '+((idx%pool.length)+1)+' / '+pool.length+'</div><div class="q">'+esc(pool[idx%pool.length])+'</div></div><div class="brow" style="margin-top:1.1rem"><button class="b primary lg" id="nx">Sonraki</button></div>';$("#nx").onclick=function(){idx++;card();};}
+  var pool=X.deckArr?X.deckArr("sohbet",D.sohbet):shuffle(D.sohbet),idx=0;
+  function card(){if(X.deckUse)X.deckUse("sohbet",idx);$("#gbody").innerHTML='<div class="bigcard"><div class="k">Masaya soru · '+((idx%pool.length)+1)+' / '+pool.length+'</div><div class="q">'+esc(pool[idx%pool.length])+'</div></div><div class="brow" style="margin-top:1.1rem"><button class="b primary lg" id="nx">Sonraki</button></div>';$("#nx").onclick=function(){idx++;card();};}
   card();
 }
 
