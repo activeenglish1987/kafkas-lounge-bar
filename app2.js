@@ -253,15 +253,46 @@ function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} 
 X.guests=function(){return N.guests.slice();};
 /* Gecelik deste: her oyunun kartları gece boyu tek sırada döner; oyun yeniden açılınca kaldığı yerden devam eder.
    Sıra gecenin tohumundan (her ekranda aynı), ilerleme gece kaydında (ekranlar arasında eşitlenir) → aynı gece aynı kart gelmez. */
-var deckBase={};
+/* Gecelik deste 2: bu gece görülen kartlar kimlikleriyle gece kaydında (ekranlar arasında eşit) tutulur.
+   Oyun açılınca önce HİÇ görülmemiş kartlar gelir (gecenin tohumuyla aynı sıra, her ekranda aynı); hepsi bitince deste yenilenir.
+   Benzer kartlar (aynı konu/aynı kalıp) art arda gelmez. Havuz büyüse de görülen kart geri dönmez. */
+var deckCur={};
 function deckSeen(){if(!N.seen||N.seenN!==X.nightSeed()){N.seen={};N.seenN=X.nightSeed();}return N.seen;}
+function dTxt(x){return typeof x==="string"?x:(Array.isArray(x)?(typeof x[0]==="string"?x[0]+" | "+(typeof x[1]==="string"?x[1]:""):JSON.stringify(x)):JSON.stringify(x));}
+function dHash(x){x=dTxt(x);var h=0;for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return (h>>>0).toString(36);}
+var DSTOP={"daha":1,"olmak":1,"olsun":1,"sadece":1,"için":1,"gibi":1,"kadar":1,"boyunca":1,"bütün":1,"herkes":1,"hiçbir":1,"senin":1,"seninle":1,"olarak":1,"masada":1,"masadaki":1,"bunu":1,"şimdi":1,"bence":1,"hangi":1,"neydi":1,"nedir":1};
+function dToks(x){
+  var t=dTxt(x).toLocaleLowerCase("tr").replace(/[^a-zçğıöşü0-9 |]/g," ").split(/[\s|]+/).filter(Boolean),o={};
+  t.forEach(function(w){if(w.length>=4&&!DSTOP[w])o[w.slice(0,5)]=1;});
+  if(t.length>1)o["^"+t[0]+" "+t[1]]=1; /* aynı kalıp: "ömür boyu", "bir yıl" … */
+  return o;
+}
+function dSim(a,b){if(!a||!b)return false;for(var k in a)if(b[k])return true;return false;}
+function dSpread(a){
+  a=a.slice();var T=a.map(dToks);
+  for(var i=1;i<a.length;i++){
+    if(!dSim(T[i-1],T[i])&&!dSim(T[i-2],T[i]))continue;
+    for(var j=i+1;j<Math.min(a.length,i+25);j++){
+      if(!dSim(T[i-1],T[j])&&!dSim(T[i-2],T[j])){var x=a[i];a[i]=a[j];a[j]=x;var y=T[i];T[i]=T[j];T[j]=y;break;}
+    }
+  }
+  return a;
+}
 X.deckArr=function(key,arr){
   arr=(arr||[]).slice();if(!arr.length)return arr;
-  var h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;
-  var ord=X.dshuf(arr,((X.nightSeed()*7919)^h)>>>0),b=(deckSeen()[key]|0)%ord.length;deckBase[key]=b;
-  return ord.slice(b).concat(ord.slice(0,b));
+  var s=deckSeen(),L=s[key];if(!Array.isArray(L))L=s[key]=[];
+  var S={};L.forEach(function(h){S[h]=1;});
+  var un=[],sn=[],dup={};arr.forEach(function(x){var h=dHash(x);if(dup[h])return;dup[h]=1;(S[h]?sn:un).push(x);});
+  if(!un.length){s[key]=[];un=sn;sn=[];} /* hepsi görüldü: deste baştan, yeni sırayla */
+  var kh=0;for(var i=0;i<key.length;i++)kh=(kh*31+key.charCodeAt(i))|0;
+  var seed=((X.nightSeed()*7919)^kh^(L.length*2654435761))>>>0;
+  var ord=dSpread(X.dshuf(un,seed)).concat(X.dshuf(sn,seed+1));
+  deckCur[key]=ord;return ord;
 };
-X.deckUse=function(key,i){var s=deckSeen(),v=(deckBase[key]|0)+(i|0)+1;if((s[key]|0)<v){s[key]=v;saveN();}};
+X.deckUse=function(key,i){
+  var o=deckCur[key];if(!o||!o.length)return;var h=dHash(o[(i|0)%o.length]),s=deckSeen();
+  if(!Array.isArray(s[key]))s[key]=[];if(s[key].indexOf(h)<0){s[key].push(h);if(s[key].length>1500)s[key].shift();saveN();}
+};
 /* masa: oyuncular + ev sahipleri (karşılamada selamlanmaz, kartın altında imza) */
 X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);N.guests=gs;N.hosts=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
   gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});saveN();paintNight();};
