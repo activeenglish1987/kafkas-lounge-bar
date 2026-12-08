@@ -7,3 +7,8 @@ Fişler (casino/chips/*.webp), rulet çarkı (casino/wheel/*.webp) ve felt3.webp
 Canlı kurpiyer çekimleri (casino/dealer/r_*.mp4, c_*.mp4 ve .jpg kareleri): Pavel Danilyuk, Pexels (Pexels Lisansı — ücretsiz kullanım). Kaynak videolar 7607440, 7607441, 7607443, 7607958, 7608137, 7608138, 7608618, 7608623; kırpılıp kısaltıldı.
 Lobi fotoğrafları (casino/lobby/*.webp): Pexels (Pexels Lisansı) — 24643920, 7594180, 1871508, 5412324, 3021120, 965879, 30563480, 269630 numaralı fotoğraflar (Pavel Danilyuk, Drew Rae, Darya Sannikova, Elizabeth Ferreira, Vitezslav Vylicil ve diğerleri).
 Kurpiyer sesi (casino/voice/): Microsoft Edge metin-okuma "Emel" (tr-TR) sesiyle bu proje için kaydedildi.
+
+casino/sfx: gerçek ses kayıtları (ayrıntı: casino/sfx/SOURCES.txt).
+- "Crowd Cheering Sounds" — Gregor Quendel (www.gregorquendel.com), CC BY 4.0, OpenGameArt (applause_big).
+- "Coins Sound Effects Library" — Little Robot Sound Factory (www.littlerobotsoundfactory.com), CC BY 3.0, OpenGameArt (coins_*).
+- Diğerleri CC0: BigSoundBank (Joseph Sardin), Wikimedia Commons "Drum Roll Intro", Kenney Casino Audio.

@@ -2,7 +2,7 @@
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
    Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v14";
+const CACHE = "klb-v15";
 const CORE = [
   "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-ledger.js", "g2-vip.js", "g2-tour.js", "g2-dealer.js", "g2-look.js", "g2-pro.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",

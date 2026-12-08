@@ -1,0 +1,117 @@
+SOURCES / LICENSES for sfx/out  (prepared 2026-12-08)
+=====================================================================
+Common processing for every file (ffmpeg 9.0.2): downmix to mono, resample 44.1 kHz,
+silenceremove at start (threshold -50 dB), loudnorm two-pass (linear mode where the peak
+ceiling allows it) to I=-18 LUFS (one-shots) or I=-26 LUFS (ambiences), TP -1.5 dBTP,
+fade-out at the end, MP3 CBR 96 kbps (ambiences 64 kbps).
+Percussive one-shots (gavel, dice_cup, card_deal_shoe) could not reach -18 LUFS without
+heavy limiting, so they are peak-capped (~ -1.6 to -2.2 dBFS) and measure -25..-30 LUFS.
+The two loop ambiences have NO end fade (a fade would break the seamless loop).
+
+ATTRIBUTION REQUIRED (CC BY) - put this in the app's credits:
+  * "Crowd Cheering Sounds" by Gregor Quendel (www.gregorquendel.com), CC BY 4.0
+    https://opengameart.org/content/free-crowd-cheering-sounds   -> used in applause_big.mp3
+  * "Coins Sound Effects Library" by Little Robot Sound Factory, www.littlerobotsoundfactory.com, CC BY 3.0
+    https://opengameart.org/content/coins-sound-effects-library   -> used in coins_payout.mp3, coins_small.mp3
+  (both files were modified: trimmed, mixed, normalized, re-encoded)
+Everything else is CC0 (no attribution needed).
+
+---------------------------------------------------------------------
+applause_small.mp3
+  Source : https://bigsoundbank.com/applause-from-40-people-2-s3518.html
+  Title  : "Applause from 40 People #2"   Author: Joseph SARDIN   License: CC0
+  Desc   : "A small audience of about 40 people applauded." Indoor, Zoom H4e, realism "Realistic".
+  Edit   : 1.3 s - 7.2 s of the original (skips the room-noise lead-in), 50 ms fade-in, 0.3 s fade-out.
+           loudnorm fell back to dynamic mode -> -20.3 LUFS.
+
+applause_big.mp3   (mix of two real recordings)
+  Source1: https://bigsoundbank.com/applause-150-people-s0019.html
+           "Applause: 150 People"   Author: Joseph SARDIN   License: CC0 (site marks it "Idealized" = cleaned)
+           Used 14.9 s - 22.6 s (sustained applause + its natural ending), 50 ms fade-in.
+  Source2: https://opengameart.org/content/free-crowd-cheering-sounds
+           "Gregor Quendel - Crowd Cheering Sounds - 04 - Strong cheering - II - Short.mp3"
+           Author: Gregor Quendel   License: CC BY 4.0 (attribution above)
+           Used 4.0 s - 11.7 s at -2 dB, 0.3 s fade-in, 1.7 s fade-out; mixed on top of Source1.
+  Edit   : 0.3 s final fade-out, -17.7 LUFS.
+
+coins_payout.mp3
+  Source : https://opengameart.org/content/coins-sound-effects-library  (zip "Coins Sound Library.zip")
+           File Wav/Coins_Pouring/Coins_Pouring_05.wav   Author: Little Robot Sound Factory   License: CC BY 3.0
+  Edit   : first 4.0 s, 0.25 s fade-out. (Surface the coins land on is not documented - not necessarily a metal tray.)
+
+coins_small.mp3
+  Source : same library, Wav/Coins_Few/Coins_Few_21.wav   Author: Little Robot Sound Factory   License: CC BY 3.0
+  Edit   : whole file (0.87 s), 0.1 s fade-out.
+
+gameshow_buzzer.mp3
+  Source : https://bigsoundbank.com/buzzer-4-s1586.html
+  Title  : "Buzzer #4" - "Noise of a small buzzer 12V."   Author: Joseph SARDIN   License: CC0
+  Edit   : whole buzz (~0.9 s), start silence removed, 0.1 s fade-out.
+  (Alternative in raw/: bsb_1685.mp3 "Operation (Game) #4", a lower 120 Hz buzz, only 0.57 s.)
+
+gameshow_correct.mp3
+  Source : https://bigsoundbank.com/metallophone-jeu-des-milles-euros-1-s3067.html
+  Title  : Metallophone, "jeu des milles euros" #1 - three metallophone notes (C G E) as in the
+           France Inter radio quiz "Le jeu des 1000 euros".   Author: Joseph SARDIN   License: CC0
+  Edit   : first 2.6 s (3 notes + ring-out), 0.3 s fade-out.
+
+drumroll.mp3   (two real recordings joined)
+  Source1: https://commons.wikimedia.org/wiki/File:Drum_Roll_Intro.ogg
+           "Drum roll intro"   Author: Iwan Sounds and DIY (YouTube)   License: CC0
+           Used 1.2 s - 3.64 s (crescendo part of the roll; the original ends without a cymbal).
+  Source2: https://bigsoundbank.com/cymbale-16-6-s2316.html
+           "Cymbale 16" #6" - Zildjian 16" Medium Thin Crash hit with a wooden stick.  Author: Joseph SARDIN  License: CC0
+           First 2.4 s at +6 dB, joined to the roll with a 30 ms crossfade.
+  Edit   : 0.3 s fade-out; loudnorm dynamic mode (crash peak) -> -18.4 LUFS.
+  Rejected: Commons "Long Drum Roll with Cymbal Crash at End.wav" (CC0) - cross-correlation showed the
+           roll is one sample copied over and over (corr 0.997-1.000), i.e. sequenced, not a performance.
+
+gavel.mp3
+  Source : https://bigsoundbank.com/gavel-3-blows-s1590.html
+  Title  : "Gavel, 3 Blows"   Author: Joseph SARDIN   License: CC0
+  Edit   : whole file, 0.1 s fade-out. Peak-capped (-27 LUFS).
+
+heartbeat.mp3
+  Source : https://bigsoundbank.com/heart-beat-s0218.html
+  Title  : "Heart Beat" - "Beating heart (x10). There is a slight background noise"
+           Author: not listed on the page   License: CC0   (site marks it "Idealized")
+  Edit   : first 4.45 s (5 lub-dub beats, ~67 bpm), 0.1 s fade-out; loudnorm dynamic -> -18.8 LUFS.
+
+card_deal_shoe.mp3
+  Source : Kenney "Casino Audio" 1.1, mirrored at https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+           (kenney_casino-audio.zip; original page kenney.nl/assets/casino-audio)
+           File Audio/card-slide-1.ogg   Author: Kenney Vleugels (Kenney.nl)   License: CC0
+  Edit   : whole file, 0.1 s fade-out. NOTE: a card slid across a surface, not specifically out of a dealer shoe.
+
+dice_cup.mp3
+  Source : same Kenney pack, Audio/dice-shake-1.ogg + Audio/dice-throw-1.ogg   License: CC0
+  Edit   : shake, 150 ms gap, throw; 0.1 s fade-out. NOTE: pack does not say whether the shake is in a cup
+           or in a hand, nor the surface of the throw (not necessarily felt). Peak-capped (-30 LUFS).
+
+night_amb.mp3   (loop, mix of two real night recordings)
+  Source1: https://bigsoundbank.com/field-cricket-s1020.html
+           "Field cricket" (single field cricket, close)   Author: Joseph SARDIN   License: CC0
+           Used 0 - 32 s.
+  Source2: https://bigsoundbank.com/nocturnal-insects-4-s1470.html
+           "Nocturnal Insects #4" - insects, wind in a hedge, 1 am, France   Author: Joseph SARDIN   License: CC0
+           Used 40 - 72 s at -10.5 dB as a background bed.
+  Edit   : mixed, then seamless loop: acrossfade(A[2 s:], A[0:2 s], d=2 s, qsin) -> 30.0 s. No end fade. -26.3 LUFS, 64 kbps.
+
+casino_amb.mp3   (loop, COMPOSITE - no real casino recording was found under the allowed licenses)
+  Source1: https://bigsoundbank.com/crowd-of-50-60-people-1-s3515.html
+           "Crowd of 50-60 People #1" - conversations after a choir performance (French)  Author: Joseph SARDIN  CC0
+           Used 10 - 73 s, low-passed at 3.2 kHz (pushes speech into a distant murmur).
+  Source2: https://bigsoundbank.com/pinball-and-arcade-show-ambience-1-s3599.html
+           "Pinball and arcade show ambience #1" - 100+ pinball machines/arcade cabinets, crowd chatter
+           Author: Joseph SARDIN & Axeline T.   License: CC0
+           Used 20 - 83 s, band-limited 120 Hz - 7 kHz, at -7 dB (stands in for distant slot machines).
+  Source3: Kenney Casino Audio (CC0, see card_deal_shoe): chips-handle-1/2/5, chips-stack-1/3/5,
+           chips-collide-2/4 at -20 dB, placed at 4.3/11.8/19.6/27.2/35.9/44.1/51.0/57.4 s.
+  Edit   : mixed to 63 s, seamless loop via acrossfade(A[3 s:], A[0:3 s], d=3 s, qsin) -> 60.0 s.
+           No end fade. -26.5 LUFS, 64 kbps.
+
+NOT DELIVERED (nothing suitable found under the allowed licenses/sites):
+  roulette_spin / roulette_roll / roulette_drop, slot_spin, slot_stop.
+  Searched: BigSoundBank (roulette, wheel, ball, marble, spin, slot, casino, game categories),
+  Wikimedia Commons (audio + video, categories Slot machines / Roulette / Files from Freesound.org),
+  OpenGameArt (sound section). Pixabay and kenney.nl return 403 to plain curl -> skipped as instructed.
