@@ -51,6 +51,7 @@ css.textContent=[
 ".welov::before{left:0}.welov::after{right:0}.welov.open::before{transform:translateX(-101%)}.welov.open::after{transform:translateX(101%)}",
 "@media(prefers-reduced-motion:reduce){.wpn::before,.wpn .wn{animation:none}}",
 ".idle .ifire{position:absolute;right:4vmin;bottom:calc(4vmin + var(--safe-b,0px));z-index:3;display:flex;align-items:center;gap:1.1vmin;padding:1.5vmin 2.6vmin;border-radius:999px;border:1px solid rgba(240,161,60,.75);background:rgba(10,7,5,.74);color:var(--gold1);font-family:Inter,sans-serif;font-weight:600;font-size:clamp(.7rem,1.8vmin,1.15rem);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 2.6vmin -.6vmin rgba(240,150,48,.75)}",
+".idle .ifire.kf{outline:2px solid #e9cf8f;outline-offset:4px;box-shadow:0 0 0 6px rgba(233,207,143,.18),0 0 28px rgba(233,207,143,.35);color:#f3d9a0}",
 ".idle .ifire svg{width:1.35em;height:1.35em}",
 ".fireov{position:fixed;inset:0;z-index:99;background:#000 url(fire-poster.jpg) center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .45s ease}.fireov.on{opacity:1;pointer-events:auto}",
 ".fireov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
@@ -1770,7 +1771,12 @@ X.back=function(){
   }
   var DIR={ArrowRight:"r",ArrowLeft:"l",ArrowDown:"d",ArrowUp:"u"};
   document.addEventListener("keydown",function(e){
-    if(X.idleOn&&X.idleOn()){e.preventDefault();e.stopPropagation();X.hideIdle();return;}
+    if(X.idleOn&&X.idleOn()){e.preventDefault();e.stopPropagation();
+      /* bekleme ekranı: ok tuşları Şömine düğmesini seçer, OK açar; seçili değilken OK/geri salona döner */
+      var fb=document.querySelector("#idle .ifire");
+      if(fb&&DIR[e.key]){fb.classList.toggle("kf",!(fb.classList.contains("kf")&&(e.key==="ArrowLeft"||e.key==="ArrowUp")));return;}
+      if(fb&&fb.classList.contains("kf")&&(e.key==="Enter"||e.keyCode===23||e.keyCode===66)){fb.classList.remove("kf");if(X.fire)X.fire();return;}
+      if(fb)fb.classList.remove("kf");X.hideIdle();return;}
     if(X.fireIsOn&&X.fireIsOn()&&(e.key==="Enter"||DIR[e.key])){e.preventDefault();X.fireOff();return;}
     var a=document.activeElement,d=DIR[e.key];
     if(d){
