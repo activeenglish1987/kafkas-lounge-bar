@@ -1536,7 +1536,7 @@ X.renderGames();X.paintSug();
    Ortak kayıtlar: music (plak), view (sekme + açık oyun), screen (koruyucu, şömine), night (misafirler/skor), set (ayarlar).
    Oyun içindeki her dokunuş, aynı rastgelelik tohumuyla diğer ekranda tekrarlanır. */
 /* hafif mod: TV ve tabletin (uygulama) zayıf grafik işlemcisi için ağır görsel katmanlar kapalı; tarayıcıda ?lite ile denenir */
-try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hub"||/[?&]lite(&|$)/.test(location.search))document.documentElement.classList.add("lite");}catch(e){}
+try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hub"||lr==="tablet"||/[?&]lite(&|$)/.test(location.search))document.documentElement.classList.add("lite");}catch(e){}
 (function(){
   var B=window.KLBTapo;if(!(B&&typeof B.pull==="function"))return;
   var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,ridN=0,lastN=null;
