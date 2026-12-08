@@ -48,7 +48,7 @@ if(window.MutationObserver)new MutationObserver(function(ms){
 /* ---------- gerçek sesler ---------- */
 var A=X.audio,SB="casino/sfx/",BUF={},ASK={},INFO=null;
 function ac(){return A&&A.on()?A.ac():null;}
-var HAVE={applause_big:1,applause_small:1,card_deal_shoe:1,casino_amb:1,coins_payout:1,coins_small:1,dice_cup:1,drumroll:1,gameshow_buzzer:1,gameshow_correct:1,gavel:1,heartbeat:1,night_amb:1};
+var HAVE={applause_big:1,applause_small:1,card_deal_shoe:1,coins_payout:1,coins_small:1,dice_cup:1,drumroll:1,gameshow_buzzer:1,gameshow_correct:1,gavel:1,heartbeat:1,night_amb:1};
 function get(n){
   if(BUF[n])return BUF[n];if(!HAVE[n])return null;var c=A&&A.ac();if(!c||ASK[n])return null;ASK[n]=1;
   fetch(SB+n+".mp3").then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();})
@@ -129,9 +129,9 @@ setInterval(function(){var n=$("#gjn");if(!n)return;var k=X.guestCount?X.guestCo
 if(window.MutationObserver){var gb=document.getElementById("gbody");if(gb)new MutationObserver(function(){jBar();var h=gb.querySelector(".g2how")||gb.querySelector(".howbox");if(h)jCard(h);}).observe(gb,{childList:true});}
 jBar();
 
-/* salon ambiyansı: gerçek kumarhane kaydı (döngü) + ara sıra yakın masadan fiş/kart sesi */
+/* salon ambiyansı KAPALI: kullanıcı arkadaki kalabalık sesini istemedi (2026-12-08). Yalnızca durdurur. */
 var baseAmb=G2.amb,amb=null,ambT=null;
-G2.amb=function(on){
+G2.amb=function(on){on=false;
   if(!on){clearTimeout(ambT);ambT=null;if(amb){amb.stop(1.2);amb=null;}if(baseAmb)baseAmb(false);return;}
   warm(PRE);
   if(!BUF.casino_amb){if(baseAmb)baseAmb(true);var tries=0;(function w(){if(BUF.casino_amb){if(baseAmb)baseAmb(false);G2.amb(true);}else if(++tries<20)ambT=setTimeout(w,500);})();return;}
