@@ -21,7 +21,7 @@ G2.tl=function(n){n=Math.round(n||0);return (n<0?"−":"")+Math.abs(n).toLocaleS
 G2.bal=function(n){return X.chips(n);};
 G2.pay=function(n,d){X.setChips(n,X.chips(n)+d);};
 /* kasa: parası bitene veresiye 1.000 ₺ (gece sonunda adisyonda görünür) */
-G2.need=function(n,amt){var c=X.chips(n);if(c<amt){G2.pay(n,1000);G2.say(n+" için kasadan bin lira veresiye.");toast(n+": kasadan 1.000 ₺ veresiye alındı.");if(X.debt)X.debt(n);}return X.chips(n);};
+G2.need=function(n,amt){var c=X.chips(n);if(c<amt){if(X.ledBuy)X.ledBuy(n,1000);G2.pay(n,1000);G2.say(n+" için kasadan bin lira veresiye.");toast(n+": kasadan 1.000 ₺ veresiye alındı.");if(X.debt)X.debt(n);}return X.chips(n);};
 
 /* ---------- ses ---------- */
 var A=X.audio||null,SPR=null,SPRM=null,sprLoading=false;

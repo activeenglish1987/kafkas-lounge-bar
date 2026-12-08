@@ -59,8 +59,11 @@ addEventListener("load",function(){var gb=$("#gbody");if(!gb||!window.MutationOb
 var payRaw=G2.pay;
 var ST={},WN={},STK={},resetT=0;
 G2.pay=function(n,d){payRaw(n,d);try{hook(n,d);}catch(e){}};
+/* kasadan veresiye kazanç sayılmaz */
+var inNeed=0,needRaw=G2.need;
+if(needRaw)G2.need=function(){inNeed++;try{return needRaw.apply(this,arguments);}finally{inNeed--;}};
 function hook(n,d){
-  if(!d||!isCasino())return;
+  if(!d||inNeed||!isCasino())return;
   if(d<0){var b=-d;ST[n]=(ST[n]||0)+b;if(!mirrored()){vipAdd(n,b);jpFeed(n,b);}return;}
   var w=WN[n]||(WN[n]={s:0,t:0});w.s+=d;clearTimeout(w.t);w.t=setTimeout(function(){flush(n);},1300);
 }

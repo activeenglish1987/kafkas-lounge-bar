@@ -254,7 +254,8 @@ X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random(
 X.debt=function(n){N.debt[n]=(N.debt[n]||0)+1;saveN();};
 X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
 X.setChips=function(n,v){N.chips[n]=v;saveN();};
-function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
+X.night=function(){return N;};X.saveNight=saveN; /* kasa defteri (g2-ledger.js) */
+function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;if(X.ledBuy)X.ledBuy(n,500);X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
 X.onResult=function(game,winners,label){
   (winners||[]).forEach(function(w){if(N.guests.indexOf(w)>-1)N.wins[w]=(N.wins[w]||0)+1;});
   if(X.memWin)X.memWin(game,winners||[]);
@@ -327,7 +328,7 @@ function bill(){
   h+='<hr><div class="c">Servis dahil değildir. Racon dahildir.</div></div><div class="act"><button class="b" id="bend">Geceyi kapat</button><button class="b primary" id="bok">Tamam</button></div>';
   modal(h);
   $("#bok").onclick=closeM;
-  $("#bend").onclick=function(){if(this.dataset.sure){N=freshNight();saveN();paintNight();closeM();toast("Gece kapandı. Yeni gece için misafirleri ekle.");}else{this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";this.classList.add("ox");}};
+  $("#bend").onclick=function(){if(this.dataset.sure){if(X.ledArchive)X.ledArchive();N=freshNight();saveN();paintNight();closeM();toast("Gece kapandı. Yeni gece için misafirleri ekle.");}else{this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";this.classList.add("ox");}};
 }
 $("#ngEdit").onclick=function(){editGuests();};
 $("#ngBill").onclick=bill;
