@@ -1238,7 +1238,8 @@ $("#idle").addEventListener("click",hideIdle);
   var cv=$("#smokeBg"),ctx=cv.getContext("2d"),parts=[],W=0,H=0,acc=0,last=0,red=matchMedia("(prefers-reduced-motion:reduce)").matches;
   function size(){W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;}
   size();addEventListener("resize",size);
-  if(red)return;
+  /* uygulamada (TV ve tabletler) duman yok: tam ekran tuvali her karede baştan çizmek zayıf işlemciyi boğuyordu */
+  if(red||window.KLBTapo||/[?&]lite(&|$)/.test(location.search)){cv.style.display="none";cv.width=cv.height=1;return;}
   function loop(ts){var dt=Math.min(40,ts-last||16);last=ts;acc+=dt;
     if(!idleOn()&&!document.hidden){
       if(acc>420){acc=0;parts.push({x:W*(.2+Math.random()*.6),y:H*1.03,vx:(Math.random()-.5)*.05,vy:-(.07+Math.random()*.09),r:W*.03+Math.random()*W*.05,life:0,max:5200+Math.random()*2600,amax:.035});if(parts.length>40)parts.shift();}

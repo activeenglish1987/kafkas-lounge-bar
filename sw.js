@@ -1,8 +1,11 @@
 /* Kafkas Lounge Bar — internetsiz çalışma.
    Sayfa ve oyun verisi: önce ağ (güncelleme hemen gelsin), ağ yoksa önbellek.
    Yazı tipleri, görseller, videolar: önce önbellek.
-   Medya dosyası değişirse CACHE adını artır; eski önbellek kendiliğinden silinir. */
-const CACHE = "klb-v17";
+   Kod değişince CACHE adını artır: yalnızca küçük kod dosyaları yeniden iner.
+   Video, müzik, görsel, yazı tipi MCACHE'de kalır; adı DEĞİŞMEZ (her güncellemede yüzlerce MB'ı
+   yeniden yazmak TV'nin dosya sistemini çökertiyordu). Bir medya dosyası değişirse adını değiştir. */
+const CACHE = "klb-code-18";
+const MCACHE = "klb-v17";
 const CORE = [
   "./", "index.html", "games-data.js", "games2-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-ledger.js", "g2-vip.js", "g2-tour.js", "g2-dealer.js", "g2-look.js", "g2-pro.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg",
@@ -10,12 +13,16 @@ const CORE = [
   "fonts/inter.woff2", "fonts/inter-ext.woff2"
 ];
 const MEDIA = ["fire5.mp4", "hero.mp4", "sc-10.mp4", "sc-12.mp4", "sc-13.mp4", "sc-14.mp4", "sc-15.mp4", "sc-16.mp4", "sc-17.mp4", "sc-18.mp4", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/m4.mp3", "music/m5.mp3", "music/m6.mp3", "casino/dealer/r_idle.mp4", "casino/dealer/r_spin.mp4", "casino/dealer/r_collect.mp4", "casino/dealer/r_pay.mp4", "casino/dealer/c_idle.mp4", "casino/dealer/c_deal.mp4", "casino/dealer/c_shuffle.mp4", "casino/dealer/c_spread.mp4"];
+const CODE = CORE.filter((u) => /^\.\/$|\.(html|js|json|webmanifest)$/.test(u));
+const STATIC = CORE.filter((u) => CODE.indexOf(u) < 0);
 const FRESH = /(\/|index\.html|games-data\.js|games2-data\.js|g2-[a-z]+\.js|app2\.js|guest\.js|life\.js|menu\.js|final\.js|final\.css|menu\/[a-z0-9_-]+\.json|asr\/asrfix\.json|manifest\.webmanifest)$/;
 
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(CORE);
+    await c.addAll(CODE);
+    const m = await caches.open(MCACHE);
+    for (const u of STATIC) { if (!(await m.match(u))) await m.add(u); }
     // Videolar kurulumu bekletmez: sayfa açılınca "fill" iletisiyle arkada, sırayla iner (bkz. fillAll).
     await self.skipWaiting();
   })());
@@ -24,9 +31,9 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k !== CACHE && k !== MCACHE).map((k) => caches.delete(k)));
     // Eski, ağır şömine dosyası tablet önbelleğinde yer tutmasın.
-    try { const cc = await caches.open(CACHE); await cc.delete("fire2.mp4"); await cc.delete("fire3.mp4"); } catch (err) {}
+    try { const cc = await caches.open(MCACHE); await cc.delete("fire2.mp4"); await cc.delete("fire3.mp4"); } catch (err) {}
     await self.clients.claim();
   })());
 });
@@ -68,10 +75,10 @@ async function networkFirst(req) {
     const res = await withTimeout(fetch(req, { cache: "no-cache" }), 4000);
     if (res && res.status === 200) { c.put(req, res.clone()); return res; }
     // Sunucu hata döndürdüyse (yayın anı, geçici arıza) hata sayfası yerine elimizdeki kopya gösterilir.
-    const old = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    const old = (await c.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
     return old || res;
   } catch (err) {
-    const hit = (await c.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
+    const hit = (await c.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
     if (hit) return hit;
     throw err;
   }
@@ -83,7 +90,7 @@ let fillingAll = null;
 function fillAll() {
   if (fillingAll) return fillingAll;
   fillingAll = (async () => {
-    const c = await caches.open(CACHE);
+    const c = await caches.open(MCACHE);
     for (const u of MEDIA) {
       try { if (!(await c.match(u))) await c.add(u); } catch (err) {}
     }
@@ -102,8 +109,8 @@ function fill(c, url) {
 }
 
 async function cacheFirst(req, e) {
-  const c = await caches.open(CACHE);
-  const hit = await c.match(req.url, { ignoreSearch: true });
+  const c = await caches.open(MCACHE);
+  const hit = (await c.match(req.url, { ignoreSearch: true })) || (await caches.match(req.url, { ignoreSearch: true }));
   const range = req.headers.has("range");
   if (hit) return range ? ranged(req, hit) : hit;
   if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) {
