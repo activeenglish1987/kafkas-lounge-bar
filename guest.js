@@ -118,6 +118,7 @@ X.guestQR=function(){
   $("#gqnew").onclick=function(){try{u=B.guestNewKey();}catch(e){}P={};saveP();qrInto($("#gqr"),u);$(".qrurl").textContent=u;toast("Yeni kod: eski karekod artık çalışmaz.");touch();};
 };
 
+X.qrInto=qrInto;X.guestUrl=gurl;X.guestCount=function(){try{return online().length;}catch(e){return 0;}};X.guestHas=function(){return HAS;};
 /* ---------- telefon lobisi (oyun başlamadan) ---------- */
 function lobby(o){
   var u=gurl();

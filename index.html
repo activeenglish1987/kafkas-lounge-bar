@@ -1220,7 +1220,7 @@ function showIdle(){
   if(X.ytSync&&X.ytSync()==="saver")return; /* görsel: YouTube videosu, sahneler çözülmez */
   scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});
   /* 12 sn'lik klipler başa sarmadan önce geçiş biter: 9,5 sn + 1,8 sn solma < 12 sn. */
-  scT=setInterval(scNext,9500);
+  scT=setInterval(scNext,document.documentElement.classList.contains("lite")?36000:9500); /* TV/hub: her geçiş yeni çözücü açar, seyrek geç */
 }
 function hideIdle(){
   if(!idleOn())return;$("#idle").classList.remove("on");clearInterval(scT);scT=null;scBusy=0;if(X.mirror)X.mirror("idle",false);if(X.ytSync)X.ytSync();

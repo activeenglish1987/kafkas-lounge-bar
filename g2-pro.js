@@ -105,6 +105,28 @@ X.sfx=function(n,v){
 };
 G2.sfx=function(n,v){X.sfx(n,v);};
 
+/* ---------- her oyunda "telefonla katıl": başlıkta düğme + açıklama ekranında büyük karekod ---------- */
+var PH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg>';
+var jcss=mk("style");jcss.textContent=[
+".gbar .jq{display:inline-flex;align-items:center;gap:.4rem;margin-left:auto;margin-right:.5rem;border-color:#c9a25a;color:#f3d9a0}.gbar .jq svg{width:1.05rem;height:1.05rem}.gbar .jq b{font-weight:700;color:#1a1208;background:#e9cf8f;border-radius:1rem;padding:0 .45rem;font-size:.8rem}.gbar .jq b:empty{display:none}",
+".gbar .gtitle{flex:1}",
+".jqc{display:flex;align-items:center;gap:1.1rem;margin:1rem auto 0;max-width:44rem;padding:.9rem 1.1rem;border:1px solid rgba(201,162,90,.55);border-radius:1rem;background:linear-gradient(180deg,rgba(40,26,14,.85),rgba(20,12,6,.9));text-align:left}",
+".jqc .qr{flex:0 0 auto;width:8.5rem;height:8.5rem;background:#fff;border-radius:.5rem;padding:.3rem}.jqc .qr svg{width:100%;height:100%;display:block}",
+".jqc h5{margin:0 0 .3rem;font:600 1.15rem Georgia,serif;color:#f3d9a0;letter-spacing:.02em}.jqc p{margin:0;color:#e8dcc4;font-size:.95rem;line-height:1.45}.jqc .n{margin-top:.45rem;color:#9fd3a8;font-size:.85rem}",
+"@media(max-width:600px){.jqc{flex-direction:column;text-align:center}.gbar .jq span{display:none}}"
+].join("\n");document.head.appendChild(jcss);
+function jHas(){return !!(X.guestQR&&X.guestHas&&X.guestHas());}
+function jText(){var g=X.curGame?X.curGame():null,ph=g&&((X.phoneGame&&X.phoneGame(g))||["bj","rulet","poker","emoji","quiz","slot"].indexOf(g)>-1);
+  return ph?"Telefon kamerasıyla okutun, adınızı yazın: bu oyunu telefonunuzdan oynarsınız (cevap, bahis, oy telefondan).":"Telefon kamerasıyla okutun, adınızı yazın: masaya katılırsınız. Bu oyun ekrandan oynanır; telefondan şarkı isteyip fotoğraf gönderebilirsiniz.";}
+function jBar(){var bar=$(".gbar");if(!bar||$("#gjoin")||!jHas())return;var b=mk("button","b sm jq");b.id="gjoin";b.innerHTML=PH+'<span>Telefonla katıl</span><b id="gjn"></b>';
+  var how=$("#ghow");bar.insertBefore(b,how||null);b.onclick=function(){X.guestQR();};}
+function jCard(h){if(!jHas()||!h||!h.parentNode||h.parentNode.querySelector(".jqc"))return;var c=mk("div","jqc");
+  c.innerHTML='<div class="qr"></div><div><h5>Telefonla katıl</h5><p>'+jText()+'</p><div class="n"></div></div>';var nx=h.nextElementSibling;(nx&&nx.classList.contains("brow")?nx:h).insertAdjacentElement("afterend",c);
+  try{X.qrInto(c.querySelector(".qr"),X.guestUrl());}catch(e){}}
+setInterval(function(){var n=$("#gjn");if(!n)return;var k=X.guestCount?X.guestCount():0;n.textContent=k?k:"";var cn=$(".jqc .n");if(cn)cn.textContent=k?(k+" telefon masada"):"";},2000);
+if(window.MutationObserver){var gb=document.getElementById("gbody");if(gb)new MutationObserver(function(){jBar();var h=gb.querySelector(".g2how")||gb.querySelector(".howbox");if(h)jCard(h);}).observe(gb,{childList:true});}
+jBar();
+
 /* salon ambiyansı: gerçek kumarhane kaydı (döngü) + ara sıra yakın masadan fiş/kart sesi */
 var baseAmb=G2.amb,amb=null,ambT=null;
 G2.amb=function(on){
