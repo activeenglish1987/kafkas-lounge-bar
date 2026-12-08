@@ -1059,6 +1059,7 @@ X.renderGames();X.paintSug();
   /* Açılışta ekrana gelen sürüm: önbellekteki kopya (yoksa ilk ağ okuması). */
   setTimeout(function(){fromCache().then(function(s){if(base===null)base=s;},function(){});},3000);
   document.addEventListener("pointerdown",function(){lastTouch=Date.now();},{passive:true});
+  document.addEventListener("keydown",function(){lastTouch=Date.now();},true); /* TV kumandası da dokunuş sayılır */
   setTimeout(check,25000);setInterval(check,180000);setInterval(apply,15000);
   window.addEventListener("online",function(){setTimeout(check,5000);});
   X.updCheck=check;X.updState=function(){return {base:base,pending:pending,busy:busy()};};
