@@ -141,4 +141,11 @@ G2.amb=function(on){
     if(r<.5)G2.snd(R()<.5?"handle":"stack",.08+R()*.07,0,1,true);else if(r<.75)G2.snd("chips",.06,0,1,true);else G2.snd("shuffle",.05,0,1,true);ev();},3000+R()*6000);})();
 };
 
+/* TV ve tabletler: oyun açılınca ekran koruyucu kapanır (yoksa üstte kalıp arkada video çözüyordu);
+   görünmeyen koruyucudaki sonsuz parlama durur (her karede tam ekran çizim yaptırıyordu) */
+(function(){
+  var s=document.createElement("style");s.textContent="#idle:not(.on) .wpn,#idle:not(.on) .wpn::before,body:has(#gameov.on) .wpn,body:has(#gameov.on) .wpn::before{animation:none!important}";document.head.appendChild(s);
+  var go=document.getElementById("gameov");if(!go||!window.MutationObserver)return;
+  new MutationObserver(function(){if(go.classList.contains("on")&&X.idleOn&&X.idleOn()&&X.hideIdle)X.hideIdle();}).observe(go,{attributes:true,attributeFilter:["class"]});
+})();
 })();
