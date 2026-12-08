@@ -1771,13 +1771,13 @@ X.back=function(){
   }
   var DIR={ArrowRight:"r",ArrowLeft:"l",ArrowDown:"d",ArrowUp:"u"};
   document.addEventListener("keydown",function(e){
+    if(X.fireIsOn&&X.fireIsOn()&&(e.key==="Enter"||e.keyCode===23||DIR[e.key])){e.preventDefault();e.stopPropagation();X.fireOff();return;} /* şömine en üstte: önce o kapanır */
     if(X.idleOn&&X.idleOn()){e.preventDefault();e.stopPropagation();
       /* bekleme ekranı: ok tuşları Şömine düğmesini seçer, OK açar; seçili değilken OK/geri salona döner */
       var fb=document.querySelector("#idle .ifire");
       if(fb&&DIR[e.key]){fb.classList.toggle("kf",!(fb.classList.contains("kf")&&(e.key==="ArrowLeft"||e.key==="ArrowUp")));return;}
       if(fb&&fb.classList.contains("kf")&&(e.key==="Enter"||e.keyCode===23||e.keyCode===66)){fb.classList.remove("kf");if(X.fire)X.fire();return;}
       if(fb)fb.classList.remove("kf");X.hideIdle();return;}
-    if(X.fireIsOn&&X.fireIsOn()&&(e.key==="Enter"||DIR[e.key])){e.preventDefault();X.fireOff();return;}
     var a=document.activeElement,d=DIR[e.key];
     if(d){
       if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="range"&&(d==="l"||d==="r"))return; /* yazı içinde imleç */
