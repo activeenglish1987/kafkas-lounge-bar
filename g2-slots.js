@@ -44,7 +44,11 @@ var css=mk("style");css.textContent=[
 ".swin{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;padding:.45rem;border-radius:.9rem;background:#0a0204;box-shadow:inset 0 .4rem 1rem #000}",
 ".sreel{position:relative;height:calc(var(--sh)*3);overflow:hidden;border-radius:.5rem;background:linear-gradient(180deg,#d9d0bd,#fffdf6 18%,#fffdf6 82%,#d9d0bd)}",
 ".sreel::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.45),transparent 22%,transparent 78%,rgba(0,0,0,.45))}",
-".sstrip{position:absolute;left:0;right:0;top:0;will-change:transform}",
+".sstrip{position:absolute;left:0;right:0;top:0;will-change:transform;backface-visibility:hidden}",
+".sreel{contain:layout paint}",
+/* dönerken pahalı süsler kapalı: uzun şerit her karede yeniden çizilmesin (TV/tablette takılma) */
+".swin.spin .ssym .ksv{filter:none}.swin.spin .ssym .t7{text-shadow:none;-webkit-text-stroke:0}.swin.spin .ssym .tb,.swin.spin .ssym .tw{box-shadow:none}.swin.spin .ssym.win{animation:none}",
+"html.lite .swin.spin~*,html.lite .slot.spin .sbulb i{animation:none!important}",
 ".ssym{height:var(--sh);display:grid;place-items:center;font-size:calc(var(--sh)*.58);line-height:1;position:relative}.ssym .ksv{width:80%;height:80%;filter:drop-shadow(0 .12em .1em rgba(0,0,0,.35))}",
 ".ssym .t7{font-family:Georgia,serif;font-weight:900;font-style:italic;color:#c0141f;-webkit-text-stroke:2px #5a0a10;text-shadow:0 .15rem 0 #ffd36b}",
 ".ssym .tb{font:900 calc(var(--sh)*.26) Inter,sans-serif;color:#fff;background:#151515;padding:.12em .3em;border-radius:.25em;box-shadow:0 0 0 .12em #c9a25a;letter-spacing:.05em}",
@@ -349,9 +353,9 @@ function gSlot(){
     var mystery=!free&&rnd()<1/350;
     var sc=0,ant=-1;for(r=0;r<5;r++){res[r].forEach(function(x){if(x==="S")sc++;});if(sc>=2&&ant<0&&r<4)ant=r+1;}
     G2.snd("handle",.5);X.sfx("reel",3.2);if(phoneOf(n))phoneSpin(n,true);
-    var done=0;
+    var done=0,sw=$("#slot .swin"),sl=$("#slot");if(sw)sw.classList.add("spin");if(sl)sl.classList.add("spin");
     for(r=0;r<5;r++)(function(r){
-      var el=$("#sr"+r+" .sstrip");if(!el){busy=false;return;}var N=16+r*5+(ant>-1&&r>=ant?14:0),st=STRIPS[r],sy=[];
+      var el=$("#sr"+r+" .sstrip");if(!el){busy=false;return;}var N=9+r*3+(ant>-1&&r>=ant?8:0),st=STRIPS[r],sy=[];
       for(var i=0;i<N;i++)sy.push(st[Math.floor(R()*st.length)]);sy=sy.concat(grid[r].slice()).reverse();
       /* ters sırayla: üstte yeni sonuç, altta eski ekran */
       var fin=res[r].slice(),all=fin.concat(sy.slice(0,N)).concat(grid[r]);
@@ -359,7 +363,7 @@ function gSlot(){
       var dur=1100+r*320+(ant>-1&&r>=ant?1500+(r-ant)*500:0);
       el.style.transition="transform "+dur+"ms cubic-bezier(.15,.85,.25,1.04)";el.style.transform="translateY(0px)";
       if(ant>-1&&r===ant)later(function(){X.sfx("tense");CZ.talk("Bir elmas daha…",false);},1100+(r-1)*320);
-      later(function(){X.sfx("stop");G2.snd("chip",.25);el.style.transition="none";el.innerHTML=fin.map(symHTML).join("");el.style.transform="none";grid[r]=fin;if(++done===5)settle(n,res,free,mystery);},dur+30);
+      later(function(){X.sfx("stop");G2.snd("chip",.25);el.style.transition="none";el.innerHTML=fin.map(symHTML).join("");el.style.transform="none";grid[r]=fin;if(++done===5){if(sw)sw.classList.remove("spin");if(sl)sl.classList.remove("spin");settle(n,res,free,mystery);}},dur+30);
     })(r);
   }
   function phoneOf(n){return CZ.phoneOf(n);}
