@@ -288,7 +288,7 @@ function gRulet(){
     /* sonuç ve şimşek: tohumlu zar */
     var res=Math.floor(rnd()*37);lit={};
     if(mode==="l"){var cnt=1+Math.floor(rnd()*5),mults=[50,50,100,100,150,200,250,300,400,500];for(var q=0;q<cnt;q++){var ln=Math.floor(rnd()*37);lit[ln]=mults[Math.floor(rnd()*mults.length)];}}
-    var dur=6200+Math.floor(rnd()*1400),laps=3+Math.floor(rnd()*2);
+    var dur=4300+Math.floor(rnd()*900),laps=3+Math.floor(rnd()*2);
     phones();
     /* gerçek masa: top atılır, "son bahisler"; top yavaşlarken kurpiyer el sallar, bahisler kapanır. şimşek kapanıştan sonra çakar */
     later(closeBets,Math.round(dur*.4));
@@ -336,8 +336,8 @@ function gRulet(){
     var spot={};bets.forEach(function(b){var m=rWin(b.s,res,mode,lit);var o=spot[b.s]||(spot[b.s]={w:0,a:0});o.a+=b.a;if(m)o.w+=b.a*m;});bets=[];
     later(function(){var sw=0;Object.keys(spot).forEach(function(s){if(spot[s].w)return;var e=$('#rboard [data-sp="'+s+'"] .stk');if(e){e.classList.add("sw");sw++;}});
       if(sw){G2.snd("handle",.6);later(function(){G2.snd("chips",.45);},260);}},700);
-    var payAt=1500;Object.keys(spot).filter(function(s){return spot[s].w;}).forEach(function(s,i){later(function(){var c=$('#rboard [data-sp="'+s+'"]');if(!c)return;
-      c.insertAdjacentHTML("beforeend",stack(spot[s].w).replace('class="stk"','class="stk pay"'));c.classList.add("paid");G2.snd("stack",.8);},payAt+i*320);});
+    var payAt=950;Object.keys(spot).filter(function(s){return spot[s].w;}).forEach(function(s,i){later(function(){var c=$('#rboard [data-sp="'+s+'"]');if(!c)return;
+      c.insertAdjacentHTML("beforeend",stack(spot[s].w).replace('class="stk"','class="stk pay"'));c.classList.add("paid");G2.snd("stack",.8);},payAt+i*200);});
     var nWin=Object.keys(spot).filter(function(s){return spot[s].w;}).length;
     later(function(){
       G2.snd("chips",.5);
@@ -346,9 +346,9 @@ function gRulet(){
       else if(any){X.sfx("coins");var w=Object.keys(per).sort(function(a,b){return per[b]-per[a];})[0];later(function(){CZ.talk(fill(G2.pick(RL.win),w));},700);}
       else{if(near)X.sfx("ooh");later(function(){CZ.talk(near?G2.pick(RL.near):G2.pick(RL.lose));},700);}
       lastRes={res:res,per:per};bets=[];ready={};lit={};
-      later(function(){busy=false;late=false;var rb=$("#rboard");if(rb)rb.classList.remove("closed","late");render();if($("#rres"))CZ.talk(G2.pick(R()<.3?RL.idle:RL.open),false);phones();},3800);
+      later(function(){busy=false;late=false;var rb=$("#rboard");if(rb)rb.classList.remove("closed","late");render();if($("#rres"))CZ.talk(G2.pick(R()<.3?RL.idle:RL.open),false);phones();},2300);
       phones();
-    },payAt+nWin*320+300);
+    },payAt+nWin*200+250);
   }
   var lastRes=null;
   function end(){rlOut=null;bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];CZ.endTable("Rulet",names,gRulet);}

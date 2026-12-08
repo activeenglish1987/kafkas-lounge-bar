@@ -222,7 +222,7 @@ function gCark(){
   function spinOnce(c,done){
     var n=SEGS.length,seg=2*Math.PI/n,idx=Math.floor(c.rnd()*n),turns=3+Math.floor(c.rnd()*2),start=rot;
     var target=-(idx*seg)+(c.rnd()-.5)*seg*.7;while(target>start)target-=2*Math.PI;target-=turns*2*Math.PI;
-    var dur=5200+Math.floor(c.rnd()*1200),t0=performance.now(),lastSeg=null;X.sfx("whoosh");
+    var dur=3800+Math.floor(c.rnd()*900),t0=performance.now(),lastSeg=null;X.sfx("whoosh");
     function tick(t){if(!document.body.contains(cv||document.body)){return;}var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3.2);rot=start+(target-start)*e;draw();
       var cur=Math.floor((-rot+seg/2)/seg);if(cur!==lastSeg){lastSeg=cur;X.sfx("peg");var pt=$("#bptr");if(pt){pt.classList.remove("kick");void pt.offsetWidth;pt.classList.add("kick");}}
       if(p<1)G2.raf(tick);else land();}

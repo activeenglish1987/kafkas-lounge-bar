@@ -82,6 +82,8 @@ X.onStop(function(){rlStop(.3);});
 function rlEnd(sec){var me=rl;setTimeout(function(){if(rl===me){me.stop(.8);rl=null;}},(sec+2.5)*1000);}
 var base=X.sfx;
 X.sfx=function(n,v){
+  /* kumar masalarında insan kalabalığı sesleri yok (alkış, 'ooh', uzak slot uğultusu) — kullanıcı istemedi */
+  if((n==="applause"||n==="ooh"||n==="slotdist"||n==="crowd"||n==="cheer")&&document.body.classList.contains("g2casino"))return;
   var c=ac();if(!c)return base&&base(n,v);
   var vv=typeof v==="number"?v:1,info=INFO||{};
   switch(n){

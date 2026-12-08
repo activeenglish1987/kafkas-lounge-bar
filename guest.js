@@ -118,6 +118,8 @@ X.guestQR=function(){
   $("#gqnew").onclick=function(){try{u=B.guestNewKey();}catch(e){}P={};saveP();qrInto($("#gqr"),u);$(".qrurl").textContent=u;toast("Yeni kod: eski karekod artık çalışmaz.");touch();};
 };
 
+/* telefon dokunuşu: yeni durum yanıttan ÖNCE uygulamaya yazılsın; telefon hemen sorduğunda güncel ekranı görür (0,8 sn gecikme kalkar) */
+(function(){var ga=X.guestAct;X.guestAct=function(c){var r=ga(c);try{flush();}catch(e){}return r;};})();
 X.qrInto=qrInto;X.guestUrl=gurl;X.guestCount=function(){try{return online().length;}catch(e){return 0;}};X.guestHas=function(){return HAS;};
 /* ---------- telefon lobisi (oyun başlamadan) ---------- */
 function lobby(o){
