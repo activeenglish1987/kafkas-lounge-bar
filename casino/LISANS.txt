@@ -1,1 +1,4 @@
 casino.mp3: Kenney "Casino Audio" 1.1 seslerinden derlendi (kenney.nl, CC0 1.0 — kamu malı).
+
+Kart desenleri: casino/cards/deck.webp — "English pattern playing cards deck", Dmitry Fomin, Wikimedia Commons, CC0 (kamu malı).
+Dokular: casino/tex/leather.webp (brown_leather), wood.webp (dark_wood) — Poly Haven, CC0. felt.webp ve velvet.webp bu proje için üretildi.
