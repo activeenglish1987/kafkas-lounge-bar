@@ -90,7 +90,7 @@ function showEnd(){
   $("#ldcopy").onclick=function(){copy(txt);};
   if($("#ldshare"))$("#ldshare").onclick=function(){navigator.share({text:txt}).catch(function(){});};
   $("#ldclose").onclick=function(){var b=this;if(!b.dataset.s){b.dataset.s=1;b.textContent="Emin misin? Fişler sıfırlanır";b.classList.add("ox");return;}
-    archive(settle());X.guests().forEach(function(n){X.setChips(n,BASE);});L().buy={};X.saveNight();
+    archive(settle());if(X.tourBank)X.tourBank();X.guests().forEach(function(n){X.setChips(n,BASE);});L().buy={};X.saveNight();
     X.closeM();toast("Gece kaydedildi. Herkes yeniden 1.000 fişle başlıyor.");if(X.renderGames)X.renderGames();};
 }
 function copy(t){

@@ -75,24 +75,29 @@ var baseTable=CZ.table;
 CZ.table=function(inner,live){
   var h=baseTable(inner,live);if(!live)return h;var s=set().idle;
   return h.replace('<div class="dlr">','<div class="dlr" data-role="idle" style="background-image:url(casino/dealer/'+s[0]+'.jpg);background-position:'+s[1]+'">')
-    .replace('src="casino/dealer/elena.mp4" poster="casino/dealer/elena.jpg"','src="casino/dealer/'+s[0]+'.mp4" poster="casino/dealer/'+s[0]+'.jpg" style="object-position:'+s[1]+'"');
+    .replace('src="casino/dealer/elena.mp4" poster="casino/dealer/elena.jpg" muted loop','src="casino/dealer/'+s[0]+'.mp4" poster="casino/dealer/'+s[0]+'.jpg" style="object-position:'+s[1]+'" muted');
 };
 var lastRole=0;
-function role(r,force){
-  var d=$(".dlr");if(!d)return;var c=set()[r];if(!c)return;
+function role(r,force,k){
+  var d=$(".dlr");if(!d)return;var c=set()[k||r];if(!c)return;
   if(d.dataset.role===r&&!force)return;var now=Date.now();if(!force&&r!=="idle"){if(now-lastRole<1800)return;lastRole=now;}
   d.dataset.role=r;
   var old=$$(".dv",d),v=document.createElement("video");
   v.className="dv";v.muted=true;v.setAttribute("muted","");v.setAttribute("playsinline","");v.setAttribute("disableremoteplayback","");v.preload="auto";
-  v.loop=r==="idle"||r==="spin";if(r==="spin")setTimeout(function(){if(v.isConnected&&d.dataset.role==="spin")role("idle",true);},16000);v.poster="casino/dealer/"+c[0]+".jpg";v.style.objectPosition=c[1];v.src="casino/dealer/"+c[0]+".mp4";
+  v.loop=false;
+  /* bekleme: her seferinde farklı yerden başla → aynı sahne tekrar etmez */
+  if(r==="idle"&&(k||"idle")==="idle")v.addEventListener("loadedmetadata",function(){try{var du=v.duration||0;if(du>8)v.currentTime=R()*Math.min(du*.5,du-7);}catch(e){}},{once:true});v.poster="casino/dealer/"+c[0]+".jpg";v.style.objectPosition=c[1];v.src="casino/dealer/"+c[0]+".mp4";
   var ins=$(".dfade",d);d.insertBefore(v,ins);
   var done=false,to=setTimeout(function(){if(!done){v.remove();d.dataset.role="";}},3500);
   v.addEventListener("playing",function(){if(done)return;done=true;clearTimeout(to);v.classList.add("on");
     setTimeout(function(){old.forEach(function(o){try{o.pause();o.removeAttribute("src");o.load();}catch(e){}o.remove();});},650);},{once:true});
-  if(r!=="idle")v.addEventListener("ended",function(){if(v.isConnected&&d.dataset.role===r)role("idle",true);});
   var p=v.play();if(p&&p.catch)p.catch(function(){});
 }
-G2.dealer={role:role};
+var IDLE={rulet:[["idle",.72],["collect",.28]],card:[["idle",.6],["shuffle",.22],["spread",.18]]};
+function idleNext(){var p=IDLE[cur()==="rulet"?"rulet":"card"],x=R(),k="idle";for(var i=0;i<p.length;i++){x-=p[i][1];if(x<0){k=p[i][0];break;}}role("idle",true,k);}
+document.addEventListener("ended",function(e){var v=e.target;if(!v||!v.classList||!v.classList.contains("dv")||!v.isConnected)return;var d=v.closest(".dlr");if(!d)return;
+  var all=$$(".dv",d);if(all[all.length-1]!==v)return;try{if(d.dataset.role==="idle"||!d.dataset.role)idleNext();else role("idle",true);}catch(x){}},true);
+G2.dealer={role:role,next:idleNext};
 var RX=[
   [/(rien ne va|bahisler kapand|top yolda|top dönüyor|son bahisler alındı|masa kapandı)/,"spin","rulet"],
   [/(kasa kazandı|kasa toplar|olmadı|yakındı|göz ötede|şans döner|kasa bu eli)/,"collect","rulet"],
