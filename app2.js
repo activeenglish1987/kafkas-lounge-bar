@@ -2076,3 +2076,22 @@ X.back=function(){
     var msg=String(r.reply||"").trim()||"Tamam.";status(msg);X.toast(msg);if(X.resetIdle)X.resetIdle();
   };
 })();
+
+/* ===== sessiz güncelleme: TV/tablet hep açık kalır; yeni sürüm yayınlanınca uygun anda kendini yeniler.
+   Yalnızca ekran görünürken, oyun/pencere açık değilken, müzik çalmıyorken ve 2 dk kimse dokunmamışken. ===== */
+(function(){
+  var X=window.KLBX;if(!X||!/^https?:$/.test(location.protocol)||!window.fetch)return;
+  var CV=null,touch=Date.now();
+  ["pointerdown","keydown"].forEach(function(e){document.addEventListener(e,function(){touch=Date.now();},true);});
+  function ver(cb){fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){var m=String(t).match(/klb-code-\d+/);if(m)cb(m[0]);}).catch(function(){});}
+  function safe(){
+    if(document.hidden||Date.now()-touch<12e4)return false;
+    if(X.curGame&&X.curGame())return false;
+    if(document.querySelector(".modal.on,.mback.on,#voiceOv.on")||(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))return false;
+    var j=X.S&&X.S.juke;if(j&&j.playing)return false;
+    return true;
+  }
+  function check(){ver(function(v){if(!CV){CV=v;return;}if(v!==CV&&safe()){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(x){if(X.vFree)X.vFree(x);});}catch(e){}setTimeout(function(){location.reload();},800);}});}
+  setTimeout(check,8000);setInterval(check,6e5);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(check,20000);});
+})();
