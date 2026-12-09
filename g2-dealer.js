@@ -65,7 +65,7 @@ function nextV(g){
   a.onerror=function(){if(g===gen)nextV(g);};
   var p=a.play();if(p&&p.catch)p.catch(function(){if(g===gen)nextV(g);});
 }
-function canSpeak(){if(X.quiet&&X.quiet())return false;if(X.audioHere&&!X.audioHere())return false;return true;}
+function canSpeak(){return !(X.quiet&&X.quiet());} /* kurpiyer sesi oyun sesiyle aynı yerden: TV ya da oynanan tablet */
 var V=G2.voice={norm:norm,plan:function(t){return M?plan(t):null;},stop:stopV};
 V.speak=function(t){if(!M){loadM();return false;}var c=plan(t);if(!c.length)return false;stopV();Q=c;nextV(gen);return true;};
 /* uygulamanın genel sesi: cümlelerin hepsi kayıtlıysa Emel konuşur; değilse false (index.html kadın sistem sesine geçer) */

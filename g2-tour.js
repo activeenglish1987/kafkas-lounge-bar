@@ -62,7 +62,7 @@ function nextGame(){
 
 /* ---------- ses: kurpiyerin kayıtlı sesi (varsa), yoksa sessiz ---------- */
 function say(s){
-  if(X.quiet&&X.quiet())return;if(X.audioHere&&!X.audioHere())return;
+  if(X.quiet&&X.quiet())return;
   if(G2.voice&&G2.voice.speak&&G2.voice.speak(s))return;
 }
 
