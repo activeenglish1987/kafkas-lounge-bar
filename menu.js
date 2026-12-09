@@ -42,8 +42,21 @@ var IV={};INV.forEach(function(v){IV[v.id]=v;});
 /* ================= menü ================= */
 var CATS=[["imza","İmza"],["sicak","Sıcak & Kahve"],["kk","Kahve Kokteylleri"],["klasik","Klasikler"],["sarapk","Şarap & Köpük"],["sarap","Şaraplar"],["sek","Sek & Buzlu"],["raki","Rakı"],["shot","Shotlar"],["alkolsuz","Alkolsüz"]];
 var CN={};CATS.forEach(function(c){CN[c[0]]=c[1];});
-/* "Alkolsüz" sanal bölüm: kahveler, alkolsüz kahve kokteylleri ve mocktailler birlikte */
-function inCat(r,c){return c==="alkolsuz"?r.s===0:r.c===c;}
+/* Menü mimarisi (tek kaynak — TV, tablet ve telefonlar aynı yapıyı gösterir):
+   5 büyük bölüm, her bölüm alt başlıklardan (p) oluşur. Alt başlık anahtarı tarifin kategorisidir;
+   "kk0"/"kkA" = kahve kokteyllerinin alkolsüz / alkollü olanları. */
+var GROUPS=[
+  {id:"kokteyl",n:"Kokteyller",tg:"Alkollü",al:1,ic:"cocktail_glass",p:[["imza","İmza kokteyller"],["klasik","Klasik kokteyller"]]},
+  {id:"alkolsuz",n:"Alkolsüz",tg:"Alkolsüz",al:0,ic:"tropical_drink",p:[["alkolsuz","Alkolsüz kokteyller ve soğuk içecekler"],["kk0","Buzlu kahveler"]]},
+  {id:"kahve",n:"Sıcak Kahve",tg:"Alkolsüz",al:0,ic:"hot_beverage",p:[["sicak","Sıcak kahveler"]]},
+  {id:"kk",n:"Kahve Kokteylleri",tg:"Alkollü + alkolsüz",al:2,ic:"bubble_tea",p:[["kkA","Alkollü kahve kokteylleri"],["kk0","Alkolsüz buzlu kahveler"]]},
+  {id:"sarap",n:"Şarap · Rakı · Sek",tg:"Alkollü",al:1,ic:"wine_glass",p:[["sarapk","Şarap kokteylleri ve köpüklü"],["sarap","Şaraplar"],["raki","Rakı"],["sek","Sek ve buzlu"],["shot","Shotlar"]]}
+];
+var GV={};GROUPS.forEach(function(g){GV[g.id]=g;});
+function inPart(r,k){return k==="kk0"?(r.c==="kk"&&r.s===0):k==="kkA"?(r.c==="kk"&&r.s>0):r.c===k;}
+function inGroup(r,g){return GV[g].p.some(function(p){return inPart(r,p[0]);});}
+function groupOf(r){for(var i=0;i<GROUPS.length;i++){var g=GROUPS[i];if(g.p.some(function(p){return inPart(r,p[0])&&p[0]!=="kk0";}))return g.id;}return "kokteyl";}
+function inCat(r,c){return GV[c]?inGroup(r,c):r.c===c;}
 var TAG={ferah:"ferah",tatli:"tatlı",eksi:"ekşi",sert:"sert",meyveli:"meyveli",hafif:"hafif",sicak:"sıcak",bitkisel:"bitkisel",paylasim:"paylaşımlık",kopuklu:"köpüklü",kahve:"kahveli"};
 var GL={highball:"Uzun bardak",rocks:"Tumbler",wine:"Şarap kadehi",flute:"Flüt",coupe:"Coupe kadeh",shot:"Shot bardağı",raki:"Rakı kadehi",pitcher:"Sürahi",mug:"Isıya dayanıklı bardak",cup:"Fincan",demi:"Espresso fincanı",latte:"Latte bardağı"};
 var SL=["Alkolsüz","Hafif","Orta","Sert"];
@@ -249,7 +262,7 @@ var CR={b_jd:"Imalipusram · CC BY-SA 3.0",b_jdh:"Kevin Shine · CC BY-SA 3.0",b
  c_spritzer:"André Hofmeister · CC BY-SA 2.0",c_sotb:"RegionVisitor90 · CC0",c_raki:"Benreis · CC BY 3.0",c_mint:"Bernard Gagnon · CC BY-SA 3.0",c_clover:"Will Shenton · CC BY-SA 3.0",
  c_rose:"E. Dronkert · CC BY 2.0",c_southside:"davidgiesberg · CC BY 2.0",c_red:"André Karwath (Aka) · CC BY-SA 3.0",c_white:"André Karwath (Aka) · CC BY-SA 2.5"};
 function imgUrl(k){return k?"menu/"+k+".jpg":"";}
-X.MENU={inv:INV,recipes:R,cats:CATS};
+X.MENU={inv:INV,recipes:R,cats:CATS,groups:GROUPS};
 
 /* ================= stok ve siparişler (TV ↔ tablet eşit) ================= */
 var ST=load("klb.menu",null);if(!ST||typeof ST!=="object")ST={};if(!ST.out)ST.out={};if(!Array.isArray(ST.ord))ST.ord=[];
@@ -412,6 +425,15 @@ var css=mk("style");css.textContent=[
 ".msug{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.7rem;margin-top:.8rem}",
 ".msug .sc{display:flex;gap:.7rem;align-items:center;padding:.6rem;border-radius:.9rem;border:1px solid var(--line2);background:rgba(0,0,0,.25);cursor:pointer;animation:pin .45s ease}",
 ".msug .sc .mpic{width:4.2rem;height:4.2rem;flex:0 0 auto;border-radius:.7rem}.msug .sc b{display:block;font-family:var(--serif);font-size:1.15rem;color:var(--gold1)}.msug .sc span{font-size:.75rem;color:var(--muted)}",
+".mgrp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5rem,1fr));gap:.7rem;margin:1rem 0 .4rem}",
+".mgrp button{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:1rem .6rem .9rem;border-radius:1.1rem;border:1px solid var(--line);background:rgba(0,0,0,.32);color:#e9dcc2;cursor:pointer;font:inherit;text-align:center}",
+".mgrp button b{font-family:var(--serif);font-size:1.25rem;font-weight:700;color:var(--gold1);line-height:1.15}.mgrp button i{font-style:normal;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;padding:.18rem .6rem;border-radius:999px;border:1px solid currentColor}",
+".mgrp button em{font-style:normal;font-size:.75rem;opacity:.65}.mgrp .al0 i,.mtg.al0{color:#8fdca8}.mgrp .al1 i,.mtg.al1{color:#f0b56a}.mgrp .al2 i,.mtg.al2{color:#e8cf8e}",
+".mgrp button.on{border-color:var(--gold2);background:linear-gradient(180deg,rgba(243,217,160,.22),rgba(207,165,92,.12));box-shadow:0 0 0 2px var(--gold2) inset,0 0 1.4rem -.4rem var(--gold-g)}",
+".mgrp button:focus-visible{outline:3px solid var(--gold1);outline-offset:2px}",
+".mtg{font-size:.78rem!important;letter-spacing:.12em;text-transform:uppercase;padding:.2rem .7rem;border-radius:999px;border:1px solid currentColor}",
+".msub{display:flex;align-items:baseline;gap:.7rem;margin:1.3rem 0 .6rem;font-family:var(--serif);font-size:1.25rem;color:#e9dcc2;font-weight:600;border-bottom:1px solid var(--line);padding-bottom:.35rem}.msub span{font-family:Inter,sans-serif;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}",
+".mcard .str.s0{color:#8fdca8}",
 ".mcats{display:flex;gap:.5rem;overflow-x:auto;padding:.5rem .1rem .7rem;scrollbar-width:none;position:sticky;top:0;z-index:5;background:linear-gradient(180deg,rgba(9,6,4,.97),rgba(9,6,4,.88) 75%,transparent)}",
 ".mcats::-webkit-scrollbar{display:none}.mcats button{flex:0 0 auto;display:flex;align-items:center;gap:.45rem;padding:.62rem 1.05rem;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:#d9c7a6;font-size:.95rem;cursor:pointer;letter-spacing:.02em}.mcats button i{font-style:normal;font-size:1.1rem}.mcats button em{font-style:normal;font-size:.72rem;color:var(--faint);margin-left:.1rem}",
 ".mcats button.on{color:#1a120b;border-color:var(--gold2);background:linear-gradient(180deg,#f3d9a0,#cfa55c);box-shadow:0 0 1.2rem -.4rem var(--gold-g)}.mcats button.on em{color:#4a3418}",
@@ -473,15 +495,16 @@ var css=mk("style");css.textContent=[
 ].join("\n");document.head.appendChild(css);
 
 /* ================= Menü sekmesi ================= */
-var V=$("#v-menu"),cat=load("klb.mcat","imza"),mood=[],who="",sugs=null;
+var V=$("#v-menu"),cat=load("klb.mcat2","kokteyl"),mood=[],who="",sugs=null;
 function dots(s){var h='<span class="mdots'+(s?"":" z")+'" title="'+SL[s]+'">';for(var i=1;i<=3;i++)h+='<i class="'+(s>=i||!s&&i===1?"f":"")+'"></i>';return h+"</span>";}
 function ingShort(r){return r.i.map(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]];return v.syr||v.mix?v.n.replace(/^(Rioba|Fo) /,"").toLocaleLowerCase("tr"):v.n.replace(/ \(.*\)$/,"");}).join(" · ");}
 var CI={imza:"glowing_star",sicak:"hot_beverage",kk:"bubble_tea",klasik:"cocktail_glass",sarapk:"champagne",sarap:"wine_glass",sek:"tumbler_glass",raki:"lion",shot:"high_voltage",alkolsuz:"tropical_drink",hepsi:"sparkles"};
 function ico(k,c){return '<img class="'+(c||"fi")+'" src="ic/'+k+'.png" alt="" draggable="false">';}
 X.ico=ico;
+if(!GV[cat])cat="kokteyl";
 function card(r){
   var ok=avail(r);
-  return '<button class="mcard'+(ok?"":" out")+'" data-r="'+r.id+'"><div class="ph">'+pic(r,"mpic")+'<span class="str s'+r.s+'">'+SL[r.s]+'</span><div class="nm">'+esc(r.n)+'</div></div><div class="tx"><div class="gl">'+esc(r.srv||GL[r.g])+'</div>'+(ok?'<div class="ds">'+esc(r.d)+'</div>':'<div class="miss">Stokta yok: '+esc(missing(r).join(", "))+'</div>')+'</div></button>';
+  return '<button class="mcard'+(ok?"":" out")+'" data-r="'+r.id+'"><div class="ph">'+pic(r,"mpic")+'<span class="str s'+r.s+'">'+(r.s?"Alkollü · "+SL[r.s]:"Alkolsüz")+'</span><div class="nm">'+esc(r.n)+'</div></div><div class="tx"><div class="gl">'+esc(r.srv||GL[r.g])+'</div>'+(ok?'<div class="ds">'+esc(r.d)+'</div>':'<div class="miss">Stokta yok: '+esc(missing(r).join(", "))+'</div>')+'</div></button>';
 }
 var srch="";
 function match(r,t){if(!t)return true;var h=nrm(r.n+" "+(r.a||[]).join(" ")+" "+ingShort(r)+" "+(CN[r.c]||"")+" "+r.t.map(function(x){return TAG[x]||x;}).join(" "));return t.trim().split(/\s+/).every(function(w){return h.indexOf(w)>-1;});}
@@ -510,25 +533,29 @@ function paint(){
     '<div class="mhow"><span><b>1</b>İçeceği seç</span><s>›</s><span><b>2</b>Malzeme ve tarife bak</span><s>›</s><span><b>3</b>“Adım adım hazırla”: barmen sesli anlatır</span></div>'+
     '<div class="mtop" style="margin-top:.8rem">'+q+moodHTML()+'</div>'+
     '<div class="msrch" style="margin-top:1rem">'+ico("magnifying_glass","fi")+'<input id="mQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Ara: mojito, gin, kahve, şeftali…" value="'+esc(srch)+'">'+(srch?'<button id="mQx" aria-label="Temizle">✕</button>':"")+'</div>'+
-    '<div class="mcats" id="mCats">'+CATS.concat([["hepsi","Tümü"]]).map(function(c){var n=c[0]==="hepsi"?R.length:R.filter(function(r){return inCat(r,c[0]);}).length;return '<button data-c="'+c[0]+'" class="'+(cat===c[0]&&!srch?"on":"")+'">'+ico(CI[c[0]],"fi")+c[1]+'<em>'+n+'</em></button>';}).join("")+'</div>'+
+    '<div class="mgrp" id="mCats">'+GROUPS.map(function(g){var n=R.filter(function(r){return inGroup(r,g.id)&&avail(r);}).length;return '<button data-c="'+g.id+'" class="al'+g.al+(cat===g.id&&!srch?" on":"")+'">'+ico(g.ic,"fi lg")+'<b>'+g.n+'</b><i>'+g.tg+'</i><em>'+n+' çeşit</em></button>';}).join("")+'</div>'+
     '<div id="mList">'+listHTML()+'</div>'+
     '<div class="mfoot"><button class="b sm" id="mStock">'+ico("package","fi sm")+' Stok'+(nOut?" · "+nOut+" bitti":"")+'</button>'+(APP&&X.guestQR?'<button class="b sm" id="mQR">'+ico("mobile_phone","fi sm")+' Menüyü telefona aç</button>':"")+'<button class="b sm" id="mCred">Görsel kaynakları</button></div>';
   window.scrollTo(0,y);
   if(fk){var f=V.querySelector(fk);if(f)try{f.focus({preventScroll:true});}catch(e){}}
 }
+function srt(l){return l.slice().sort(function(a,b){return (avail(b)?1:0)-(avail(a)?1:0);});}
 function listHTML(){
-  var t=srch?nrm(srch):"",list=t?R.filter(function(r){return match(r,t);}):(cat==="hepsi"?R:R.filter(function(r){return inCat(r,cat);}));
-  list=list.slice().sort(function(a,b){return (avail(b)?1:0)-(avail(a)?1:0);});
-  var h=t?"“"+esc(srch.trim())+"” için":(CN[cat]||"Tüm menü");
-  return '<div class="mhead">'+ico(t?"magnifying_glass":CI[cat]||"sparkles","fi lg")+'<h3>'+h+'</h3><span>'+list.filter(avail).length+' çeşit hazır</span></div>'+
-    (list.length?'<div class="mgrid">'+list.map(card).join("")+'</div>':'<p class="mnote">Bulamadım. Başka bir kelime dene ya da mikrofona “Barmen, ne önerirsin?” de.</p>');
+  var t=srch?nrm(srch):"";
+  if(t){var list=srt(R.filter(function(r){return match(r,t);}));
+    return '<div class="mhead">'+ico("magnifying_glass","fi lg")+'<h3>“'+esc(srch.trim())+'” için</h3><span>'+list.filter(avail).length+' çeşit hazır</span></div>'+
+      (list.length?'<div class="mgrid">'+list.map(card).join("")+'</div>':'<p class="mnote">Bulamadım. Başka bir kelime dene ya da mikrofona “Barmen, ne önerirsin?” de.</p>');}
+  var g=GV[cat]||GROUPS[0],h='<div class="mhead">'+ico(g.ic,"fi lg")+'<h3>'+g.n+'</h3><span class="mtg al'+g.al+'">'+g.tg+'</span></div>';
+  g.p.forEach(function(p){var l=srt(R.filter(function(r){return inPart(r,p[0]);}));if(!l.length)return;
+    h+='<h4 class="msub">'+p[1]+'<span>'+l.filter(avail).length+' hazır</span></h4><div class="mgrid">'+l.map(card).join("")+'</div>';});
+  return h;
 }
 setInterval(function(){if(mDirty&&X.curTab&&X.curTab()==="menu")paint();},400);
 if(V){
   V.addEventListener("click",function(e){
     var t=e.target.closest("button,[data-r]");if(!t)return;
     var d=t.dataset;
-    if(d.c){cat=d.c;srch="";save("klb.mcat",cat);paint();var mc=$("#mCats");if(mc&&mc.getBoundingClientRect().top<0)mc.scrollIntoView({block:"start"});return;}
+    if(d.c){cat=d.c;srch="";save("klb.mcat2",cat);paint();var mc=$("#mCats");if(mc&&mc.getBoundingClientRect().top<0)mc.scrollIntoView({block:"start"});return;}
     if(t.id==="mQx"){srch="";paint();return;}
     if(d.t){var i=mood.indexOf(d.t);if(i>-1)mood.splice(i,1);else mood.push(d.t);sugs=null;runSug();return;}
     if(d.w!==undefined){who=who===d.w?"":d.w;runSug();return;}
@@ -557,7 +584,7 @@ function detail(r){
   var ing=r.i.map(function(e){var p=pick(e[0]),v=IV[p||e[0].split("|")[0]];return '<li class="'+(p?"":"no")+'"><i style="background:'+v.col+'"></i><span>'+esc(v.n)+'</span><b>'+esc(qty(e[1]))+'</b></li>';}).join("")+(r.x||[]).map(function(e){return '<li><i style="background:#cfe3ef"></i><span>'+esc(e[0])+'</span><b>'+esc(String(e[1]))+(+e[1]?" ml":"")+'</b></li>';}).join("");
   var own=!NOPH[r.id]&&RC[r.id],cred=own?"Fotoğraf: "+RC[r.id]:(r.img&&CR[r.img]?"Temsili fotoğraf: "+CR[r.img]+", Wikimedia Commons":"");
   var ML={build:"Bardakta hazırlanır",shake:"Çalkalanır",stir:"Karıştırılır",flute:"Flütte hazırlanır",pour:"Servis edilir",neat:"Sek / tek buz",raki:"Rakı usulü",machine:"Kahve makinesi",batch:"Sürahide",warm:"Isıtılır",layer:"Katmanlı"};
-  modal('<div class="mdet">'+pic(r,"mpic")+'<div class="bd"><h3>'+esc(r.n)+'</h3><div class="tags"><span class="str s'+r.s+'">'+SL[r.s]+'</span><span>'+esc(r.srv||GL[r.g])+'</span>'+(ML[r.m]?'<span>'+ML[r.m]+'</span>':"")+'<span>'+esc(CN[r.c])+'</span>'+(r.tmp?'<span>'+esc(r.tmp)+'</span>':"")+'</div><p class="mnote" style="margin:0;font-size:.95rem">'+esc(r.d)+'</p>'+
+  modal('<div class="mdet">'+pic(r,"mpic")+'<div class="bd"><h3>'+esc(r.n)+'</h3><div class="tags"><span class="str s'+r.s+'">'+(r.s?"Alkollü · "+SL[r.s]:"Alkolsüz")+'</span><span>'+esc(r.srv||GL[r.g])+'</span>'+(ML[r.m]?'<span>'+ML[r.m]+'</span>':"")+'<span>'+esc(CN[r.c])+'</span>'+(r.tmp?'<span>'+esc(r.tmp)+'</span>':"")+'</div><p class="mnote" style="margin:0;font-size:.95rem">'+esc(r.d)+'</p>'+
     '<h5>Malzemeler</h5><ul>'+ing+'</ul>'+(r.gar?'<div class="mnote" style="margin-top:.4rem">Süs: '+esc(r.gar)+'</div>':"")+(r.pair?'<div class="mnote">Yanına: '+esc(r.pair)+'</div>':"")+
     (ok?"":'<div class="mnote" style="color:#e88;margin-top:.4rem">Stokta yok: '+esc(mis.join(", "))+'</div>')+
     '<h5>Hazırlanışı</h5><ol>'+steps(r).map(function(s){return "<li><span>"+esc(s.x)+"</span></li>";}).join("")+'</ol>'+
@@ -678,8 +705,9 @@ var mcache=null;
 function menuPub(){
   if(mcache)return mcache;
   var base="";try{base=/^https?:/.test(location.protocol)?new URL("menu/",location.href).href:"";}catch(e){}
-  mcache={cats:CATS.filter(function(c){return R.some(function(r){return inCat(r,c[0])&&avail(r);});}).map(function(c){return {id:c[0],n:c[1]};}),tags:TAG,
-    items:R.filter(avail).map(function(r){return {id:r.id,n:r.n,c:r.c,d:r.d,s:r.s,t:r.t,g:r.srv||GL[r.g],ing:ingShort(r),col:mixCol(r),img:r.img&&base?base+r.img+".jpg":""};})};
+  mcache={cats:GROUPS.filter(function(g){return R.some(function(r){return inGroup(r,g.id)&&avail(r);});}).map(function(g){return {id:g.id,n:g.n,tg:g.tg,al:g.al};}),tags:TAG,
+    groups:GROUPS.map(function(g){return {id:g.id,n:g.n,tg:g.tg,al:g.al,p:g.p.map(function(p){return {n:p[1],ids:R.filter(function(r){return inPart(r,p[0])&&avail(r);}).map(function(r){return r.id;})};}).filter(function(p){return p.ids.length;})};}).filter(function(g){return g.p.length;}),
+    items:R.filter(avail).map(function(r){return {id:r.id,n:r.n,c:groupOf(r),sc:r.c,d:r.d,s:r.s,t:r.t,g:r.srv||GL[r.g],ing:ingShort(r),col:mixCol(r),img:r.img&&base?base+r.img+".jpg":""};})};
   return mcache;
 }
 if(X.G){
