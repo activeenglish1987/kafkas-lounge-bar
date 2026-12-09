@@ -1433,7 +1433,7 @@ X.renderGames();X.paintSug();
     ".ytslot .yc{position:absolute;left:0;right:0;bottom:0;padding:1.2rem 1.2rem .9rem;background:linear-gradient(transparent,rgba(0,0,0,.8));font-family:Inter,sans-serif;color:#f1e6d0;display:flex;flex-direction:column;gap:.2rem}",
     ".ytslot .yc b{font-family:var(--serif);font-weight:500;font-size:1.1rem;color:var(--gold1)}.ytslot .yc span{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;opacity:.75}",
     ".ybox{position:fixed;z-index:86;background:#000;border-radius:.8rem;overflow:hidden;box-shadow:0 1rem 3rem rgba(0,0,0,.6);display:none}",
-    ".ybox .ysh,.ybox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+    ".ybox .ysh,.ybox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}body.tvmode .ybox iframe{pointer-events:none}body.tvmode .ybox.m-full iframe{pointer-events:auto}",
     ".ybox.m-plak,.ybox.m-mini,.ybox.m-full,.ybox.m-saver,.ybox.m-hide{display:block}.ybox.m-plak{z-index:30}",
     ".ybox.m-hide{visibility:hidden;left:0;top:0;width:356px;height:200px;pointer-events:none}",
     ".ybox.m-mini{right:2vmin;bottom:calc(6rem + var(--safe-b,0px));width:356px;height:200px;border:1px solid rgba(207,165,92,.5)}",
@@ -1485,9 +1485,9 @@ X.renderGames();X.paintSug();
     api(function(){
       if(player||J.src!=="yt"||!here()){creating=false;return;}
       var o=encodeURIComponent(location.origin),f=document.createElement("iframe");
-      f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");f.setAttribute("allowfullscreen","");f.setAttribute("frameborder","0");
+      f.setAttribute("allow","autoplay; encrypted-media; picture-in-picture");f.setAttribute("tabindex","-1");f.setAttribute("allowfullscreen","");f.setAttribute("frameborder","0");
       f.setAttribute("referrerpolicy","strict-origin-when-cross-origin"); /* sayfa referans göndermiyor; YouTube ise kaynağı ister (hata 153) */
-      shuffled=false;var tail="enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&origin="+o+"&widget_referrer="+o;
+      shuffled=false;var tail="enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&origin="+o+"&widget_referrer="+o;
       if(pick){curList=null;pickLoaded=pk(pick);f.src="https://www.youtube.com/embed/"+pick.id+"?"+tail;}
       else{curList=list();f.src="https://www.youtube.com/embed/videoseries?list="+curList+"&"+tail;}
       $(".ysh",ybox).appendChild(f);
@@ -1503,6 +1503,7 @@ X.renderGames();X.paintSug();
   function onState(e){
     if(e.data===0&&pick){pickEnd();return;}
     if(e.data===1){
+      try{player.unloadModule("captions");player.unloadModule("cc");}catch(x){} /* koruyucuda/plakta altyazı çıkmasın */
       if(!shuffled&&!pick){shuffled=true;try{player.setShuffle(true);var pl=player.getPlaylist();if(pl&&pl.length>2){player.playVideoAt(Math.floor(Math.random()*pl.length));return;}}catch(x){}}
       if(!J.playing){ourPause=Date.now();try{player.pauseVideo();}catch(x){}}
       publish();
@@ -1658,6 +1659,8 @@ X.renderGames();X.paintSug();
   window.addEventListener("resize",function(){if(mode==="plak")place("plak");});
   window.addEventListener("scroll",function(){if(mode==="plak")place("plak");},{passive:true});
   /* oynatıcı kendiliğinden durduysa (reklam sonrası, ağ) plak durumuna geri getir; kumanda bizim düğmelerimiz */
+  /* kumanda odağı YouTube kutusuna girerse (TV) geri al: yoksa ok/geri tuşları uygulamaya ulaşmaz */
+  setInterval(function(){var a=document.activeElement;if(a&&a.tagName==="IFRAME"&&mode!=="full"){try{a.blur();}catch(x){}try{window.focus();}catch(x){}}},700);
   setInterval(function(){if(mode==="plak")place("plak");if(player&&ready){if(J.playing)publish();if(Date.now()-ourPause>3000)apply();}if(J.src==="yt"&&want()!==mode)ytSync();},1000);
   ytSync();
 })();
@@ -1792,8 +1795,8 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     if(first){if(!r.music)put("music",cur());if(!r.set)X.putSet();}
   }
   X.syncNow=tick;
-  X.onHide=function(){tick();};
-  X.onShow=function(){tick();};
+  X.onHide=function(tv){tick();if(tv){try{if(X.scStop)X.scStop();Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){X.vFree(v);});if(X.ytSync)X.ytSync();}catch(e){}}}; /* TV başka uygulamaya geçti: videoları bırak, bellek açılsın */
+  X.onShow=function(){tick();try{var m=X.ytSync?X.ytSync():"";if(X.idleOn()&&m!=="saver"&&X.scResume)X.scResume();if(!X.idleOn()&&X.heroSync)X.heroSync();}catch(e){}};
   tick();setInterval(tick,400);
 })();
 
