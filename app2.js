@@ -53,7 +53,7 @@ css.textContent=[
 ".idle .ifire{position:absolute;right:4vmin;bottom:calc(4vmin + var(--safe-b,0px));z-index:3;display:flex;align-items:center;gap:1.1vmin;padding:1.5vmin 2.6vmin;border-radius:999px;border:1px solid rgba(240,161,60,.75);background:rgba(10,7,5,.74);color:var(--gold1);font-family:Inter,sans-serif;font-weight:600;font-size:clamp(.7rem,1.8vmin,1.15rem);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 2.6vmin -.6vmin rgba(240,150,48,.75)}",
 ".idle .ifire.kf{outline:2px solid #e9cf8f;outline-offset:4px;box-shadow:0 0 0 6px rgba(233,207,143,.18),0 0 28px rgba(233,207,143,.35);color:#f3d9a0}",
 ".idle .ifire svg{width:1.35em;height:1.35em}",
-".fireov{position:fixed;inset:0;z-index:99;background:#000 url(fire-poster.jpg) center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .45s ease}.fireov.on{opacity:1;pointer-events:auto}",
+".fireov{position:fixed;inset:0;z-index:99;background:#000 url(fire-poster.jpg) center/cover no-repeat;opacity:0;pointer-events:none;transition:opacity .45s ease}.fireov.on{opacity:1;pointer-events:auto}@media (orientation:landscape){.fireov{background-image:url(fire-tv-poster.jpg)}}",
 ".fireov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
 ".fireov .fx{position:absolute;left:0;right:0;bottom:calc(3vmin + var(--safe-b,0px));text-align:center;font-size:clamp(.6rem,1.5vmin,1rem);letter-spacing:.24em;text-indent:.24em;text-transform:uppercase;color:rgba(241,230,208,.38);pointer-events:none}",
 "@media(min-height:561px){.idle .igs{display:none}}@media(max-height:560px){.idle .iwel{display:none}}",
@@ -500,7 +500,7 @@ function welNext(){iwel.classList.remove("on");setTimeout(function(){if(X.idleOn
 /* ---------- şömine: bekleme ekranındaki düğmeyle açılır, dokunana kadar döner ---------- */
 var fbtn=mk("button","ifire",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2 1-3.2 2-4 .2 1.6 1 2.4 1.8 2.6-.6-3 .2-6 1.200-8.600z"/></svg><span>Şömine</span>');
 $("#idleFr").appendChild(fbtn);
-var fov=mk("div","fireov",'<video muted playsinline loop preload="auto" poster="fire-poster.jpg"></video><div class="fx">dokun — kapat</div>');
+var fov=mk("div","fireov",'<video muted playsinline loop preload="auto" poster="'+(innerWidth>=innerHeight?"fire-tv-poster.jpg":"fire-poster.jpg")+'"></video><div class="fx">dokun — kapat</div>');
 document.body.appendChild(fov);
 /* Ana sayfa videosu yalnızca görünürken oynar: bekleme ekranı, şömine ya da oyun açıkken çözücü boşta kalsın. */
 var hv=$("#heroVid");
@@ -530,7 +530,8 @@ function dvSync(){
 }
 setInterval(dvSync,1200);
 X.heroSync=heroSync;setInterval(heroSync,1200);
-(new Image()).src="fire-poster.jpg"; /* dokununca ilk kare hazır olsun */
+(new Image()).src=innerWidth>=innerHeight?"fire-tv-poster.jpg":"fire-poster.jpg";
+function fireSrc(){return innerWidth>=innerHeight?"fire-tv.mp4":"fire5.mp4";} /* yatay ekran (TV): yatay 1080p şömine */ /* dokununca ilk kare hazır olsun */
 /* Şömine: dokunur dokunmaz ilk kare (poster) görünür; diğer videolar hemen durur ki çözücü şömineye kalsın. */
 var overOn=false;
 function overApi(){var B=window.KLBTapo;return X.role==="tv"&&B&&typeof B.fireOver==="function"?B:null;}
@@ -545,7 +546,7 @@ function fireOn(){
   else $$("#idle video").forEach(function(iv){if(iv.classList.contains("on")){try{iv.pause();}catch(e){}}else X.vFree(iv);});
   fov.classList.add("on");heroSync();if(X.mirror)X.mirror("fire",true);if(X.ytSync)X.ytSync();
   v.onerror=function(){v.onerror=null;X.vFree(v);fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};
-  if(!v.getAttribute("src"))v.src="fire5.mp4";
+  if(!v.getAttribute("src"))v.src=fireSrc();
   try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
 }
 function fireOff(){
@@ -567,7 +568,7 @@ X.fireShow=function(){ /* Kafkas yeniden önde: şömine açıksa sayfadaki şö
   if(!fov.classList.contains("on"))return;
   if(overOn){overOn=false;var OB=overApi();if(OB){try{OB.fireOver(false);}catch(e){}}}
   var v=$("video",fov);if(document.documentElement.classList.contains("lite")&&X.scStop)X.scStop();
-  if(!v.getAttribute("src"))v.src="fire5.mp4";try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
+  if(!v.getAttribute("src"))v.src=fireSrc();try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}
 };
 X.fire=fireOn;X.fireOff=fireOff;X.fireIsOn=function(){return fov.classList.contains("on");};
 
