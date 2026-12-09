@@ -1711,7 +1711,7 @@ X.renderGames();X.paintSug();
 try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hub"||lr==="tablet"||/[?&]lite(&|$)/.test(location.search))document.documentElement.classList.add("lite");}catch(e){}
 (function(){
   var B=window.KLBTapo;if(!(B&&typeof B.pull==="function"))return;
-  var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,rAct=0,tvPage=false,ridN=0,lastN=null;
+  var role=X.role=B.role(),ver=0,ss=0,applying=0,audio=true,peer={},actAt=0,rAct=0,tvPage=false,leadHere=true,ridN=0,lastN=null;
   var view={tab:"salon",g:null,n:null},scr={idle:false,fire:false};
   var NOMIRROR={mafya:1,sinema:1,tabu:1}; /* gizli roller / gizli kelime: diğer ekranlarda (TV) açılmaz, yalnızca oynanan cihazda */
   function J(s){try{return JSON.parse(s)||{};}catch(e){return {};}}
@@ -1724,7 +1724,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     if(role==="tv"||tvPage)return !audio;
     var n=Date.now(),l=n-actAt<6e5,r=n-rAct<6e5;
     if(l||r)return !(l&&actAt>=rAct);
-    return !audio;
+    return !leadHere; /* kimse dokunmadıysa (ör. misafir telefonları oynatıyor): tek tablet */
   };
   X.peer=function(){return peer;};
 
@@ -1824,7 +1824,8 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     var first=ver===0,r=o.regs||{};peer=o.peer||{};
     applying++;
     try{
-      tvPage=!!o.tvPage;
+      leadHere=o.lead!==undefined?!!o.lead:!!o.audio;
+      tvPage=o.tvPage!==undefined?!!o.tvPage:!!(peer.role==="tv"&&peer.on&&peer.page); /* eski uygulama: birincil eşten */
       if(!!o.audio!==audio){audio=!!o.audio;X.paintJuke();}
       if(r.set)aSet(r.set);
       if(r.night&&X.setNight)X.setNight(r.night);
