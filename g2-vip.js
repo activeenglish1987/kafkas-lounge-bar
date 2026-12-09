@@ -21,14 +21,17 @@ JK.forEach(function(k){if(!(JP[k]>=JPD[k].s))JP[k]=JPD[k].s+Math.floor(R()*JPD[k
 var jpDirty=true;function jpSave(){save("klb.jp",JP);jpDirty=false;}
 function jpFeed(n,b){
   JK.forEach(function(k){JP[k]+=b*JPD[k].c;});jpDirty=true;
-  var hit=null;for(var i=0;i<JK.length&&!hit;i++){var k=JK[i];if(R()<1-Math.pow(1-JPD[k].p,b))hit=k;}
+  /* masa oturumundaysa zar iki ekranda aynı (G2.txRand): ikisi de aynı kararı verir, ödeme anahtarla bir kez yapılır */
+  var hit=null;for(var i=0;i<JK.length&&!hit;i++){var k=JK[i],z=G2.txRand?G2.txRand("jp"+k):null;if((z==null?R():z)<1-Math.pow(1-JPD[k].p,b))hit=k;}
   if(hit)jpWin(n,hit);
 }
 function jpWin(n,k){
   var amt=Math.floor(JP[k]);JP[k]=JPD[k].s;jpSave();
+  /* para hemen (oturum kapanmadan, anahtarla tek sefer); kutlama biraz sonra */
+  if(G2.payK)G2.payK("jp"+G2.txKey()+k,n,amt);else payRaw(n,amt);
   setTimeout(function(){
     celebrate({k:"JACKPOT",t:JPD[k].nm+" JACKPOT",who:n,amt:amt,cls:"jp "+k,snd:"jackpot",ms:6500});
-    payRaw(n,amt);G2.say(k==="grand"?n+", grand jackpot sizin! İnanılmaz!":n+", "+k+" jackpot sizin! Tebrikler.");
+    G2.say(k==="grand"?n+", grand jackpot sizin! İnanılmaz!":n+", "+k+" jackpot sizin! Tebrikler.");
   },2200);
 }
 V.jackpot=function(n,k){jpWin(n||(X.guests()[0]||"Misafir"),JPD[k]?k:"mini");}; /* deneme */
@@ -42,9 +45,12 @@ var VIP=load("klb.vip",{});if(!VIP||typeof VIP!=="object")VIP={};
 var vipT=0;function vipSave(){clearTimeout(vipT);vipT=setTimeout(function(){save("klb.vip",VIP);},1500);}
 function lvOf(n){var w=VIP[n]||0,i=0;for(var k=0;k<LV.length;k++)if(w>=LV[k].t)i=k;return i;}
 V.level=function(n){return LV[lvOf(n)];};
-function vipAdd(n,b){var a=lvOf(n);VIP[n]=(VIP[n]||0)+b;vipSave();var z=lvOf(n);if(z>a)setTimeout(function(){levelUp(n,z);},1800);}
+function vipAdd(n,b){var a=lvOf(n);VIP[n]=(VIP[n]||0)+b;vipSave();var z=lvOf(n);if(z>a&&lvPay(n,z))setTimeout(function(){levelUp(n,z);},1800);}
+/* seviye ikramı bir kez: gece kaydında işaretli (iki ekran aynı ikramı ödemez) */
+function lvPay(n,i){var N=X.night?X.night():null;if(N){if(!N.vipb||typeof N.vipb!=="object")N.vipb={};if((N.vipb[n]||0)>=i)return false;N.vipb[n]=i;}
+  var L=LV[i];if(L.b){if(G2.payK)G2.payK("lv"+n+i,n,L.b);else payRaw(n,L.b);}else if(N&&X.saveNight)X.saveNight();return true;}
 function levelUp(n,i){
-  var L=LV[i];payRaw(n,L.b||0);
+  var L=LV[i];
   celebrate({k:"VIP "+L.n.toLocaleUpperCase("tr-TR"),t:"Yeni seviye",who:n,amt:L.b||0,pre:"Hoş geldin ikramı +",cls:"lv",snd:"bell",ms:4200});
   G2.say(i>=4?n+", artık Elmas üyesiniz! Kasa size özel ikram hazırladı.":n+", artık "+L.n+" üyesiniz. Kasadan ikramınız var.");
 }
@@ -172,7 +178,7 @@ V.gift=function(){
 };
 
 /* ---------- giriş lobisi ---------- */
-var TABLES=[["rulet","Min 5 ₺ · Maks 5.000 ₺"],["bj","Min 5 ₺ · 3’e 2 öder"],["poker","Körler 5/10 ₺’den"],["slot","5 makara · 20 hat"],["zar","Sic Bo · 3 zar"],["carkifelek","×40’a kadar"],["hilo","Seri büyür"]];
+var TABLES=[["rulet","Tek sıfır · Min 5 ₺ · Maks 5.000 ₺"],["bj","Min 5 ₺ · 3’e 2 · 17’de durur"],["poker","Körler 5/10 ₺’den"],["slot","5 makara · 10 hat"],["zar","Sic Bo · 3 zar"],["carkifelek","×40’a kadar"],["hilo","Seri büyür"]];
 function lobbyHTML(){
   var gs=X.guests?X.guests():[],nm={};X.GAMES.forEach(function(g){nm[g.id]=g.nm;});
   var vip=gs.map(function(n){return {n:n,s:X.chips(n),i:lvOf(n),w:VIP[n]||0};}).sort(function(a,b){return b.s-a.s;});

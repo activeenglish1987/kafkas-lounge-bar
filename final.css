@@ -1,7 +1,7 @@
 /* 1.11 final: Bar, gezinme ve genel düzen dokunuşları (index.html'deki stillerin üstüne) */
 
 /* gerçekçi 3D simgeler (Fluent Emoji, MIT) */
-.fi{width:1.35rem;height:1.35rem;object-fit:contain;flex:0 0 auto;vertical-align:middle;-webkit-user-drag:none;user-select:none}
+.fi.li{color:#e3c27d;filter:none}.fi{width:1.35rem;height:1.35rem;object-fit:contain;flex:0 0 auto;vertical-align:middle;-webkit-user-drag:none;user-select:none}
 .fi.sm{width:1.15rem;height:1.15rem;margin-right:.15rem}
 .fi.lg{width:2.2rem;height:2.2rem;align-self:center}
 body .mhead .fi.lg{width:2rem;height:2rem;transform:translateY(.25rem)}

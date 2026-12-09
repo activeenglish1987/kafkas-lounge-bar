@@ -111,6 +111,55 @@ function showHist(){
 }
 G2.ledger={settle:settle,report:report};
 
+/* ---------- çift ödeme kilidi: TV ve tablet aynı masayı oynar ----------
+   Dokunuş diğer ekranda aynı tohumla tekrarlanır; gece kaydı (fişler) da ayrıca eşitlenir. Önlem olmasa diğer ekran
+   önce ödenmiş kaydı alır, sonra aynı bahsi/ödemeyi bir kez daha uygular (çift kesinti, çift ödeme).
+   Çözüm: her kumar masası bir oturum açar (oyunun tohumundan, iki ekranda aynı kimlik); masadaki her fiş hareketi
+   sıra numarası alır ve gece kaydına (N.gtx) yazılır. Kayıtta olan hareket ikinci kez uygulanmaz.
+   Bakiye kontrolleri (G2.bal) diğer ekranın önden uyguladığı hareketleri düşer: iki ekran aynı kararı verir. */
+var TX=null,TXMAX=150;
+G2.txOpen=function(sd){TX={sid:"s"+((sd>>>0).toString(36)),k:0};};
+G2.txOn=function(){return !!TX;};
+/* oturumda iki ekranın aynı bulduğu zar (son hareketin sırasından): jackpot gibi yan kararlar için. Oturum yoksa null */
+G2.txRand=function(salt){if(!TX)return null;var s=TX.sid+":"+TX.k+":"+(salt||""),h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}
+  h=h+0x6D2B79F5|0;var t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+G2.txKey=function(){return TX?TX.sid+"."+TX.k:"";};
+X.onStop(function(){TX=null;});
+function txRec(){var N=X.night();if(!N.gtx||typeof N.gtx!=="object")N.gtx={};var g=N.gtx[TX.sid];
+  if(!g){g=N.gtx[TX.sid]={lo:0,o:{}};var ks=Object.keys(N.gtx);while(ks.length>2)delete N.gtx[ks.shift()];}return g;}
+function txTrim(g){var ks=Object.keys(g.o).filter(function(k){return /^\d+$/.test(k);});if(ks.length<=TXMAX)return;
+  ks.sort(function(a,b){return a-b;});var cut=ks.length-TXMAX;for(var i=0;i<cut;i++){delete g.o[ks[i]];g.lo=Math.max(g.lo,+ks[i]);}}
+/* bir hareketi uygula: o=[ad, fiş, defter(alınan), veresiye sayısı] */
+function txApply(o){X.setChips(o[0],X.chips(o[0])+o[1]);if(o[2]){var l=L();l.buy[o[0]]=buyOf(o[0])+o[2];}if(o[3]&&X.debt)X.debt(o[0]);else if(o[2])X.saveNight();}
+/* sıradaki hareket: daha önce (diğer ekranda) uygulandıysa atla */
+function txStep(o){var k=++TX.k,g=txRec();if(k<=g.lo||g.o[k])return false;g.o[k]=o;txTrim(g);txApply(o);return true;}
+/* masa açılışı: her kumar masası oyun zarını CZ.rng() ile alır (iki ekranda aynı tohum) → oturum kimliği oradan */
+if(G2.cz&&G2.cz.rng){var rngRaw=G2.cz.rng;G2.cz.rng=function(){var r=rngRaw();G2.txOpen(Math.floor(r()*4294967296));return r;};}
+var payCore=G2.pay;
+G2.pay=function(n,d){if(!TX)return payCore(n,d);d=Math.round(d||0);txStep([n,d]);};
+/* sırasız tek seferlik ödeme (jackpot, VIP ikramı): anahtarla bir kez */
+G2.payK=function(key,n,d){if(!TX)return payCore(n,d);var g=txRec(),k="k"+key;if(g.o[k])return;g.o[k]=[n,Math.round(d)];txApply(g.o[k]);};
+/* oyunun gördüğü bakiye: diğer ekranın önden uyguladığı (henüz burada sırası gelmemiş) hareketler düşülür; eksiye inmez */
+G2.bal=function(n){var c=X.chips(n);if(!TX)return c;var N=X.night(),g=N.gtx&&N.gtx[TX.sid];if(!g)return c;
+  for(var k in g.o)if(+k>TX.k&&g.o[k][0]===n)c-=g.o[k][1];return c;};
+/* veresiye: bakiye yetmezse kasadan 1.000 fiş (bir kez, deftere yazılır) */
+G2.need=function(n,amt){var c=G2.bal(n);if(c>=amt)return c;
+  if(!TX){if(X.ledBuy)X.ledBuy(n,BASE);payCore(n,BASE);if(X.debt)X.debt(n);}else txStep([n,BASE,BASE,1]);
+  G2.say(n+" için kasadan bin lira veresiye.");toast(n+": kasadan 1.000 ₺ veresiye alındı.");return G2.bal(n);};
+/* diğer ekrandan gelen gece kaydı: bu ekranın uyguladığı ama gelen kayıtta olmayan masa hareketleri kaybolmasın */
+var setNightRaw=X.setNight;
+if(setNightRaw)X.setNight=function(v){var add=false;
+  try{var N=X.night(),mine=N&&N.gtx;
+    if(v&&v.gtx&&typeof v.gtx==="object"&&mine&&v!==N){if(!v.chips)v.chips={};
+      Object.keys(mine).forEach(function(sid){var a=mine[sid],b=v.gtx[sid];if(!a||!b||!b.o)return;
+        Object.keys(a.o).forEach(function(k){if(b.o[k]||(/^\d+$/.test(k)&&+k<=b.lo))return;var o=a.o[k];b.o[k]=o;
+          v.chips[o[0]]=(v.chips[o[0]]==null?BASE:v.chips[o[0]])+o[1];
+          if(o[2]){if(!v.led||typeof v.led!=="object")v.led={on:false,rate:100,bank:"",buy:{}};if(!v.led.buy)v.led.buy={};v.led.buy[o[0]]=(typeof v.led.buy[o[0]]==="number"?v.led.buy[o[0]]:BASE)+o[2];}
+          if(o[3]){if(!v.debt)v.debt={};v.debt[o[0]]=(v.debt[o[0]]||0)+o[3];}
+          add=true;});});}
+  }catch(e){}
+  var r=setNightRaw.apply(this,arguments);if(add)setTimeout(function(){X.saveNight();},300);return r;};
+
 var css=document.createElement("style");css.textContent=[
 ".ldset{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center;margin:.6rem 0 .8rem;padding:.7rem .9rem;border-radius:.9rem;border:1px solid var(--line2);background:rgba(0,0,0,.25)}",
 ".ldon{flex:1 0 100%;display:flex;align-items:center;gap:.6rem;font-weight:700;color:#f3d9a0;cursor:pointer}.ldon input{width:1.25rem;height:1.25rem;accent-color:#c9a23f}",

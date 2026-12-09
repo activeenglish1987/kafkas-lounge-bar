@@ -1,13 +1,16 @@
 /* Kafkas Lounge Bar — Bilgi Yarışması 2.0 ve Emoji Bilmece.
    Turlar: Isınma (sırayla), Hızlı Parmak (ilk basan), Yakın Olan Kazanır (sayı tahmini), Altın Final.
-   Sorular tekrar etmez (klb.qseen, ekranlar arasında eşitlenir), aynı kategori art arda gelmez.
+   Sorular bu gece tekrar etmez (gece kaydı "quiz"/"emoji", ekranlar arasında eşitlenir; geceler arası sıra tarihle kayar),
+   kategoriler döner (aynısı art arda gelmez), zorluk kolaydan zora tırmanır, şıklar karışır, doğru şık A–D arasında dengeli dağılır.
+   Lider kaçarsa Altın Final telafi turu olur: biraz daha kolay sorular, son soru çift puan.
    Telefonla oynanırsa herkes aynı anda cevaplar; herkes cevaplamadan ya da süre bitmeden soru kapanmaz. */
 (function(){
 "use strict";
 var X=window.KLBX,G2=X&&X.g2,D=window.KLB;if(!G2||!D)return;
 var $=X.$,$$=X.$$,mk=X.mk,esc=X.esc,load=X.load,save=X.save,toast=X.toast;
 function hsh(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return (h>>>0).toString(36);}
-function pickOne(a){return a[Math.floor(Math.random()*a.length)];}
+/* not: soru seçimi, şık sırası, tur kararları yalnızca Math.random (dokunuşta tohumlu, TV ve tablette aynı dizi) ve
+   eşitlenen gece kaydıyla yapılır; cihazın kendi yerel geçmişi seçime KARIŞMAZ, yoksa iki ekran farklı soru gösterir. */
 
 /* ---------- stil ---------- */
 var css=mk("style");css.textContent=[
@@ -60,14 +63,68 @@ function online(n){return !!G2.ph.byName(n);}
 /* =====================================================================
    SORU BANKASI
    ===================================================================== */
+function nz(s){return String(s==null?"":s).toLowerCase().replace(/\u0307/g,"").replace(/[^0-9a-zçğıöşüâîû]+/g," ").replace(/^ | $/g,"");} /* yerel ayardan bağımsız: her cihazda aynı */
+function lv(v){v=+v;return v>=1&&v<=3?Math.round(v):0;}
+/* şıklar sayı mı? (yıl, adet, "3,14", "42 km") → değerleri; değilse null */
+function nums(o){var u=null,v=[];
+  for(var i=0;i<o.length;i++){var m=String(o[i]).trim().match(/^([-+]?\d[\d.,]*)\s*([%°²³a-zA-ZçğıöşüÇĞİÖŞÜ.]{0,6})$/);if(!m)return null;
+    var s=m[1],w=m[2].replace(/\.$/,"");if(u===null)u=w;else if(u!==w)return null;
+    if(s.indexOf(",")>-1)s=s.replace(/\./g,"").replace(",",".");else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,"");
+    var n=parseFloat(s);if(isNaN(n)||v.indexOf(n)>-1)return null;v.push(n);}
+  return v;}
 function bank(){
   var fam=G2.family(),out=[];
-  (D.quiz||[]).forEach(function(x){if(fam&&x[0]==="Bar")return;out.push({t:"mc",c:x[0],q:x[1],o:x[2],a:x[3],f:x[4]||"",d:x[5]||2});});
-  (D.dy||[]).forEach(function(x){out.push({t:"dy",c:x[0],q:x[1],o:["Doğru","Yanlış"],a:x[2]?0:1,f:x[3]||"",d:x[4]||2});});
-  (D.sayi||[]).forEach(function(x){out.push({t:"num",c:x[0],q:x[1],n:+x[2],u:x[3]||"",f:x[4]||"",d:x[5]||2});});
-  out.forEach(function(x){x.h=hsh(x.t+x.q);});
+  (D.quiz||[]).forEach(function(x){if(fam&&x[0]==="Bar")return;out.push({t:"mc",c:x[0],q:x[1],o:x[2],a:x[3],f:x[4]||"",d:lv(x[5])});});
+  (D.dy||[]).forEach(function(x){out.push({t:"dy",c:x[0],q:x[1],o:["Doğru","Yanlış"],a:x[2]?0:1,f:x[3]||"",d:lv(x[4])});});
+  (D.sayi||[]).forEach(function(x){out.push({t:"num",c:x[0],q:x[1],n:+x[2],u:x[3]||"",f:x[4]||"",d:lv(x[5])});});
+  /* aynı soru iki pakette varsa tek kopya kalsın (zorluğu/esprisi yazılı olan) */
+  var H={};out=out.filter(function(x){x.h=hsh(x.t+x.q);var o=H[x.h];if(!o){H[x.h]=x;return true;}if((x.d&&!o.d)||(!!x.d===!!o.d&&x.f&&!o.f)){for(var k in x)o[k]=x[k];}return false;});
+  /* zorluğu yazılmamış (eski) sorular: kategorinin ortalaması + uzunluk / sayı şıkkı ipuçları */
+  var cm={};out.forEach(function(x){if(!x.d)return;var c=cm[x.c]||(cm[x.c]={s:0,n:0});c.s+=x.d;c.n++;});
+  out.forEach(function(x){x.qk=nz(x.q);x.ak=x.t==="mc"&&x.o&&x.o[x.a]!=null?nz(x.o[x.a]):"";
+    if(x.d){x.e=x.d;return;}
+    var c=cm[x.c],e=c&&c.n>=3?c.s/c.n:1.8,L=x.q.length;
+    if(L>70)e+=.35;else if(L<32)e-=.25;
+    if(x.t==="mc"){var ol=0;x.o.forEach(function(s){ol+=String(s).length;});if(ol/x.o.length>12)e+=.25;if(nums(x.o))e+=.35;}
+    if(x.t==="num")e+=.3;
+    x.e=Math.max(1,Math.min(3,e));x.d=Math.round(x.e);});
   return out;
 }
+/* geceler arası dönüşüm: her sorunun sabit bir yeri var, her gece başlangıç kayar → dünkü sorular bu gece sona düşer.
+   Kayma havuz büyüklüğüne göre: bir gecede tahminen kullanılan pay kadar (büyük havuzda yavaş, uzun döngü).
+   Depolama gerektirmez, tarih her ekranda aynı → TV ve tablet aynı sırayı bulur. */
+function dayN(){var s=X.nightSeed?X.nightSeed():0;return s?Math.floor(Date.UTC(Math.floor(s/1e4),Math.floor(s/100)%100-1,s%100)/864e5):0;}
+function rot(h,day,sp){var u=(Math.imul(parseInt(h,36)|0,-1640531535)>>>0)/4294967296,k=(u-day*sp)%1;return k<0?k+1:k;}
+/* seçim durumu: bu oyunda kullanılanlar, kategori sayıları, son iki kategori, cevaplar (birbirini ele vermesin) */
+function newSt(S,n){return {S:S||{},used:{},cc:{},l1:"",l2:"",ak:{},al:[],qt:"",day:dayN(),sp:Math.max(.08,Math.min(.25,200/(n||300))),lt:-1,lq:[]};}
+function clash(x,st){
+  if(x.ak&&x.ak.length>=3&&st.ak[x.ak])return true;
+  if(x.ak&&x.ak.length>=4&&st.qt.indexOf(x.ak)>-1)return true;
+  for(var i=0;i<st.al.length;i++)if(st.al[i].length>=4&&x.qk.indexOf(st.al[i])>-1)return true;
+  return false;}
+/* en iyi aday: bu gece görülmemiş > kategori dönüşü > zorluk eğrisi > geceler arası sıra > (tohumlu) şans */
+function best(src,st,tg,rg){var bx=null,bs=1e9;
+  src.forEach(function(x){if(st.used[x.h])return;
+    var s=(st.S[x.h]?1000+st.S[x.h]:0)+(st.pc&&x.c===st.pc?-40:0)+(x.c===st.l1?60:0)+(x.c===st.l2?10:0)+8*(st.cc[x.c]||0)+
+      (x.d<rg[0]?25+12*(rg[0]-x.d):(x.d>rg[1]?25+12*(x.d-rg[1]):0))+3*Math.abs(x.e-tg)+12*rot(x.h,st.day,st.sp)+(clash(x,st)?30:0)+3*Math.random();
+    if(s<bs){bs=s;bx=x;}});
+  return bx;}
+function mark(st,x){st.used[x.h]=1;st.cc[x.c]=(st.cc[x.c]||0)+1;st.l2=st.l1;st.l1=x.c;if(x.ak){st.ak[x.ak]=1;st.al.push(x.ak);}st.qt+=" "+x.qk+" ";}
+/* doğru şıkkın harfi: A/B/C/D eşit dağılır, aynı harf art arda gelmez */
+function wantL(st,n){
+  for(var g=0;g<3&&!st.lq.filter(function(k){return k<n;}).length;g++)st.lq=st.lq.concat(X.shuffle([0,1,2,3]));
+  var c=st.lq.filter(function(k){return k<n;}),k=c[0];for(var i=0;i<c.length;i++)if(c[i]!==st.lt){k=c[i];break;}
+  if(k==null)k=Math.floor(Math.random()*n);else st.lq.splice(st.lq.indexOf(k),1);return k;}
+var LASTO=/^(hiçbiri|hepsi|hepsi de|her ikisi|her ikisi de|ikisi de|hiçbiri değil|yukarıdakilerin hepsi)$/;
+/* şıkları diz: "Hiçbiri/Hepsi" sonda, gerisi karışık; doğru şık dengeli bir harfe oturur, doğru sıra yeniden hesaplanır.
+   (sayı şıkları bilerek sıralanmaz: yazılan yanlış şıklar doğrunun etrafında olduğundan sıralı dizide cevap hep B/C’ye düşüyordu) */
+function arrange(o,a,st){
+  var ord,tail=[],mid=[];o.forEach(function(s,i){(LASTO.test(nz(s))?tail:mid).push(i);});
+  if(tail.indexOf(a)>-1||mid.length<2)ord=X.shuffle(mid).concat(tail);
+  else{var w=Math.min(wantL(st,mid.length),mid.length-1),rest=X.shuffle(mid.filter(function(i){return i!==a;}));rest.splice(w,0,a);ord=rest.concat(tail);}
+  var na=ord.indexOf(a);st.lt=na;
+  return {o:ord.map(function(i){return o[i];}),a:na};}
+function dress(x,st){var y={};for(var k in x)y[k]=x[k];if(x.t==="mc"){var r=arrange(x.o,x.a,st);y.o=r.o;y.a=r.a;}return y;}
 var RD={
   isinma:{nm:"Isınma Turu",s:"Sırayla cevap · doğruya 10 puan",ty:["mc","dy"],m:"turn",p:10,neg:0,sec:20,d:[1,2]},
   parmak:{nm:"Hızlı Parmak",s:"İlk basan cevaplar · doğru +15, yanlış −5",ty:["mc"],m:"buzz",p:15,neg:5,sec:15,d:[1,3]},
@@ -76,28 +133,36 @@ var RD={
   klasik:{nm:"Klasik",s:"Sırayla cevap · doğruya 10 puan",ty:["mc","dy"],m:"turn",p:10,neg:0,sec:25,d:[1,3]}
 };
 var MODES={show:["isinma","parmak","tahmin","final"],parmak:["parmak"],klasik:["klasik"]};
+/* bir yarışmanın soru planı. Gerçek yarışma gibi: kolaydan zora tırmanır, kategoriler döner (aynısı art arda gelmez),
+   bu gece görülen soru gelmez (gece kaydı, ekranlar arasında eşit), şıklar karışır ama doğru sıra hep doğru kalır.
+   Altın Final'in her sorusu için yedekte biraz daha kolay bir soru tutulur: fark açılırsa telafi turunda o gelir. */
 function plan(cfg){
   var all=bank(),B=cfg.cat==="Hepsi"?all:all.filter(function(x){return x.c===cfg.cat;});
-  var seen=load("klb.qseen",[]);if(!Array.isArray(seen))seen=[];if(X.seenGet)X.seenGet("quiz").forEach(function(h){if(seen.indexOf(h)<0)seen.push(h);});var S={};seen.forEach(function(h){S[h]=1;});var newH=[];
-  var used={},last="",out=[],rounds=MODES[cfg.mode]||MODES.show,per=rounds.length>1?Math.max(1,Math.round(cfg.n/rounds.length)):cfg.n;
+  var S={};if(X.seenGet)X.seenGet("quiz").forEach(function(h,i){S[h]=i+1;}); /* eski görülen önce geri gelir (yalnızca havuz biterse) */
+  var st=newSt(S,all.length),out=[],nR=0,k=0,carry=0,rounds=MODES[cfg.mode]||MODES.show,tot=cfg.n,per0=rounds.length>1?Math.max(1,Math.round(cfg.n/rounds.length)):cfg.n;
+  /* seçilen kategoride yeni soru azaldıysa: tekrar etmek yerine oyun kısalır (en az 4 soru; daha azsa en eski görülenler gelir) */
+  var fm=B.filter(function(x){return x.t!=="num"&&!S[x.h];}).length,fn=rounds.indexOf("tahmin")>-1?Math.min(per0,B.filter(function(x){return x.t==="num"&&!S[x.h];}).length):0;
+  if(fm+fn<tot&&fm+fn>=4)tot=fm+fn;
+  /* kategoride bu gece yeni soru hiç kalmadıysa tekrar yerine diğer kategorilere geçilir (bildirilir) */
+  if(B!==all&&fm+fn<4){B=all;st.pc=cfg.cat;if(toast)toast(cfg.cat+": bu gece yeni soru kalmadı, karışık sorularla devam.");}
+  var per=rounds.length>1?Math.max(1,Math.round(tot/rounds.length)):tot;
   function range(r){if(cfg.lvl==="k")return [1,1];if(cfg.lvl==="z")return [Math.max(2,r.d[0]),3];return r.d;}
-  function take(r,ty){
-    var rg=range(r),tries=[[B,rg],[B,[1,3]],[all,rg],[all,[1,3]]];
-    for(var k=0;k<tries.length;k++){var src=tries[k][0],lo=tries[k][1][0],hi=tries[k][1][1];
-      var cand=src.filter(function(x){return x.t===ty&&x.d>=lo&&x.d<=hi&&!used[x.h];});if(!cand.length)continue;
-      var fresh=cand.filter(function(x){return !S[x.h];});
-      if(!fresh.length){cand.forEach(function(x){delete S[x.h];});seen=seen.filter(function(h){return S[h];});fresh=cand;}
-      var nc=fresh.filter(function(x){return x.c!==last;});if(nc.length)fresh=nc;
-      var x=pickOne(fresh);used[x.h]=1;S[x.h]=1;seen.push(x.h);newH.push(x.h);last=x.c;
-      if(x.t==="mc"){var ord=X.shuffle([0,1,2,3]);return {t:"mc",c:x.c,q:x.q,o:ord.map(function(i){return x.o[i];}),a:ord.indexOf(x.a),f:x.f,d:x.d};}
-      return x;}
-    return null;
-  }
-  rounds.forEach(function(rk,ri){var r=RD[rk],list=[];
-    for(var i=0;i<per;i++){var ty=r.ty.length>1?(Math.random()<.34?"dy":"mc"):r.ty[0];var it=take(r,ty)||(ty==="dy"?take(r,"mc"):null);if(it)list.push(it);}
-    if(cfg.lvl==="m")list.sort(function(a,b){return a.d-b.d;}); /* tur içinde kolaydan zora */
-    list.forEach(function(it){out.push({rk:rk,ri:ri,it:it});});});
-  save("klb.qseen",seen.slice(-1500));if(X.seenAdd)X.seenAdd("quiz",newH);
+  function curve(k){var p=tot>1?Math.min(1,k/(tot-1)):0;return cfg.lvl==="k"?1+.3*p:(cfg.lvl==="z"?2.1+.9*p:1+1.8*p);} /* oyun boyunca zorluk hedefi */
+  var sa={lq:[],lt:-1}; /* yedeklerin şık harfleri ayrı sayılır */
+  function cands(ty,fresh,src){return (src||B).filter(function(x){return x.t===ty&&!st.used[x.h]&&(!fresh||!S[x.h]);});}
+  rounds.forEach(function(rk){var r=RD[rk],rg=range(r),q=per+carry,list=[];carry=0;
+    for(var i=0;i<q&&k<tot;i++){var tg=curve(k),ty=r.ty.length>1?(Math.random()<.34?"dy":"mc"):r.ty[0];
+      /* sayı / doğru-yanlış sorusu biterse tekrar yok: doğru-yanlış yerine çoktan seçmeli gelir, sayı turu kısalır (kalan soru sonraki tura) */
+      var x=best(cands(ty,ty!=="mc"),st,tg,rg);if(!x&&ty==="dy"){ty="mc";x=best(cands("mc"),st,tg,rg);}
+      if(!x&&ty==="mc"&&B!==all)x=best(cands("mc",false,all),st,tg,rg); /* seçilen kategoride bu oyunluk soru kalmadıysa */
+      if(!x){carry=q-i;break;}
+      var p={rk:rk,it:null};
+      if(rk==="final"&&cfg.lvl!=="k"){st.used[x.h]=1;var fa=cands("mc",true),al=fa.length>tot-k-1?best(fa,st,Math.min(tg,1.6),[1,2]):null; /* yedek, asıl sorulara yeni soru bırakırsa */
+        delete st.used[x.h];if(al&&al.e<x.e){st.used[al.h]=1;p.alt=dress(al,sa);}}
+      mark(st,x);p.it=dress(x,st);list.push(p);k++;}
+    if(list.length){list.forEach(function(p){p.ri=nR;out.push(p);});nR++;}});
+  out.nR=nR;out.short=out.length<cfg.n;
+  if(X.seenAdd)X.seenAdd("quiz",out.map(function(p){return p.it.h;})); /* yedekler yalnızca sorulursa "görüldü" olur */
   return out;
 }
 
@@ -127,6 +192,7 @@ function gQuiz(direct){
   function start(teams){
     save("klb.cfg.quiz2",cfg);
     var P=plan(cfg);if(!P.length){toast("Bu seçimle soru bulunamadı.","warn");return;}
+    if(P.short)toast("Bu seçimde yeni soru az kaldı: yarışma "+P.length+" soru.");
     var phone=!!(cfg.ph&&G2.ph.online().length);
     /* telefonla: her telefon bir oyuncu; takımdaysa puanı takımına yazılır */
     var who={};
@@ -142,25 +208,35 @@ function gQuiz(direct){
     function act(){return cur&&RD[cur.rk].m==="turn"&&!phone?turn%teams.length:-1;}
     function teamOf(n){return who[n]||teams.filter(function(t){return t.m&&t.m.indexOf(n)>-1;})[0]||null;}
     function tIdx(t){return teams.indexOf(t);}
+    function mul(){return cur&&cur.x2?2:1;} /* telafi: son soru çift puan */
+    function pk(a){return a[(idx*7+turn*3+gi)%a.length];} /* tepki cümlesi: iki ekranda aynı */
+    function lead(){if(teams.length<2)return 0;var s=teams.map(function(t){return t.s;}).sort(function(a,b){return b-a;});return s[0]-s[1];}
+    var CU=30; /* bu kadar fark açılırsa telafi */
 
     function next(){
       stopT();nTok++;idx++;done=false;buzzer=-1;locked={};ans={};gi=0;guesses=[];
       if(idx>=P.length){finish();return;}
       var prev=idx>0?P[idx-1]:null;cur=P[idx];
-      if(!prev||prev.ri!==cur.ri){var r=RD[cur.rk],rounds=MODES[cfg.mode];
+      /* tek turlu oyunlarda da: son soruda fark açıksa çift puan */
+      if(idx===P.length-1&&!P.cu&&lead()>=CU){P.cu=1;cur.x2=1;}
+      if(!prev||prev.ri!==cur.ri){var r=RD[cur.rk],nR=P.nR||1,sub=r.s;
+        /* Altın Final'e lider kaçmış girerse: telafi turu — yedekteki biraz daha kolay sorular, son soru çift puan */
+        if(cur.rk==="final"&&!P.cu&&lead()>=CU){P.cu=1;var hs=[];P.forEach(function(p){if(p.ri===cur.ri&&p.alt){p.it=p.alt;hs.push(p.it.h);}});if(hs.length&&X.seenAdd)X.seenAdd("quiz",hs);
+          P[P.length-1].x2=1;sub="Fark açıldı! Telafi turu · son soru çift puan";}
         phoneWait(r.nm);$("#gbody").innerHTML='<div class="qz"></div>';
-        G2.splash(rounds.length>1?("Tur "+(cur.ri+1)+" / "+rounds.length):title,r.nm,r.s,show,2300);X.say(r.nm+". "+r.s.split(" · ")[0]);return;}
+        G2.splash(nR>1?("Tur "+(cur.ri+1)+" / "+nR):title,r.nm,sub,show,2300);X.say(r.nm+". "+sub.split(" · ")[0]);return;}
       show();
     }
     function head(){
       var r=RD[cur.rk],n=P.filter(function(p){return p.ri===cur.ri;}),k=n.indexOf(cur)+1;
-      return '<div id="qsc">'+X.scoreHTML(teams,act())+'</div><div class="qzhead"><div><div class="qzr">'+esc(r.nm)+' · '+k+' / '+n.length+'</div><div class="qzt">'+esc(cur.it.c)+' · '+(cur.it.d>=3?"zor":(cur.it.d<=1?"kolay":"orta"))+'</div></div>'+ring(r.sec)+'</div>';
+      return '<div id="qsc">'+X.scoreHTML(teams,act())+'</div><div class="qzhead"><div><div class="qzr">'+esc(r.nm)+' · '+k+' / '+n.length+(cur.x2?' · çifte puan':'')+'</div><div class="qzt">'+esc(cur.it.c)+' · '+(cur.it.d>=3?"zor":(cur.it.d<=1?"kolay":"orta"))+'</div></div>'+ring(r.sec)+'</div>';
     }
     function optsHTML(it){return '<div class="opts'+(it.t==="dy"?" qzdy":"")+'" id="opts"></div>';}
     function fillOpts(it,on){var op=$("#opts");if(!op)return;op.innerHTML="";
       it.o.forEach(function(t,k){var b=mk("button","opt",it.t==="dy"?"<span></span>":'<span class="lt">'+"ABCD".charAt(k)+'</span><span></span>');b.lastChild.textContent=t;b.onclick=function(){on(k,b);};op.appendChild(b);});}
     function show(){
       var r=RD[cur.rk],it=cur.it;
+      if(cur.x2){streakFx("Son soru · çifte puan!");X.sfx("applause",.3);}
       if(phone){showPhone();return;}
       if(r.m==="num"){showNum();return;}
       var tc=G2.TCOL[act()%G2.TCOL.length];
@@ -174,27 +250,27 @@ function gQuiz(direct){
       $("#reveal").onclick=function(){reveal(true);};
       $("#nextq").onclick=function(){if(!done){reveal(true);later2(1500);}else next();};
       X.say(it.q);t0=Date.now();
-      count(r.sec,function(){if(!done){X.sfx("buzz");reveal(false,pickOne(QL.late));}});
+      count(r.sec,function(){if(!done){X.sfx("buzz");reveal(false,pk(QL.late));}});
     }
     /* ---- ekrandan: sıralı ---- */
     function choose(k,b){
       if(done||!cur.it.o||phone)return;var r=RD[cur.rk],it=cur.it,i=r.m==="buzz"?buzzer:act();if(i<0)return;
       var right=k===it.a;
       if(right){done=true;stopT();X.sfx("ok");$("#opts").children[it.a].classList.add("right");var t=teams[i];t.st++;var bonus=t.st>=3&&t.st%3===0?5:0;
-        scoreTo(teams,i,r.p+bonus,act());if(bonus){streakFx(t.n+": seri! +5");X.sfx("applause",.4);}
-        $("#fun").textContent=pickOne(QL.ok)+(it.f?" "+it.f:"");X.say(pickOne(QL.ok));afterQ();}
-      else{X.sfx("no");b.classList.add("wrong");teams[i].st=0;if(r.neg)scoreTo(teams,i,-r.neg,act());
+        scoreTo(teams,i,r.p*mul()+bonus,act());if(bonus){streakFx(t.n+": seri! +5");X.sfx("applause",.4);}
+        $("#fun").textContent=pk(QL.ok)+(it.f?" "+it.f:"");X.say(pk(QL.ok));afterQ();}
+      else{X.sfx("no");b.classList.add("wrong");teams[i].st=0;if(r.neg)scoreTo(teams,i,-r.neg*mul(),act());
         if(r.m==="buzz"){locked[i]=1;buzzer=-1;var bz=$("#bz"+i);if(bz){bz.classList.remove("hot");bz.classList.add("lock");}$("#opts").classList.add("off");
           var left=teams.filter(function(t,j){return !locked[j];}).length;
-          if(!left){reveal(false,"Kimse bilemedi.");return;}$("#fun").textContent=pickOne(QL.no)+" Diğerleri basabilir!";count(r.sec,function(){if(!done)reveal(false,pickOne(QL.late));});}
+          if(!left){reveal(false,"Kimse bilemedi.");return;}$("#fun").textContent=pk(QL.no)+" Diğerleri basabilir!";count(r.sec,function(){if(!done)reveal(false,pk(QL.late));});}
         else{done=true;stopT();$("#opts").children[it.a].classList.add("right");$("#fun").textContent="Doğrusu: "+it.o[it.a]+"."+(it.f?" "+it.f:"");X.say("Yanlış. Doğrusu "+it.o[it.a]);afterQ();}}
     }
     function buzz(i){
       if(done||buzzer>-1||locked[i]||RD[cur.rk].m!=="buzz")return;buzzer=i;stopT();X.sfx("buzzin");
       var b=$("#bz"+i);if(b)b.classList.add("hot");$("#opts").classList.remove("off");
       $("#fun").textContent=teams[i].n+" bastı! Cevap?";X.say(teams[i].n);
-      count(8,function(){if(done)return;X.sfx("no");teams[i].st=0;scoreTo(teams,i,-RD[cur.rk].neg,-1);locked[i]=1;buzzer=-1;if(b){b.classList.remove("hot");b.classList.add("lock");}$("#opts").classList.add("off");
-        if(teams.every(function(t,j){return locked[j];}))reveal(false,"Kimse bilemedi.");else{$("#fun").textContent="Süre doldu. Diğerleri basabilir!";count(RD[cur.rk].sec,function(){if(!done)reveal(false,pickOne(QL.late));});}});
+      count(8,function(){if(done)return;X.sfx("no");teams[i].st=0;scoreTo(teams,i,-RD[cur.rk].neg*mul(),-1);locked[i]=1;buzzer=-1;if(b){b.classList.remove("hot");b.classList.add("lock");}$("#opts").classList.add("off");
+        if(teams.every(function(t,j){return locked[j];}))reveal(false,"Kimse bilemedi.");else{$("#fun").textContent="Süre doldu. Diğerleri basabilir!";count(RD[cur.rk].sec,function(){if(!done)reveal(false,pk(QL.late));});}});
     }
     function reveal(manual,msg){
       if(done)return;if(!cur.it.o){numReveal();return;}done=true;stopT();ringOff();var it=cur.it;X.sfx("lock");
@@ -223,8 +299,8 @@ function gQuiz(direct){
       X.say(it.q);paint();
     }
     function numScore(list){ /* list: [{i,g}] → puanlar */
-      var it=cur.it,r=RD[cur.rk],s=list.filter(function(x){return x.g!=null&&!isNaN(x.g);}).map(function(x){return {i:x.i,n:x.n,g:x.g,d:Math.abs(x.g-it.n)};}).sort(function(a,b){return a.d-b.d;});
-      if(s.length){var best=s[0].d;s.forEach(function(x,k){x.pt=0;if(x.d===best)x.pt=r.p+(x.d===0?10:0);else if(k<3&&s.length>2&&x.d===s[Math.min(1,s.length-1)].d)x.pt=Math.round(r.p/2);});}
+      var it=cur.it,r=RD[cur.rk],rp=r.p*mul(),s=list.filter(function(x){return x.g!=null&&!isNaN(x.g);}).map(function(x){return {i:x.i,n:x.n,g:x.g,d:Math.abs(x.g-it.n)};}).sort(function(a,b){return a.d-b.d;});
+      if(s.length){var best=s[0].d;s.forEach(function(x,k){x.pt=0;if(x.d===best)x.pt=rp+(x.d===0?10:0);else if(k<3&&s.length>2&&x.d===s[Math.min(1,s.length-1)].d)x.pt=Math.round(rp/2);});}
       return s;
     }
     function numHTML(s){var it=cur.it,mx=Math.max.apply(null,s.map(function(x){return x.d;}).concat([1]));
@@ -266,7 +342,8 @@ function gQuiz(direct){
         else{u.ends=ends;u.total=r.sec;u.buzz="q"+idx;
           if(r.m==="num")u.num={k:"qn",ph:"Tahminin"+(it.u?" ("+it.u+")":""),l:"Gönder"};else u.rows=rowsFor(it,-1,false);
           if(r.m==="buzz")u.note="Hızlı parmak: ilk doğru 15, ikinci 9, sonrakiler 5 puan. Yanlış −5.";
-          else if(r.neg)u.note="Altın final: doğru +25 (hızlıya bonus), yanlış −10.";else if(r.m==="turn")u.note="Doğru 10 puan, hızlı olana +5’e kadar bonus.";}
+          else if(r.neg)u.note="Altın final: doğru +25 (hızlıya bonus), yanlış −10.";else if(r.m==="turn")u.note="Doğru 10 puan, hızlı olana +5’e kadar bonus.";
+          if(cur.x2)u.note="ÇİFTE PUAN! "+(u.note||"Bu soruda puanlar iki katı.");}
         G2.ph.priv(p.id,{ui:u});});
     }
     function rowsFor(it,sel,dis){
@@ -292,8 +369,8 @@ function gQuiz(direct){
         var a=$("#opts");if(a&&a.children[it.a])a.children[it.a].classList.add("right");
         var right=Object.keys(ans).filter(function(n){return ans[n].v===it.a;}).sort(function(x,y){return ans[x].t-ans[y].t;});
         Object.keys(ans).forEach(function(n){var o=ans[n];o.ok=o.v===it.a;o.pt=0;
-          if(o.ok){if(r.m==="buzz"){var k=right.indexOf(n);o.pt=k===0?15:(k===1?9:5);}else{var lft=Math.max(0,(t0+r.sec*1000-o.t)/(r.sec*1000));o.pt=r.p+Math.round(5*lft);}}
-          else o.pt=-r.neg;});
+          if(o.ok){if(r.m==="buzz"){var k=right.indexOf(n);o.pt=(k===0?15:(k===1?9:5))*mul();}else{var lft=Math.max(0,(t0+r.sec*1000-o.t)/(r.sec*1000));o.pt=(r.p+Math.round(5*lft))*mul();}}
+          else o.pt=-r.neg*mul();});
         var gain={};Object.keys(ans).forEach(function(n){var t=teamOf(n);if(!t)return;var i=tIdx(t);gain[i]=(gain[i]||0)+ans[n].pt;
           if(ans[n].ok){t.st=(t.st||0)+1;}else t.st=0;});
         G2.later(function(){Object.keys(gain).forEach(function(i){if(gain[i])scoreTo(teams,+i,gain[i],-1);});},500);
@@ -326,6 +403,21 @@ function mask(a,h){var w=0;return a.split("").map(function(ch,i){
   if(ch===" ")return " ";if(!/[A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû0-9]/.test(ch))return ch;
   var s=a.lastIndexOf(" ",i)+1,e=a.indexOf(" ",i);if(e<0)e=a.length;var p=i-s,len=e-s;
   return ((h>=1&&p===0)||(h>=2&&p===len-1)||(h>=3&&p%2===0))?ch.toLocaleUpperCase("tr-TR"):"_";}).join(" ");}
+/* emoji seti: bu gece görülmeyenler, konular döner, kolaydan zora; yanlış şıklar aynı konudan ve benzer uzunlukta (cevap göze batmasın) */
+function ePlan(all,src,n){
+  var S={};if(X.seenGet)X.seenGet("emoji").forEach(function(h,i){S[h]=i+1;});
+  var w=src.map(function(x){return {o:x,h:x.h,c:x.c,d:x.d,e:x.d,qk:"",ak:nz(x.a)};}),m=Math.min(n,w.length);
+  var fr=w.filter(function(x){return !S[x.h];}).length;if(fr<m&&fr>=6)m=fr; /* tekrar yerine kısa oyun */
+  var st=newSt(S,all.length),pick=[],dz={},ans={};
+  for(var k=0;k<m;k++){var b=best(w,st,m>1?1+1.8*k/(m-1):1.5,[1,3]);if(!b)break;mark(st,b);pick.push(b.o);ans[b.o.a]=1;}
+  return pick.map(function(x){
+    var sc=[],wd=x.a.split(" ").length;
+    all.forEach(function(y,i){if(y.a===x.a)return;sc.push({a:y.a,i:i,s:(y.c===x.c?0:6)+2*Math.abs(y.a.split(" ").length-wd)+Math.abs(y.a.length-x.a.length)/5+(dz[y.a]?2:0)+(ans[y.a]?5:0)+3*Math.random()});});
+    sc.sort(function(p,q){return p.s-q.s||p.i-q.i;});
+    var oth=[];for(var i=0;i<sc.length&&oth.length<3;i++)if(oth.indexOf(sc[i].a)<0){oth.push(sc[i].a);dz[sc[i].a]=1;}
+    var r=arrange([x.a].concat(oth),0,st);
+    return {c:x.c,e:x.e,a:x.a,d:x.d,h:x.h,o:r.o,k:r.a};});
+}
 function gEmoji(direct){
   var all=(D.emoji||[]).map(function(x){return {c:x[0],e:x[1],a:x[2],d:x[3]||2,h:hsh("e"+x[2])};});
   var cats=[];all.forEach(function(x){if(cats.indexOf(x.c)<0)cats.push(x.c);});
@@ -341,15 +433,8 @@ function gEmoji(direct){
   function start(teams){
     save("klb.cfg.emoji",cfg);
     var src=cfg.cat==="Hepsi"?all:all.filter(function(x){return x.c===cfg.cat;});
-    var seen=load("klb.eseen",[]);if(!Array.isArray(seen))seen=[];if(X.seenGet)X.seenGet("emoji").forEach(function(h){if(seen.indexOf(h)<0)seen.push(h);});
-    var fresh=src.filter(function(x){return seen.indexOf(x.h)<0;});if(fresh.length<Math.min(cfg.n,src.length)){seen=seen.filter(function(h){return !src.some(function(x){return x.h===h;});});fresh=src;}
-    var pool=X.shuffle(fresh).slice(0,Math.min(cfg.n,fresh.length)).sort(function(a,b){return a.d-b.d;});
-    /* art arda aynı konu gelmesin */
-    for(var i=1;i<pool.length;i++)if(pool[i].c===pool[i-1].c)for(var j=i+1;j<pool.length;j++)if(pool[j].c!==pool[i-1].c){var t=pool[i];pool[i]=pool[j];pool[j]=t;break;}
-    pool.forEach(function(x){seen.push(x.h);var oth=X.shuffle(all.filter(function(y){return y.a!==x.a&&y.c===x.c;})).slice(0,3);
-      if(oth.length<3)oth=oth.concat(X.shuffle(all.filter(function(y){return y.a!==x.a&&oth.indexOf(y)<0;})).slice(0,3-oth.length));
-      var o=X.shuffle([x.a].concat(oth.map(function(y){return y.a;})));x.o=o;x.k=o.indexOf(x.a);});
-    save("klb.eseen",seen.slice(-400));if(X.seenAdd)X.seenAdd("emoji",pool.map(function(x){return x.h;}));
+    var pool=ePlan(all,src,cfg.n);
+    if(X.seenAdd)X.seenAdd("emoji",pool.map(function(x){return x.h;}));
     if(!pool.length){toast("Bu konuda bilmece kalmadı.","warn");return;}
     var phone=!!(cfg.ph&&G2.ph.online().length),who={};
     if(phone){var nt=[],real=teams.filter(function(t){return t.m&&t.m.length&&teams.length>1;});
@@ -410,7 +495,7 @@ X.GAMEFN.quiz=gQuiz;X.GAMEFN.emoji=gEmoji;
   if(!X.GAMES.some(function(x){return x.id==="emoji";})){var i=X.GAMES.map(function(x){return x.id;}).indexOf("quiz");X.GAMES.splice(i+1,0,{id:"emoji",ic:"emoji",nm:"Emoji Bilmece",gd:"Emojilerden filmi, şarkıyı, atasözünü bil."});}})();
 X.HOW.emoji=["Ekranda emojiler belirir: bir film, şarkı, atasözü ya da şehir.","Bilen takım kendi düğmesine dokunur; pot puanını alır.","Süre geçtikçe ipucu harfleri açılır, pot düşer."];
 var H=G2.H2;
-H.quiz={tags:["Takım ya da tekli","Çocuklarla da","Telefonla da"],steps:["Takımları kur (ya da <b>Bireysel</b>), yarışma türünü, soru sayısını ve zorluğu seç.","<b>Isınma</b>: sırayla cevap · <b>Hızlı Parmak</b>: bilen takım düğmesine basar, yanlış −5.","<b>Yakın Olan Kazanır</b>: herkes gizlice bir sayı girer, en yakın 20 puan · <b>Altın Final</b>: zor sorular, +25 / −10.","Telefonla oynanırsa herkes aynı anda cevaplar; herkes cevaplayınca soru kapanır. Hızlı olan bonus alır."],tip:"Sorular gece boyunca tekrar etmez. “A şıkkı”, “göster”, “sonraki” diye sesle de oynanır."};
+H.quiz={tags:["Takım ya da tekli","Çocuklarla da","Telefonla da"],steps:["Takımları kur (ya da <b>Bireysel</b>), yarışma türünü, soru sayısını ve zorluğu seç.","<b>Isınma</b>: sırayla cevap · <b>Hızlı Parmak</b>: bilen takım düğmesine basar, yanlış −5.","<b>Yakın Olan Kazanır</b>: herkes gizlice bir sayı girer, en yakın 20 puan · <b>Altın Final</b>: zor sorular, +25 / −10.","Telefonla oynanırsa herkes aynı anda cevaplar; herkes cevaplayınca soru kapanır. Hızlı olan bonus alır."],tip:"Sorular gece boyunca tekrar etmez, kolaydan zora gider. Fark açılırsa son soru çift puan. “A şıkkı”, “göster”, “sonraki” diye sesle de oynanır."};
 H.emoji={tags:["Takım ya da tekli","Çocuklarla da","Telefonla da"],steps:["Ekranda emojiler belirir: film, şarkı, atasözü, şehir, masal…","Bilen takım kendi adına dokunur, <b>pot</b> puanını alır.","Her 8 saniyede bir harf ipucu açılır, pot 5 puan düşer. İstersen <b>İpucu</b>’ya bas.","Telefonla oynanırsa herkes dört şıktan seçer; en hızlı doğru en çok puanı alır."],tip:"Altı çizgiler kelimenin harf sayısını gösterir."};
 G2.META.emoji.nw=1;G2.META.quiz.nw=1;
 X.renderGames();

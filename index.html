@@ -320,6 +320,11 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .vinyl .lbl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38%;height:38%;border-radius:50%;background:radial-gradient(circle at 42% 36%,var(--bordo2),#33121a);display:grid;place-items:center;color:var(--gold1);font-family:var(--serif);font-weight:700;font-size:.95rem;line-height:1.1;text-align:center;border:1px solid var(--gold3)}
 .vinyl .hole{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:.6rem;height:.6rem;border-radius:50%;background:#0c0806;border:1px solid var(--gold3);z-index:2}
 @keyframes spin{to{transform:rotate(360deg)}}
+.deck{position:relative;display:grid;place-items:center}
+.deck .arm{position:absolute;right:-11%;top:-5%;width:36%;height:72%;color:#e3c27d;overflow:visible;z-index:3;pointer-events:none;
+  filter:drop-shadow(0 .5rem .6rem rgba(0,0,0,.6));transform-origin:70% 10%;transform:rotate(-24deg);transition:transform 1.4s cubic-bezier(.4,.1,.2,1)}
+#juke.playing .deck .arm{transform:rotate(0deg)}
+
 .np{text-align:center}.np .t{font-family:var(--serif);font-weight:700;font-size:1.8rem;color:var(--gold1)}.np .g{font-size:.78rem;color:var(--faint);letter-spacing:.12em;text-transform:uppercase;margin-top:.2rem}
 .note{font-size:.76rem;color:var(--faint);text-align:center;max-width:30rem;line-height:1.5}
 
@@ -485,6 +490,22 @@ body{background:
   linear-gradient(180deg,rgba(240,150,48,.05),rgba(240,150,48,.1)),
   radial-gradient(120% 90% at 50% 46%,transparent 40%,rgba(0,0,0,.66)),
   linear-gradient(180deg,rgba(0,0,0,.6),transparent 26%,transparent 56%,rgba(0,0,0,.84))}
+
+/* ===== Mekân hissi: gerçek bir lounge barın karartılmış, yumuşatılmış fotoğrafı her ekranın arkasında (görsel önceden işlendi: CSS filtresi yok) ===== */
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='560' height='560' fill='none' stroke='%23deb468' stroke-opacity='.10' stroke-width='1.3'%3E%3Cpath d='M0 200 L180 60 L300 0 M300 560 L380 420 L560 330 M0 330 L120 470 L210 560 M210 0 L180 60 M380 420 L470 280 L560 200'/%3E%3C/svg%3E") 0 0/34rem 34rem,
+    radial-gradient(95% 26% at 50% 104%,rgba(240,150,48,.18),transparent 72%),
+    radial-gradient(70% 40% at 50% -6%,rgba(240,161,60,.12),transparent 64%),
+    linear-gradient(180deg,rgba(16,10,7,.50),rgba(12,8,6,.66) 45%,rgba(9,6,4,.88)),
+    url(bg-bar.jpg) center/cover no-repeat}
+.gameov{background:radial-gradient(80% 40% at 50% 0%,rgba(94,28,36,.28),transparent 60%),radial-gradient(70% 30% at 50% 104%,rgba(240,150,48,.14),transparent 65%),linear-gradient(180deg,rgba(14,9,6,.72),rgba(10,7,5,.92)),url(bg-lounge.jpg) center/cover no-repeat,#0b0806}
+
+/* geniş yatay ekran (TV 1920): masalar ekranı doldursun, kenarlarda boşluk kalmasın */
+@media(min-width:1200px) and (orientation:landscape){
+  body.g2casino .gwrap{max-width:min(94vw,84rem)}
+  .gwrap{max-width:56rem}
+}
 </style>
 <link rel="stylesheet" href="final.css">
 </head>
@@ -543,7 +564,7 @@ body{background:
   <section class="view" id="v-muzik">
     <div class="sech"><i></i>Plak<i></i></div>
     <div class="juke" id="juke">
-      <div class="vinyl" id="vinyl"><div class="hole"></div><div class="lbl">KAFKAS<br>LOUNGE</div></div>
+      <div class="deck" id="deck"><div class="vinyl" id="vinyl"><div class="hole"></div><div class="lbl">KAFKAS<br>LOUNGE</div></div><svg class="arm" viewBox="0 0 100 200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="70" cy="20" r="15" stroke-width="2"/><circle cx="70" cy="20" r="6" stroke-width="2"/><path d="M70 20 L76 60 Q78 70 70 84 L44 146" stroke-width="3.2"/><path d="M84 8 L92 -2" stroke-width="2.4"/><rect x="33" y="142" width="16" height="22" rx="3" transform="rotate(26 41 153)" stroke-width="2.2"/></svg></div>
       <div class="np"><div class="t" id="trk"></div><div class="g" id="trkG"></div></div>
       <div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="brow"><button class="b" id="jprev">Önceki</button><button class="b primary lg" id="jpp">Duraklat</button><button class="b" id="jnext">Sonraki</button></div>
@@ -601,7 +622,7 @@ body{background:
 
 <script src="games-data.js"></script>
 <script src="games2-data.js"></script>
-<script src="games3-data.js"></script>
+<script src="games3-data.js"></script><script src="games4-data.js"></script>
 <script>
 (function(){
 "use strict";
@@ -782,15 +803,18 @@ function medal(sub){var g=GAMES.filter(function(x){return x.id===curGame;})[0];i
 var stopHooks=[];
 function stopGame(){clearInterval(gTimer);gTimer=null;hush();stopConfetti();stopHooks.forEach(function(h){try{h();}catch(e){}});}
 function openGame(id,direct){
-  var sd=X.seedBegin?X.seedBegin():null;
+  var sd=X.seedBegin?X.seedBegin():null,own=sd!=null;
+  /* tohumlu bir dokunuşun içinden açıldıysa (diğer ekranda da aynı dokunuş tekrarlanır) tohum o diziden türetilir; null gönderilirse diğer ekran rastgele açardı */
+  if(!own&&X.seedSub)sd=X.seedSub();
   try{
-    if(id==="rastgele"){var rp=GAMES.filter(function(x){return x.id!=="rastgele";});id=rp[Math.floor(Math.random()*rp.length)].id;}
+    if(id==="rastgele"){var fam=X.g2&&X.g2.family&&X.g2.family(),MT=(X.g2&&X.g2.META)||{};
+      var rp=GAMES.filter(function(x){return x.id!=="rastgele"&&!(fam&&MT[x.id]&&MT[x.id].adult);});id=rp[Math.floor(Math.random()*rp.length)].id;}
     var gm=GAMES.filter(function(x){return x.id===id;})[0];if(!gm)return;
     stopGame();curGame=id;$("#gtitle").textContent=gm.nm;$("#gameov").classList.add("on");$("#gameov").scrollTop=0;
     if(direct)buildGame(id,true);else showHow(id);
     if(X.mirror)X.mirror("open",{id:id,d:!!direct,sd:sd});
     resetIdle();if(X.ytSync)X.ytSync();
-  }finally{if(sd!=null&&X.seedEnd)X.seedEnd();}
+  }finally{if(own&&X.seedEnd)X.seedEnd();}
 }
 function showHow(id){
   stopGame();if(X.showHow2&&X.showHow2(id))return;
@@ -952,7 +976,7 @@ function quizGame(kind,direct){
     function quip(it){return it.f||D.quips[Math.floor(Math.random()*D.quips.length)]||"";}
     function choose(k,b){
       if(done)return;done=true;var it=pool[idx];$("#opts").children[it.a].classList.add("right");
-      if(k===it.a){sfx("ok");teams[ti].s+=10;var p=$('.sc[data-i="'+ti+'"] .p');if(p)p.textContent=teams[ti].s;bump(ti);$("#fun").textContent=quip(it);say("Doğru. "+quip(it));}
+      if(k===it.a){sfx("ok");teams[ti].s+=10;var p=$('.sc[data-i="'+ti+'"] .p');if(p)p.textContent=teams[ti].s;bump(ti);var qp=quip(it);$("#fun").textContent=qp;say("Doğru. "+qp);} /* tek espri: yazılan ile okunan aynı */
       else{sfx("no");b.classList.add("wrong");$("#fun").textContent="Doğrusu: "+it.o[it.a]+"."+(it.f?" "+it.f:"");say("Yanlış. Doğrusu "+it.o[it.a]);}
     }
     function reveal(){if(done)return;done=true;var it=pool[idx];$("#opts").children[it.a].classList.add("right");$("#fun").textContent=it.o[it.a]+"."+(it.f?" "+it.f:"");say(it.o[it.a]);}
@@ -1014,6 +1038,7 @@ function gKim(){
 
 /* ---- Parmak Ruleti ---- */
 function gFinger(){
+  clearInterval(gTimer);gTimer=null; /* "Yeniden" geri sayım sürerken: eski sayaç yeni turun sayacını (gTimer) silip oyunu kilitlemesin */
   $("#gbody").innerHTML='<div class="finger" id="fz"><div class="hint">Herkes bir parmağını buraya koysun ve beklesin.<br>İki parmak olunca geri sayım başlar.<br><small>Fareyle denemek için birkaç yere tıkla.</small></div></div><div class="brow" style="margin-top:.9rem"><button class="b" id="freset">Yeniden</button></div>';
   var fz=$("#fz"),pts={},cnt=null,running=false,mi=0;
   function rect(){return fz.getBoundingClientRect();}
@@ -1029,7 +1054,7 @@ function gFinger(){
     sfx("beep");gTimer=setInterval(function(){c--;if(c>0){big.textContent=c;sfx("beep");}else{clearInterval(gTimer);gTimer=null;big.remove();sfx("ding");pick();}},800);}
   function pick(){var ks=Object.keys(pts);if(!ks.length)return;var sel=ks[Math.floor(Math.random()*ks.length)];ks.forEach(function(k){var d=document.getElementById("fd-"+k);if(d){if(k===sel)d.classList.add("sel");else d.style.opacity=".25";}});
     var b=mk("div","countbig","Seçildi");b.style.fontSize="2.6rem";b.style.top="14%";fz.appendChild(b);say("Seçildi");}
-  $("#freset").onclick=gFinger;
+  $("#freset").onclick=function(){clearTimeout(cnt);gFinger();};
 }
 
 /* ---- Bu mu, Şu mu? ---- */
@@ -1121,14 +1146,17 @@ function startListen(){
 function stopListen(){listening=false;if(rec){try{rec.onend=null;rec.stop();}catch(e){}rec=null;}$("#vmic").classList.remove("live");$("#fab").classList.remove("live");}
 function ack(msg){$("#vstatus").textContent=msg;toast(msg);}
 function click(id){var b=$(id);if(b){b.click();return true;}return false;}
+/* sesle/yapay zekâyla açılınca kurulum ekranı atlanmayan oyunlar (takım, bahis, oyuncu seçimi gerekir) */
+var NODIRECT=["tabu","lie","mafya","bj","rulet","sinema","slot","zar","carkifelek","hilo","poker","quiz","emoji"];
 function runCommand(raw){
   var t=raw.toLocaleLowerCase("tr").replace(/[.,!?]/g,"").replace(/bar\s?m[ae]n(?!ü)[a-zçğıöşü]*/g," ").replace(/\s+/g," ").trim();resetIdle(); /* "barmen" hitabı "bar" prizi sanılmasın */
   function has(){for(var i=0;i<arguments.length;i++)if(t.indexOf(arguments[i])>-1)return true;return false;}
   var off=has("kapat","söndür","kapa");
   if(has("bekleme","ekran koruyucu")||(has("tablo")&&!off&&!has("abajur","aç","yak"))){closeVoice();showIdle();return;}
-  var gl=[["çark","cark"],["hangi film","film"],["replik","film"],["trivia","quiz"],["quiz","quiz"],["bilgi yarış","quiz"],["tabu","tabu"],["kim daha","kim"],["parmak","finger"],["rulet","rulet"],["mafya","mafya"],["mafia","mafya"],["yirmi bir","bj"],["blackjack","bj"],["sessiz sinema","sinema"],["ben hiç","benhic"],["bu mu","wyr"],["yalan","lie"],["sohbet","sohbet"],["emoji","emoji"],["slot","slot"],["kollu","slot"],["zar","zar"],["çarkıfelek","carkifelek"],["para çark","carkifelek"],["büyük mü","hilo"],["poker","poker"],["kumarhane","casino"]],gid=null;
+  var gl=[["çarkıfelek","carkifelek"],["çarkı felek","carkifelek"],["para çark","carkifelek"],["çark","cark"],["hangi film","film"],["replik","film"],["trivia","quiz"],["quiz","quiz"],["bilgi yarış","quiz"],["tabu","tabu"],["kim daha","kim"],["parmak","finger"],["rulet","rulet"],["mafya","mafya"],["mafia","mafya"],["yirmi bir","bj"],["blackjack","bj"],["sessiz sinema","sinema"],["ben hiç","benhic"],["bu mu","wyr"],["yalan","lie"],["sohbet","sohbet"],["emoji","emoji"],["slot","slot"],["kollu","slot"],["zar","zar"],["çarkıfelek","carkifelek"],["para çark","carkifelek"],["büyük mü","hilo"],["poker","poker"],["kumarhane","casino"]],gid=null;
   for(var i=0;i<gl.length;i++){if(t.indexOf(gl[i][0])>-1){gid=gl[i][1];break;}}
-  if($("#gameov").classList.contains("on")&&(!gid||gid===curGame)){
+  /* "sonraki şarkı", "müziği durdur" oyun açıkken de müziğe gider (oyunda soru geçmesin) */
+  if($("#gameov").classList.contains("on")&&(!gid||gid===curGame)&&!has("şarkı","sarki","müzi","muzi","plak","plağ","parça","kanal")){
     var lm=t.match(/^([abcd])(\s+şıkkı)?$/);
     if(lm&&$("#opts")){var ob=$("#opts").children["abcd".indexOf(lm[1])];if(ob){ob.click();return ack(lm[1].toUpperCase()+" şıkkı.");}}
     if(has("çevir")&&click("#spin"))return ack("Çark dönüyor.");
@@ -1151,7 +1179,8 @@ function runCommand(raw){
     X.ytGo(yi);return ack((X.YL&&X.YL[yi]?X.YL[yi][1]:"Caz")+" çalıyor.");
   }
   if(gid==="casino"){closeVoice();closeGame();showTab("oyunlar");if(X.hubFilter)X.hubFilter("kumar");return ack("Kumarhane açık.");}
-  if(gid){var direct=(["tabu","lie","mafya","bj","rulet","sinema","slot","zar","carkifelek","hilo","poker","quiz","emoji"].indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
+  if(gid&&gid===curGame&&!has("yeni","baştan","yeniden","tekrar","sıfırla")){closeVoice();if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,200);return ack("Oyun zaten açık. Baştan için: yeni oyun de.");} /* oynarken adını anmak oyunu sıfırlamasın */
+  if(gid){var direct=(NODIRECT.indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
   if(has("oyun")){closeVoice();closeGame();showTab("oyunlar");return ack("Oyun masası.");}
   /* müzik sesi: "müziği kıs", "sesi aç", "sesi yüzde 40 yap", "sessiz" */
   if(has("kıs","azalt","alçalt","yükselt","artır","sessiz","sesi aç","sesi kapat","sesi aç","sesini aç","sesini kapat")||(has("ses")&&/\d{1,3}/.test(t)&&!has("sistem"))){
@@ -1241,6 +1270,7 @@ function showIdle(){
   if(X.mirror)X.mirror("idle",true);
   var hv=$("#heroVid");if(hv){try{hv.pause();}catch(e){}} /* arkadaki ana sayfa videosu boşuna çözülmesin */
   if(X.ytSync&&X.ytSync()==="saver")return; /* görsel: YouTube videosu, sahneler çözülmez */
+  if(X.idleHold)return; /* şömine açık (koruyucu süresi şömine yanarken doldu): sahne şöminenin altında çözülmesin; şömine kapanınca scResume başlatır */
   scPlay(scCur,SC[sci],function(ok){if(idleOn()&&ok)scCur.classList.add("on");});
   /* 12 sn'lik klipler başa sarmadan önce geçiş biter: 9,5 sn + 1,8 sn solma < 12 sn. */
   scT=setInterval(function(){if(scIdx()!==sci)scNext();},1000); /* TV/hub: her geçiş yeni çözücü açar, seyrek geç */
@@ -1338,7 +1368,7 @@ X.GAMES=GAMES;X.savedTeams=savedTeams;X.HOW=HOW;X.GAMEFN=GAMEFN;X.openGame=openG
 X.showWinner=showWinner;X.stopGame=stopGame;X.showHow=showHow;X.chipRow=chipRow;X.confetti=confetti;X.medal=medal;X.onStop=function(h){stopHooks.push(h);};X.au=au;X.STN=STN;X.idleOn=idleOn;
 X.showIdle=showIdle;X.resetIdle=resetIdle;X.openSettings=openSettings;
 X.jukeGo=function(i){S.juke.i=i;S.juke.src="loc";save("klb.src","loc");S.juke.playing=true;save("klb.stn",i);paintJuke();};
-X.jukeToggle=jukeToggle;X.jukeStep=jukeStep;X.paintJuke=paintJuke;X.showTab=showTab;X.hideIdle=hideIdle;X.runCommand=runCommand;X.closeVoice=closeVoice;
+X.jukeToggle=jukeToggle;X.jukeStep=jukeStep;X.paintJuke=paintJuke;X.showTab=showTab;X.hideIdle=hideIdle;X.runCommand=runCommand;X.closeVoice=closeVoice;X.openVoice=openVoice;X.NODIRECT=NODIRECT;
 X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");return v?v.id.replace("v-",""):"salon";};
 })();
 </script>

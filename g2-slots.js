@@ -92,7 +92,7 @@ CZ.betGame=function(o){
   }
   function place(n,s,a){
     if(busy||!n)return;var sp=o.spot(s,ctx);if(!sp||sp.dis)return;
-    if(X.chips(n)<a)G2.need(n,a);if(X.chips(n)<a){toast(n+": bakiye yetmiyor.","warn");return;}
+    if(G2.bal(n)<a)G2.need(n,a);if(G2.bal(n)<a){toast(n+": bakiye yetmiyor.","warn");return;}
     G2.pay(n,-a);bets.push({n:n,s:s,a:a});delete ready[n];G2.snd(R()<.5?"chip":"stack",.75);
     if(!tmr.run)tmr.start();render();
   }
@@ -138,7 +138,7 @@ CZ.betGame=function(o){
   G2.ph.on("xrdy",function(p){if(busy)return null;if(!betOf(p.n))return {ok:false,err:"Önce bahis koy."};ready[p.n]=1;render();
     var ph=names.filter(function(n){return CZ.phoneOf(n)&&betOf(n);});if(ph.length&&ph.every(function(n){return ready[n];})){CZ.talk("Herkes hazır.");later(function(){if(!busy)go();},1500);}});
   function phones(){
-    names.forEach(function(n){var p=CZ.phoneOf(n);if(!p)return;var a=pAmt[n]||10,my=bets.filter(function(b){return b.n===n;}),u={k:o.name,bal:X.chips(n)};
+    names.forEach(function(n){var p=CZ.phoneOf(n);if(!p)return;var a=pAmt[n]||10,my=bets.filter(function(b){return b.n===n;}),u={k:o.name,bal:G2.bal(n)};
       if(busy){u.t=o.busy||"Sonuç bekleniyor…";u.list=my.map(function(b){return [o.spot(b.s,ctx).l,tl(b.a)];});}
       else{u.t=last&&last.per[n]!=null?("Son: "+last.res+" · "+(last.per[n]>=0?"+":"")+tl(last.per[n])):(o.prompt||"Fişini seç, bahsine dokun");
         u.rows=[DEN.slice(0,5).map(function(v){return {l:v+" ₺",k:"xamt",v:v,s:"chip",on:v===a};})].concat(o.phoneRows(ctx).map(function(r){return r.map(function(s){var sp=o.spot(s,ctx);return {l:sp.l,sub:sp.sub,k:"xbet",v:s,s:sp.ps||"",dis:!!sp.dis};});}));
@@ -158,14 +158,16 @@ CZ.betGame=function(o){
    ===================================================================== */
 var PIP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 function pips(v,cls){var on=PIP[v]||[];var h='<span class="'+(cls||"die")+(v===1?" r1":"")+'">';for(var i=0;i<9;i++)h+='<i class="'+(on.indexOf(i)>-1?"on":"")+'"></i>';return h+'</span>';}
-var TOT={4:50,5:18,6:14,7:12,8:8,9:6,10:6,11:6,12:6,13:8,14:12,15:14,16:18,17:50};
+/* toplam ödemeleri: yaygın Sic Bo tablosu (4/17 60:1 … 9–12 6:1); kasa payı %9,7–19 (zar-test.js) */
+var TOT={4:60,5:30,6:17,7:12,8:8,9:6,10:6,11:6,12:6,13:8,14:12,15:17,16:30,17:60};
 var ZSP={sm:["Küçük","4–10 · 1’e 1"],bg:["Büyük","11–17 · 1’e 1"],od:["Tek","1’e 1"],ev:["Çift","1’e 1"],at:["Üçlü","her üçlü · 30’a 1"]};
+CZ.zar={TOT:TOT}; /* test için */
 function gZar(){
   var dice=[1,1,1];
   CZ.betGame({id:"zar",fn:gZar,name:"Zar",sub:"Üç zar, kadeh altında. Büyük mü, küçük mü?",go:"Zarları at",sec:25,
     open:["Bahisler açık. Kadeh hazır.","Zarlar ısındı, bahisler açık.","Büyük mü küçük mü? Bahisler açık."],
     close:["Bahisler kapandı, kadeh sallanıyor!","Son bahisler alındı. Zarlar dönüyor."],
-    note:"Küçük/Büyük/Tek/Çift 1’e 1 (üçlü gelirse kaybeder) · Toplam 6–50 kat · Sayı: her zar için 1 kat · Üçlü 30 kat.",
+    note:"Küçük/Büyük/Tek/Çift 1’e 1 (üçlü gelirse kaybeder) · Toplam 6–60 kat · Sayı: 1 zarda 1, 2 zarda 2, 3 zarda 3 kat · Üçlü 30 kat.",
     stage:function(){return '<div class="dcup open" id="dcup"><div class="lid"></div>'+dice.map(function(v){return pips(v);}).join("")+'</div>';},
     spot:function(s){if(ZSP[s])return {l:ZSP[s][0],sub:ZSP[s][1]};if(s.charAt(0)==="t")return {l:"Toplam "+s.slice(1),sub:TOT[+s.slice(1)]+" kat"};if(s.charAt(0)==="s")return {l:"Sayı "+s.slice(1),sub:"zar başına 1 kat"};return null;},
     board:function(cell){var port=matchMedia("(orientation:portrait)").matches,h='<div class="bbd" style="grid-template-columns:repeat(5,1fr)">';
@@ -195,6 +197,7 @@ function gZar(){
    PARA ÇARKI (54 dilim, çarpanlı)
    ===================================================================== */
 var BSC={1:23,2:15,5:7,10:4,20:2,40:1,x2:1,x7:1},BCOL={1:"#e0b862",2:"#4f8fd0",5:"#c2414f",10:"#4f9f74",20:"#b07fd0",40:"#ff8a3d",x2:"#151515",x7:"#151515"};
+CZ.wheel={get SEGS(){return SEGS;}}; /* test için */
 var SEGS=(function(){var n=54,a=new Array(n),keys=["x7","x2","40","20","10","5","2","1"];
   keys.forEach(function(k,ki){var c=BSC[k],step=n/c,off=(ki*7)%n;for(var i=0;i<c;i++){var p=Math.round(off+i*step)%n;while(a[p]!=null)p=(p+1)%n;a[p]=k;}});return a;})();
 function gCark(){
@@ -231,8 +234,8 @@ function gCark(){
       var cur=Math.floor((-rot+seg/2)/seg);if(cur!==lastSeg){lastSeg=cur;X.sfx("peg");var pt=$("#bptr");if(pt){pt.classList.remove("kick");void pt.offsetWidth;pt.classList.add("kick");}}
       if(p<1)G2.raf(tick);else land();}
     function land(){var k=SEGS[idx];
-      if(k.charAt(0)==="x"&&mult<49){var m=+k.slice(1);mult*=m;X.sfx("thunder");CZ.talk("Çarpan ×"+m+"! Bahisler yerinde, çark ×"+mult+" ile yeniden dönüyor!");G2.say("Çarpan "+m);draw();later(function(){spinOnce(c,done);},2400);return;}
-      if(k.charAt(0)==="x")k="40";G2.say(k+(mult>1?", çarpı "+mult:""));done({k:k,m:mult});}
+      if(k.charAt(0)==="x"){var m=+k.slice(1);mult=Math.min(49,mult*m);X.sfx("thunder");CZ.talk("Çarpan ×"+m+"! Bahisler yerinde, çark ×"+mult+" ile yeniden dönüyor!");G2.say("Çarpan "+m);draw();later(function(){spinOnce(c,done);},2400);return;}
+      G2.say(k+(mult>1?", çarpı "+mult:""));done({k:k,m:mult});}
     G2.raf(tick);
   }
 }
@@ -241,11 +244,14 @@ function gCark(){
    BÜYÜK MÜ KÜÇÜK MÜ
    ===================================================================== */
 var HV={A:14,K:13,Q:12,J:11};function hvv(c){return HV[c.r]||+c.r;}
+/* kâr oranı: kalan n kartta k kazanan → adil oran (n/k−1); kasa payı %5 → (n/k×0,95−1), 0,01'e aşağı. 0 = bahis kapalı (kesin ya da imkânsız) */
+function hlOdds(n,k){if(!k||k>=n)return 0;var m=Math.floor((n/k*.95-1)*100+1e-9)/100;return m>=.01?m:0;}
+CZ.hilo={odds:hlOdds,hv:hvv}; /* test için */
 function gHilo(){
   var shoe=null,curC=null,odds={},hc=[],pend=null;
   function prep(c){if(!shoe){shoe=CZ.shoe(c.rnd,1);curC=shoe.draw();}if(shoe.c.length<8){shoe.fill();X.sfx&&G2.snd("shuffle",.7);CZ.talk("Yeni deste, karıştırıyorum.",false);}
     var v=hvv(curC),hi=0,lo=0,eq=0,rd=0,n=shoe.c.length;shoe.c.forEach(function(x){var w=hvv(x);if(w>v)hi++;else if(w<v)lo++;else eq++;if(x.s==="♥"||x.s==="♦")rd++;});
-    function m(k){return k?Math.max(.1,Math.floor((n/k*.95-1)*10)/10):0;}
+    function m(k){return hlOdds(n,k);}
     odds={hi:m(hi),lo:m(lo),eq:m(eq),rd:m(rd),bk:m(n-rd)};}
   CZ.betGame({id:"hilo",fn:gHilo,name:"Büyük mü Küçük mü",sub:"Sıradaki kart büyük mü, küçük mü? Oranlar destede kalan kartlara göre değişir.",go:"Kartı aç",sec:20,
     open:["Kart masada. Büyük mü, küçük mü?","Oranlar tahtada. Bahisler açık.","Sıradaki kart ne olacak?"],
@@ -298,27 +304,41 @@ var SY={
   W:ksv('<circle cx="50" cy="50" r="45" fill="#1a0b2e" stroke="url(#ksG)" stroke-width="5"/><path d="M50 12l9.4 25.6L86 38l-21 17 7.6 26L50 66 27.4 81 35 55 14 38l26.6-.4z" fill="url(#ksG)" stroke="#6e4a05" stroke-width="1.5"/><text x="50" y="58" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="15" fill="#3d0a5c" letter-spacing=".5">JOKER</text>'),
   S:ksv('<path d="M26 18h48l20 24-44 48L6 42z" fill="url(#ksB)" stroke="#0a2f7a" stroke-width="2"/><path d="M6 42h88M26 18l10 24 14 48 14-48 10-24M36 42l14-24 14 24" fill="none" stroke="#e8f8ff" stroke-width="1.4" opacity=".75"/><path d="M30 24l-12 16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>')};
 var SNM={c:"Kiraz",l:"Limon",g:"Üzüm",b:"Çan",B:"BAR","7":"Yedi",k:"Taç",W:"Joker",S:"Elmas"};
-var SW={c:9,l:8,g:7,b:5,B:4,"7":3,k:2,W:2,S:1};
-var SPAY={c:[6,16,48],l:[8,24,64],g:[10,32,96],b:[16,48,160],B:[24,80,240],"7":[40,160,640],k:[80,320,1280],W:[160,640,2400]};
+/* ---------- makine matematiği (slot-test.js ile ölçülür: 1e6 dönüşte RTP ≈ %94–95 + ikramiye) ----------
+   Makara şeridi: her makarada sembol adedi. Semboller şeride eşit aralıkla dağılır (gerçek makara: aynı sembol üst üste yığılmaz).
+   Joker (W) her makarada: diğer sembollerin yerine geçer; 5 Joker kendi başına da öder. Elmas (S) dağınık: hatta sayılmaz, ekranın her yerinde sayılır. */
+var SW={c:9,l:8,g:7,b:5,B:4,"7":3,k:2,W:2,S:1},SORD=["S","W","k","7","B","b","g","l","c"];
+/* hat ödemesi: hat bahsinin (toplam bahis / 10) katı · soldan 3 / 4 / 5 aynı sembol */
+var SPAY={c:[4,10,30],l:[6,16,50],g:[8,24,80],b:[14,40,140],B:[20,70,220],"7":[40,150,600],k:[80,300,1200],W:[100,500,2000]},CH2=0;
+var SFS=8,SFSM=2,SSC=[2,10,50],SMY=600,SMYM=25,JPSEED=10000,JPFULL=100,JPC=.015;
 var LINES=[[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[1,0,1,2,1]];
 var LCOL=["#ffd36b","#ff6b7a","#6bd3ff","#9ff0b9","#e08aff","#ffa64d","#4dffd2","#ff4db8","#c0ff4d","#fff"];
-function strip(r){var s=[];Object.keys(SW).forEach(function(k){var n=SW[k];if(k==="W"&&r===0)n=0;for(var i=0;i<n;i++)s.push(k);});return s;}
+/* yumuşak ağırlıklı sıra: her adımda en çok "borcu" olan sembol gelir → her sembol şeride eşit aralıkla serpilir. Makaralar farklı yerden başlar */
+function strip(r){var n=0,cur={},a=[],o=SORD.slice(r%SORD.length).concat(SORD.slice(0,r%SORD.length));SORD.forEach(function(k){n+=SW[k];cur[k]=0;});
+  for(var i=0;i<n;i++){var best=null;o.forEach(function(k){cur[k]+=SW[k];if(best==null||cur[k]>cur[best])best=k;});cur[best]-=n;a.push(best);}
+  var sh=(r*11)%n;return a.slice(sh).concat(a.slice(0,sh));}
 var STRIPS=[0,1,2,3,4].map(strip);
+/* dönüş: her makara bağımsız durur; ekranda durduğu yerden 3 ardışık sembol görünür (sonuç = ekran) */
+function slotStops(rnd){var g=[[],[],[],[],[]];for(var r=0;r<5;r++){var st=STRIPS[r],p=Math.floor(rnd()*st.length);for(var y=0;y<3;y++)g[r][y]=st[(p+y)%st.length];}return g;}
+/* hat değerlendirme: soldan başlayan seri; Joker yerine geçer. Joker serisi kendi ödemesi daha yüksekse o ödenir (gerçek makine: en iyi kazanç) */
 function evalGrid(g,bet){
   var lb=bet/10,wins=[],tot=0,jp=false;
-  LINES.forEach(function(L,li){var first=null,n=0;for(var r=0;r<5;r++){var x=g[r][L[r]];if(x==="S")break;if(x==="W"){n++;continue;}if(first==null){first=x;n++;}else if(x===first)n++;else break;}
-    var sym=first||"W",w=0;if(n>=3&&SPAY[sym])w=SPAY[sym][n-3]*lb;else if(n===2&&sym==="c")w=2*lb;
-    if(n===5&&(sym==="W"||sym==="k"))jp=true;
-    if(w){w=Math.round(w);tot+=w;wins.push({li:li,n:n,sym:sym,w:w});}});
+  LINES.forEach(function(L,li){var w0=0,r,first=null,n=0;for(r=0;r<5;r++){if(g[r][L[r]]==="W")w0++;else break;}
+    for(r=0;r<5;r++){var x=g[r][L[r]];if(x==="S")break;if(x==="W"){n++;continue;}if(first==null){first=x;n++;}else if(x===first)n++;else break;}
+    var pw=w0>=3?SPAY.W[w0-3]:0,ps=first&&n>=3?SPAY[first][n-3]:(first==="c"&&n===2?CH2:0),sym,cnt,m;
+    if(pw>=ps){sym="W";cnt=w0;m=pw;}else{sym=first;cnt=n;m=ps;}
+    if(m&&cnt===5&&(sym==="W"||sym==="k"))jp=true;
+    if(m){var w=Math.round(m*lb);tot+=w;wins.push({li:li,n:cnt,sym:sym,w:w,m:m});}});
   var sc=[];g.forEach(function(col,r){col.forEach(function(x,y){if(x==="S")sc.push([r,y]);});});
-  var fs=0;if(sc.length>=3){var sw=Math.round(bet*[2,10,50][Math.min(sc.length,5)-3]);tot+=sw;fs=8;wins.push({sc:sc,w:sw});}
+  var fs=0;if(sc.length>=3){var sw=Math.round(bet*SSC[Math.min(sc.length,5)-3]);tot+=sw;fs=SFS;wins.push({sc:sc,w:sw});}
   return {tot:tot,wins:wins,fs:fs,jp:jp};
 }
+CZ.slot={SW:SW,SPAY:SPAY,STRIPS:STRIPS,LINES:LINES,stops:slotStops,eval:evalGrid,FS:SFS,FSM:SFSM,MY:SMY,MYM:SMYM,JPSEED:JPSEED,JPFULL:JPFULL,JPC:JPC}; /* test için */
 function gSlot(){
   if(CZ.need(gSlot,1))return;
   document.body.classList.add("g2casino");
-  var rnd=CZ.rng(),names=CZ.players(10),sel=0,bet=load("klb.slbet",20),busy=false,auto=0,q=[],FS={},last={};
-  if(DEN.indexOf(bet)<0)bet=20;var jpot=load("klb.jackpot",10000);if(!(jpot>=5000))jpot=10000;
+  var rnd=CZ.rng(),names=CZ.players(10),sel=0,bet=load("klb.slbet",20),busy=false,auto=0,q=[],FS={},FSB={},last={};
+  if(DEN.indexOf(bet)<0)bet=20;var jpot=load("klb.jackpot",JPSEED);if(!(jpot>=JPSEED))jpot=JPSEED;
   var SH=0,grid=[[],[],[],[],[]];
   for(var r=0;r<5;r++)for(var y=0;y<3;y++)grid[r][y]=STRIPS[r][Math.floor(rnd()*STRIPS[r].length)];
   function symHTML(k){return '<div class="ssym" data-k="'+k+'">'+SY[k]+'</div>';}
@@ -328,29 +348,33 @@ function gSlot(){
       '<div class="sinfo"><span id="swho"></span><span>Kazanç <b id="swn">0 ₺</b></span></div></div>'+
       '<div id="sseats"></div><div id="srack"></div><div class="g2ctl"><button class="b primary lg" id="spin">Çevir</button><button class="b" id="sauto">Oto ×10</button><button class="b" id="spay">Ödeme tablosu</button><button class="b" id="sleave">Kalk</button></div><div class="spay" id="spayt" style="display:none"></div>';
     $("#srack").innerHTML=CZ.rack(bet);
-    $$("#srack [data-amt]").forEach(function(b){b.onclick=function(){if(busy)return;bet=+b.dataset.amt;save("klb.slbet",bet);G2.snd("chip",.6);$$("#srack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});info();};});
+    $$("#srack [data-amt]").forEach(function(b){b.onclick=function(){if(busy)return;bet=+b.dataset.amt;save("klb.slbet",bet);G2.snd("chip",.6);$$("#srack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});info();payTable();};});
     $("#spin").onclick=function(){spin(names[sel]);};
     $("#sauto").onclick=function(){if(auto){auto=0;this.textContent="Oto ×10";return;}auto=10;this.textContent="Otoyu durdur";if(!busy)spin(names[sel]);};
     $("#spay").onclick=function(){var t=$("#spayt");t.style.display=t.style.display==="none"?"grid":"none";};
-    $("#spayt").innerHTML=Object.keys(SPAY).map(function(k){return '<span>'+SNM[k]+' · '+SPAY[k].map(function(v){return Math.round(v*bet/10);}).join(" / ")+' ₺</span>';}).join("")+'<span>Elmas 3+ · 8 bedava dönüş (×2)</span><span>5 Taç / 5 Joker · İKRAMİYE</span><span>2 Kiraz · '+Math.round(2*bet/10)+' ₺</span>';
+    payTable();
     $("#sleave").onclick=function(){if(busy)return;auto=0;CZ.endTable("Slot",names,gSlot);};
     measure();seats();info();
   }
+  /* ödeme tablosu: seçili bahisle (her hat bahis/10) TL olarak; 3 / 4 / 5 sembol */
+  function payTable(){var t=$("#spayt");if(!t)return;var lb=bet/10;
+    t.innerHTML=SORD.filter(function(k){return SPAY[k];}).reverse().map(function(k){return '<span>'+SNM[k]+' 3/4/5 · '+SPAY[k].map(function(v){return tl(Math.round(v*lb));}).join(" / ")+'</span>';}).join("")+
+      (CH2?'<span>2 Kiraz · '+tl(Math.round(CH2*lb))+'</span>':'')+'<span>Elmas 3/4/5 (her yerde) · '+SSC.map(function(v){return tl(v*bet);}).join(" / ")+' + '+SFS+' bedava dönüş (kazanç ×'+SFSM+')</span>'+
+      '<span>5 Joker ya da 5 Taç · İKRAMİYE'+(bet<JPFULL?' (bu bahiste %'+Math.round(bet/JPFULL*100)+'’i; '+tl(JPFULL)+' ve üstünde tamamı)':'')+'</span><span>10 hat · Joker her sembolün yerine geçer · geri ödeme ≈ %94 + ikramiye</span>';}
   function measure(){var r=$("#sr0");if(!r)return;var w=r.getBoundingClientRect().width;SH=Math.max(48,Math.min(140,Math.round(w*.92),Math.round(innerHeight*.15)));$("#swin").style.setProperty("--sh",SH+"px");}
   function seats(){var s=$("#sseats");if(!s)return;s.innerHTML=CZ.seats(names,{sel:sel,bet:function(n){return FS[n]?0:0;}});
     $$("#sseats [data-seat]").forEach(function(b){b.onclick=function(){if(busy)return;sel=+b.dataset.seat;seats();info();};});
     names.forEach(function(n,i){if(FS[n]){var e=$('#sseats [data-seat="'+i+'"] .bt');if(e)e.innerHTML='<span class="sfs">'+FS[n]+' bedava dönüş</span>';}});}
-  function info(){var w=$("#swho");if(w){var n=names[sel];w.innerHTML=esc(n)+" · bahis "+tl(bet)+(FS[n]?' · <span class="sfs">'+FS[n]+' bedava</span>':'');}}
+  function info(){var w=$("#swho");if(w){var n=names[sel];w.innerHTML=esc(n)+" · bahis "+tl(FS[n]?(FSB[n]||bet):bet)+(FS[n]?' · <span class="sfs">'+FS[n]+' bedava</span>':'');}}
   function spin(n){
     if(!n)return;if(busy){if(q.indexOf(n)<0)q.push(n);return;}
-    var free=FS[n]>0;
-    if(!free){if(X.chips(n)<bet)G2.need(n,bet);if(X.chips(n)<bet){toast(n+": bakiye yetmiyor.","warn");auto=0;return;}G2.pay(n,-bet);jpot+=Math.max(1,Math.round(bet*.03));save("klb.jackpot",jpot);}
+    var free=FS[n]>0,b=free?(FSB[n]||bet):bet; /* bedava dönüş: tetikleyen dönüşün bahsiyle (sonradan bahis büyütülerek şişirilemez) */
+    if(!free){if(G2.bal(n)<b)G2.need(n,b);if(G2.bal(n)<b){toast(n+": bakiye yetmiyor.","warn");auto=0;return;}G2.pay(n,-b);jpot+=Math.max(1,Math.round(b*JPC));save("klb.jackpot",jpot);}
     else FS[n]--;
     busy=true;sel=names.indexOf(n);seats();info();$("#sjp").textContent=tl(jpot);$("#swn").textContent="…";$("#slines").innerHTML="";
-    var res=[[],[],[],[],[]],stops=[];
-    for(var r=0;r<5;r++){var st=STRIPS[r],p=Math.floor(rnd()*st.length);stops.push(p);for(var y=0;y<3;y++)res[r][y]=st[(p+y)%st.length];}
-    /* nadir sürpriz: gizli ikramiye */
-    var mystery=!free&&rnd()<1/350;
+    var res=slotStops(rnd),r;
+    /* nadir sürpriz: gizli ikramiye (ücretli dönüşte, 1/500 → 25 × bahis) */
+    var mystery=!free&&rnd()<1/SMY;
     var sc=0,ant=-1;for(r=0;r<5;r++){res[r].forEach(function(x){if(x==="S")sc++;});if(sc>=2&&ant<0&&r<4)ant=r+1;}
     G2.snd("handle",.5);X.sfx("reel",3.2);if(phoneOf(n))phoneSpin(n,true);
     var done=0,sw=$("#slot .swin"),sl=$("#slot");if(sw)sw.classList.add("spin");if(sl)sl.classList.add("spin");
@@ -363,24 +387,26 @@ function gSlot(){
       var dur=1100+r*320+(ant>-1&&r>=ant?1500+(r-ant)*500:0);
       el.style.transition="transform "+dur+"ms cubic-bezier(.15,.85,.25,1.04)";el.style.transform="translateY(0px)";
       if(ant>-1&&r===ant)later(function(){X.sfx("tense");CZ.talk("Bir elmas daha…",false);},1100+(r-1)*320);
-      later(function(){X.sfx("stop");G2.snd("chip",.25);el.style.transition="none";el.innerHTML=fin.map(symHTML).join("");el.style.transform="none";grid[r]=fin;if(++done===5){if(sw)sw.classList.remove("spin");if(sl)sl.classList.remove("spin");settle(n,res,free,mystery);}},dur+30);
+      later(function(){X.sfx("stop");G2.snd("chip",.25);el.style.transition="none";el.innerHTML=fin.map(symHTML).join("");el.style.transform="none";grid[r]=fin;if(++done===5){if(sw)sw.classList.remove("spin");if(sl)sl.classList.remove("spin");settle(n,res,free,mystery,b);}},dur+30);
     })(r);
   }
   function phoneOf(n){return CZ.phoneOf(n);}
-  function settle(n,g,free,mystery){
-    var ev=evalGrid(g,bet),tot=ev.tot*(free?2:1),bigM=tot/bet;
-    if(ev.jp){tot+=jpot;}
-    if(mystery){tot+=bet*50;}
+  function settle(n,g,free,mystery,b){
+    var ev=evalGrid(g,b),tot=ev.tot*(free?SFSM:1),bigM=tot/b,jw=0;
+    /* ikramiye: 100 ₺ ve üstü bahiste tamamı, altında bahis/100 oranında; kalanı makinede kalır */
+    if(ev.jp){jw=Math.round(jpot*Math.min(1,b/JPFULL));tot+=jw;}
+    if(mystery){tot+=b*SMYM;}
     /* kazanan çizgiler */
     var svg="";ev.wins.forEach(function(w,i){if(w.sc){w.sc.forEach(function(p){mark(p[0],p[1]);});return;}var L=LINES[w.li];
       svg+='<polyline points="'+L.map(function(y,r){return (r*20+10)+","+(y*33.3+16.7);}).join(" ")+'" fill="none" stroke="'+LCOL[w.li]+'" stroke-width="1.4" stroke-linejoin="round" opacity=".9" vector-effect="non-scaling-stroke" style="stroke-width:4px"/>';
       for(var r=0;r<w.n;r++)mark(r,L[r]);});
     function mark(r,y){var c=$("#sr"+r+" .sstrip");if(c&&c.children[y])c.children[y].classList.add("win");}
     $("#slines").innerHTML=svg;
-    if(ev.fs){FS[n]=(FS[n]||0)+ev.fs;X.sfx("bell");later(function(){CZ.talk(n+": "+ev.fs+" bedava dönüş! Kazançlar iki katı.");},300);}
+    if(ev.fs){if(!FS[n])FSB[n]=b;FS[n]=(FS[n]||0)+ev.fs;X.sfx("bell");later(function(){CZ.talk(n+": "+ev.fs+" bedava dönüş! Kazançlar iki katı.");},300);}
+    if(!FS[n])FSB[n]=0;
     last[n]=tot;
     if(tot){G2.pay(n,tot);countUp(tot);
-      if(ev.jp){X.sfx("jackpot");X.confetti();X.sfx("applause",1);over("BÜYÜK İKRAMİYE",tot);CZ.talk(n+" büyük ikramiyeyi vurdu! "+tl(tot)+"!");jpot=10000;save("klb.jackpot",jpot);$("#sjp").textContent=tl(jpot);}
+      if(ev.jp){X.sfx("jackpot");X.confetti();X.sfx("applause",1);over("BÜYÜK İKRAMİYE",jw);CZ.talk(n+" büyük ikramiyeyi vurdu! "+tl(tot)+"!");jpot=Math.max(JPSEED,jpot-jw);save("klb.jackpot",jpot);$("#sjp").textContent=tl(jpot);}
       else if(mystery){X.sfx("jackpot");over("GİZLİ İKRAMİYE",tot);CZ.talk("Gizli ikramiye! "+n+" "+tl(tot)+" kazandı.");}
       else if(bigM>=50){X.sfx("jackpot");X.confetti();X.sfx("applause",.9);over("MEGA KAZANÇ",tot);}
       else if(bigM>=15){X.sfx("bigwin");X.sfx("applause",.5);over("BÜYÜK KAZANÇ",tot);}
@@ -388,7 +414,7 @@ function gSlot(){
       if(!ev.jp&&!mystery&&bigM<15)CZ.talk(G2.pick(["Kazanç: "+tl(tot)+".","Makine ödüyor! "+tl(tot)+".","Güzel: "+tl(tot)+"."]),false);
     }else{$("#swn").textContent="0 ₺";var sc=0;g.forEach(function(c){c.forEach(function(x){if(x==="S")sc++;});});if(sc===2)X.sfx("ooh");}
     seats();info();if(phoneOf(n))phoneSpin(n,false,tot);
-    var wait=tot>=bet*15?3400:(tot?1300:700);
+    var wait=tot>=b*15?3400:(tot?1300:700);
     later(function(){busy=false;if(!$("#slot"))return;
       if(q.length){spin(q.shift());return;}
       if(FS[n]>0){later(function(){if(!busy)spin(n);},500);return;}
@@ -402,10 +428,10 @@ function gSlot(){
   G2.ph.on("samt",function(p,c){var v=+c.v;if(DEN.indexOf(v)>-1)pB[p.n]=v;phones();});
   G2.ph.on("sspin",function(p){if(names.indexOf(p.n)<0)return {ok:false,err:"Masada değilsin."};if(busy&&q.indexOf(p.n)>-1)return {ok:false,err:"Sıradasın."};
     if(!busy){bet=pB[p.n]||bet;var r=$$("#srack [data-amt]");r.forEach(function(x){x.classList.toggle("on",+x.dataset.amt===bet);});}spin(p.n);if(q.indexOf(p.n)>-1)phones();});
-  function phoneSpin(n,spinning,tot){var p=phoneOf(n);if(!p)return;G2.ph.priv(p.id,{ui:{k:"Kafkas Slot",bal:X.chips(n),big:spinning?"Dönüyor…":(tot?"+"+tl(tot):"Bu sefer yok"),bc:spinning?"":(tot?"ok":"no"),
+  function phoneSpin(n,spinning,tot){var p=phoneOf(n);if(!p)return;G2.ph.priv(p.id,{ui:{k:"Kafkas Slot",bal:G2.bal(n),big:spinning?"Dönüyor…":(tot?"+"+tl(tot):"Bu sefer yok"),bc:spinning?"":(tot?"ok":"no"),
     s:spinning?"Ekrana bak!":(FS[n]?FS[n]+" bedava dönüş kaldı":""),buzz:spinning?"":"s"+Date.now()}});}
   function phones(){names.forEach(function(n){var p=phoneOf(n);if(!p)return;var b=pB[n]||bet;
-    G2.ph.priv(p.id,{ui:{k:"Kafkas Slot",bal:X.chips(n),t:last[n]!=null?("Son dönüş: "+(last[n]?"+"+tl(last[n]):"0 ₺")):"Bahsini seç, kolu çek",
+    G2.ph.priv(p.id,{ui:{k:"Kafkas Slot",bal:G2.bal(n),t:last[n]!=null?("Son dönüş: "+(last[n]?"+"+tl(last[n]):"0 ₺")):"Bahsini seç, kolu çek",
       rows:[DEN.map(function(v){return {l:v+" ₺",k:"samt",v:v,s:"chip",on:v===b};}).slice(0,4),DEN.slice(4).map(function(v){return {l:v+" ₺",k:"samt",v:v,s:"chip",on:v===b};}),[{l:FS[n]?"Bedava çevir ("+FS[n]+")":"Çevir · "+b+" ₺",k:"sspin",s:"p"}]],
       s:q.indexOf(n)>-1?"Sıradasın…":"",note:"İkramiye: "+tl(jpot)+" · 5 Taç ya da 5 Joker kazanır."}});});
     G2.ph.set({type:"msg",title:"Kafkas Slot",k:"Slot",text:"Büyük ikramiye "+tl(jpot),sub:"Telefonundan kolu çek."});}
@@ -421,8 +447,8 @@ X.GAMEFN.zar=gZar;X.GAMEFN.carkifelek=gCark;X.GAMEFN.hilo=gHilo;X.GAMEFN.slot=gS
   add("rulet",{id:"slot",ic:"slot",nm:"Kafkas 777",gd:"Beş makaralı slot."});add("slot",{id:"carkifelek",ic:"bigsix",nm:"Para Çarkı",gd:"Sayına oyna, çark dönsün."});
   add("carkifelek",{id:"zar",ic:"dice2",nm:"Zar",gd:"Üç zar, kadeh altında."});add("zar",{id:"hilo",ic:"hilo",nm:"Büyük mü Küçük mü",gd:"Sıradaki kart?"});})();
 var H=G2.H2;
-H.slot={tags:["1–10 kişi","Sahte ₺","Telefonla da"],steps:["Koltuğuna dokun, bahsini seç (5–500 ₺), <b>Çevir</b>.","10 çizgide soldan başlayan 3, 4 ya da 5 aynı sembol öder. <b>Joker</b> her sembolün yerine geçer.","Ekranın herhangi bir yerinde 3 <b>Elmas</b>: 8 bedava dönüş, kazançlar iki katı.","5 Taç ya da 5 Joker yan yana: <b>Büyük ikramiye</b>. Her dönüşte ikramiye büyür."],tip:"Telefonu olan kendi telefonundan kolu çeker; makine sırayla döner."};
-H.zar={tags:["2–10 kişi","Sahte ₺","Telefonla da"],steps:["Koltuğunu seç, fişini seç, masaya dokun: Küçük, Büyük, Tek, Çift, toplam ya da sayı.","Herkes hazır olunca (ya da 25 sn sonra) kadeh sallanır, zarlar açılır.","Küçük 4–10, Büyük 11–17: 1’e 1. Üçlü gelirse ikisi de kaybeder.","Toplam 6–50 kat · Sayı: kaç zarda çıkarsa o kadar kat · Üçlü 30 kat."],tip:"Telefonlu oyuncu bahsini telefondan koyar ve Hazırım’a basar."};
+H.slot={tags:["1–10 kişi","Sahte ₺","Telefonla da"],steps:["Koltuğuna dokun, bahsini seç (5–500 ₺), <b>Çevir</b>. Bahis 10 hatta eşit bölünür.","Hatta soldan başlayan 3, 4 ya da 5 aynı sembol öder (tutarlar <b>Ödeme tablosu</b>’nda, seçili bahisle). <b>Joker</b> her sembolün yerine geçer.","Ekranın herhangi bir yerinde 3+ <b>Elmas</b>: bahsin 2/10/50 katı ve 8 bedava dönüş (aynı bahisle, kazançlar iki katı).","5 Taç ya da 5 Joker yan yana: <b>Büyük ikramiye</b> (100 ₺ ve üstü bahiste tamamı). Her dönüş ikramiyeyi büyütür. Makinenin geri ödemesi ≈ %94, ikramiyeyle ≈ %96."],tip:"Telefonu olan kendi telefonundan kolu çeker; makine sırayla döner."};
+H.zar={tags:["2–10 kişi","Sahte ₺","Telefonla da"],steps:["Koltuğunu seç, fişini seç, masaya dokun: Küçük, Büyük, Tek, Çift, toplam ya da sayı.","Herkes hazır olunca (ya da 25 sn sonra) kadeh sallanır, zarlar açılır.","Küçük 4–10, Büyük 11–17: 1’e 1. Üçlü gelirse ikisi de kaybeder.","Toplam 6–60 kat · Sayı: kaç zarda çıkarsa o kadar kat · Üçlü 30 kat."],tip:"Telefonlu oyuncu bahsini telefondan koyar ve Hazırım’a basar."};
 H.carkifelek={tags:["2–10 kişi","Sahte ₺","Telefonla da"],steps:["Sayına oyna: 1, 2, 5, 10, 20 ya da 40. Sayı kaçsa o kadar kat öder.","Çark 54 dilim: 1 çok, 40 tek bir dilim.","<b>×2</b> ya da <b>×7</b> gelirse bahisler yerinde kalır, çark çarpanla yeniden döner."],tip:"Çarpanlar üst üste binebilir."};
 H.hilo={tags:["1–10 kişi","Sahte ₺","Telefonla da"],steps:["Masada bir kart açık. Sıradaki kart büyük mü, küçük mü, eşit mi?","Oranlar destede kalan kartlara göre hesaplanır ve tahtada yazar.","Kırmızı/siyah da oynanabilir. As en büyüktür."],tip:"2 açıkken Büyük neredeyse kesin ama az öder; risk alan çok kazanır."};
 ["slot","zar","carkifelek","hilo"].forEach(function(id){G2.META[id].nw=1;});

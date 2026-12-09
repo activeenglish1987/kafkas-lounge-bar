@@ -307,12 +307,12 @@ function phoneLie(orig){
     function turn(){
       clearT();order=order.filter(function(id){return P[id];});if(order.length<2){toast("Yeterli oyuncu kalmadı.","warn");finishScores(sc,function(){phoneLie(orig);});return;}
       var wid=order[oi%order.length],w=P[wid];
-      var pv={};pv[wid]={write:1};
+      var pv={},got=false;pv[wid]={write:1};
       setGame({type:"msg",title:"İki Doğru Bir Yalan",k:"Sıra "+w.n+"'de",text:w.n+" üç cümle yazıyor…",sub:"Hazırlan: biri yalan."},pv,function(op,p,c){
-        if(op!=="lie"||p.id!==wid)return null;
+        if(op!=="lie"||p.id!==wid)return null;if(got)return {ok:true}; /* çift gönderim: iki oylama (iki sayaç) açılmasın */
         var s=[c.a,c.b,c.c].map(function(x){return String(x||"").trim().slice(0,90);}),l=+c.l;
         if(s.some(function(x){return !x;})||!(l>=0&&l<3))return {ok:false,err:"Üç cümle ve yalan seçimi gerekli."};
-        later(function(){guess(w,s,l);},50);return {ok:true};});
+        got=true;later(function(){guess(w,s,l);},50);return {ok:true};});
       $("#gbody").innerHTML=scoreRow(board)+'<div class="bigcard"><div class="k">Sıra</div><div class="q">'+esc(w.n)+'</div><div class="fun">Telefonuna üç cümle yazıyor: ikisi doğru, biri yalan. Diğerleri yüzüne baksın…</div></div><div class="brow" style="margin-top:1rem"><button class="b" id="lskip">Sıradakine geç</button><button class="b" id="lend">Oyunu bitir</button></div>';
       $("#lskip").onclick=function(){oi++;turn();};$("#lend").onclick=function(){finishScores(sc,function(){phoneLie(orig);});};
       say(w.n+", sıra sende. Telefonuna üç şey yaz.");

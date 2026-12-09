@@ -211,7 +211,7 @@ G2.ph={
   set:function(g,pv){PH.g=g;if(pv)PH.pv=pv;if(X.G)X.G.touch();},
   priv:function(id,o){PH.pv[id]=o;if(X.G)X.G.touch();},
   on:function(op,f){PH.h[op]=f;},
-  end:function(){if(!PH.g&&!Object.keys(PH.pv).length)return;PH.g=null;PH.pv={};PH.h={};if(X.G)X.G.touch();},
+  end:function(){if(!PH.g&&!Object.keys(PH.pv).length){PH.h={};return;} /* yalnızca adım işleyicisi kaldıysa: kapanan oyunun telefon adımı çalışmasın */PH.g=null;PH.pv={};PH.h={};if(X.G)X.G.touch();},
   touch:function(){if(X.G)X.G.touch();}
 };
 function bindPhones(){
@@ -295,7 +295,8 @@ X.renderGames=function(){
 };
 /* oynanma sayısı: salon sıralaması kendini öğrenir */
 var oOpen=X.openGame;
-X.openGame=function(id,d){if(id&&id!=="rastgele"&&X.GAMES.some(function(g){return g.id===id;})&&!(X.syncing&&X.syncing())){var p=plays();p[id]=(p[id]||0)+1;save("klb.gplays",p);}return oOpen(id,d);};
+X.openGame=function(id,d){applyFamily(); /* aile modu diğer ekrandan (ls) değiştiyse çark destesi burada da güncellensin: aynalanan çarkta aynı görevler */
+  if(id&&id!=="rastgele"&&X.GAMES.some(function(g){return g.id===id;})&&!(X.syncing&&X.syncing())){var p=plays();p[id]=(p[id]||0)+1;save("klb.gplays",p);}return oOpen(id,d);};
 
 /* ---------- kasa: bakiyeler ---------- */
 G2.cashier=function(){

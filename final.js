@@ -14,7 +14,7 @@ function low(s){return String(s||"").toLocaleLowerCase("tr");}
 var L="[a-zçğıöşüâî]";
 function W(t,pat,rep){return t.replace(new RegExp("(^|\\s)(?:"+pat+")(?="+"\\s|$)","g"),function(){var a=[].slice.call(arguments);return a[1]+rep.replace(/\$(\d)/g,function(_,n){return a[+n+1]||"";});});}
 function has(t,pat){return new RegExp("(^|\\s)(?:"+pat+")(?=\\s|$)").test(t);}
-var WAKE=new RegExp("^(?:(?:hey|hay|ey|hadi|selam|merhaba|alo)\\s+)?(?:bar\\s?m[ae]n"+L+"*|parm[ae]n"+L+"*|barmın"+L+"*|kafkas)(?:\\s+(?:bey|efendi|abi|kardeşim|dostum))?[\\s,]*");
+var WAKE=new RegExp("^(?:(?:hey|hay|ey|hadi|selam|merhaba|alo)\\s+)?(?:bar\\s?m[ae]n"+L+"*|parm[ae]n"+L+"*|barmın"+L+"*|kafkas(?![\\s,]*pla[kğ]))(?:\\s+(?:bey|efendi|abi|kardeşim|dostum))?[\\s,]*");
 var VERB="aç|kapat|kapa|yak|söndür|çal|başlat|durdur|kıs|yükselt|artır|azalt|çevir|göster|geç|hazırla|getir|öner|koy|yap|dön|sustur|kes|ver|izle";
 var V1="aç|kapat|kapa|yak|söndür|kıs|çal|başlat|durdur|çevir|göster|hazırla|getir|koy|yap|ver";
 /* Cihaz içi tanıyıcının (Vosk, Huawei) sözlüğünde olmayan kelimeleri yakın sesli yazımlarla duyar; asıllarına çevir */
@@ -112,7 +112,7 @@ X.runSmart=runSmart;
 
 /* yapay zekâ açıksa cümleyi hitabından arındırıp ona ver; kapalıysa akıllı çözücü çalışsın.
    (index.html'deki heard() önce aiCommand'i dener; true dönersek eski runCommand'e düşmez.) */
-var GEN=/^(müzi\S*|şarkı\S*|parça\S*|plak\S*|caz\S*|jazz|blues|bossa( nova)?|swing|youtube( caz)?|bir şey(ler)?|bir şarkı|güzel bir \S+|sakin \S+|hareketli \S+|radyo|kafkas plakları?|sonraki \S+|önceki \S+)$/;
+var GEN=/^(müzi\S*|şarkı\S*|parça\S*|plak\S*|caz\S*|jazz|blues|bossa( nova)?|swing|youtube( caz)?|bir şey(ler)?|bir şarkı|güzel bir \S+|sakin \S+|hareketli \S+|radyo|kafkas pla[kğ]\S*|sonraki \S+|önceki \S+)$/;
 var NOTSONG=/ışı|lamba|abajur|bar[ıi]?$|bar |şömine|tv|televizyon|akvaryum|priz|oyun|çark|perde|tablo|sahne|rulet|tabu|quiz|trivia|mafya|blackjack|yarışma/;
 function songAsk(c){
   var m=c.match(/^(?:youtube(?:'?(?:da|dan|ta|tan|de|den))?\s+)?(.+?)\s+(?:şarkısını\s+|parçasını\s+|şarkısı\s+)?(?:çal|çalsana|çalar mısın|çalabilir misin|aç|koy|dinlet|açar mısın)(?:\s+youtube(?:'?(?:da|dan|ta|tan|de|den))?)?$/);

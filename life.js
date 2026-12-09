@@ -82,7 +82,7 @@ X.aiExt.welcome=function(a){var n=String(a.op||"").trim();if(n)X.welcome(n,true)
 /* sesli kurallar (yapay zekâ yokken): "Ahmet geldi", "Ahmet viski sever", "iyi geceler", "karekod" */
 X.preCmds.push(function(t){
   var m=t.match(/^([a-zçğıöşü]{2,14})\s+(geldi|geliyor|burada|hoş geldi)$/);
-  if(m&&["kim","biri","misafir","barmen","müzik","sıra","pizza","yemek","elektrik","su","kargo","kurye","sipariş","paket","herkes","kahve","çay","buz","internet","ses","ışık","doğalgaz","posta","taksi","servis","sipariş","sabah","akşam","gece","yaz","kış","bahar","zam","maaş","fatura"].indexOf(m[1])<0){X.welcome(m[1],true);return "Hoş geldin "+cap(m[1])+".";}
+  if(m&&["kim","biri","misafir","barmen","müzik","sıra","pizza","yemek","elektrik","su","kargo","kurye","sipariş","paket","herkes","kahve","çay","buz","internet","ses","ışık","doğalgaz","posta","taksi","servis","sipariş","sabah","akşam","gece","yaz","kış","bahar","zam","maaş","fatura","annem","babam","eşim","kocam","karım","oğlum","kızım","arkadaş","komşu","misafirler","onlar","bunlar","şunlar","yağmur","kar","bahar","tatil","hafta","gün","saat","zaman","sıram","sıran","bu","şu","o","ben","sen","biz","siz","yemek","tatlı","pasta","dondurma","kargocu","postacı","garson","usta","tamirci"].indexOf(m[1])<0&&!/(ler|lar)$/.test(m[1])){X.welcome(m[1],true);return "Hoş geldin "+cap(m[1])+".";}
   m=t.match(/^([a-zçğıöşü]{2,14})\s+(.{2,40})\s+(sever|seviyor|içer|içiyor)$/);
   if(m){X.memNote(m[1],m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever"));return "Not aldım: "+cap(m[1])+" "+m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever")+".";}
   if(/karekod|qr|telefonla katıl|misafir kodu/.test(t)&&X.guestQR){X.guestQR();return "Karekod ekranda.";}

@@ -53,9 +53,12 @@ function nextGame(){
   var t=T(),k=t?t.k||0:0,fam=G2.family&&G2.family();
   for(var j=0;j<CYC.length;j++){
     var c=CYC[(k+j)%CYC.length];
-    var l=X.GAMES.filter(function(g){return g.id!=="rastgele"&&cat(g.id)===c&&!(fam&&g.adult);});
+    /* "yetişkin" işareti oyun listesinde değil META'da; eşitlikte zar yerine gecenin tohumu: TV ile tablet aynı "Sıradaki"yi gösterir, şerit 4 sn'de bir zıplamaz */
+    var l=X.GAMES.filter(function(g){var m=G2.META&&G2.META[g.id];return g.id!=="rastgele"&&cat(g.id)===c&&!(fam&&m&&m.adult);});
     if(!l.length)continue;
-    l.sort(function(a,b){return ((t&&t.pl[a.id])||0)-((t&&t.pl[b.id])||0)||R()-.5;});return l[0];
+    if(X.dshuf)l=X.dshuf(l,((X.nightSeed?X.nightSeed():0)+k*7919)>>>0);
+    var pl=function(g){return (t&&t.pl[g.id])||0;},best=l[0];
+    l.forEach(function(g){if(pl(g)<pl(best))best=g;});return best;
   }
   return null;
 }

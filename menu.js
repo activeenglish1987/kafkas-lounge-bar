@@ -499,7 +499,18 @@ var V=$("#v-menu"),cat=load("klb.mcat2","kokteyl"),mood=[],who="",sugs=null;
 function dots(s){var h='<span class="mdots'+(s?"":" z")+'" title="'+SL[s]+'">';for(var i=1;i<=3;i++)h+='<i class="'+(s>=i||!s&&i===1?"f":"")+'"></i>';return h+"</span>";}
 function ingShort(r){return r.i.map(function(e){var v=IV[pick(e[0])||e[0].split("|")[0]];return v.syr||v.mix?v.n.replace(/^(Rioba|Fo) /,"").toLocaleLowerCase("tr"):v.n.replace(/ \(.*\)$/,"");}).join(" · ");}
 var CI={imza:"glowing_star",sicak:"hot_beverage",kk:"bubble_tea",klasik:"cocktail_glass",sarapk:"champagne",sarap:"wine_glass",sek:"tumbler_glass",raki:"lion",shot:"high_voltage",alkolsuz:"tropical_drink",hepsi:"sparkles"};
-function ico(k,c){return '<img class="'+(c||"fi")+'" src="ic/'+k+'.png" alt="" draggable="false">';}
+/* ince altın çizgi simgeler (3D emoji yok) */
+var LI={
+ cocktail_glass:'<path d="M4 4h16l-8 9zM12 13v7M8 20h8M15.5 4l2-2"/><circle cx="17.6" cy="6.6" r="1.1"/>',
+ tropical_drink:'<path d="M6 7h12l-1.6 12.2a2 2 0 0 1-2 1.8H9.6a2 2 0 0 1-2-1.8zM6.6 11.5h10.8M14 7l3-5"/><path d="M4.5 7a3 3 0 0 1 5-2.2"/>',
+ hot_beverage:'<path d="M4 10h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 11.5h1.5a2.5 2.5 0 0 1 0 5H16.6M8 3.5c-.8 1 .8 2-0 3M12 3.5c-.8 1 .8 2 0 3"/>',
+ bubble_tea:'<path d="M6 8h12l-1.5 12a1.5 1.5 0 0 1-1.5 1.3H9a1.5 1.5 0 0 1-1.5-1.3zM5.5 8h13M13 8l2-6"/><path d="M9.5 16.5h.01M12 18h.01M14.5 16.5h.01M7.2 12.5h9.6"/>',
+ wine_glass:'<path d="M7 3h10c0 5-1.5 8.5-5 8.5S7 8 7 3zM12 11.5V20M8.5 21h7M7.4 6.5h9.2"/>',
+ bellhop_bell:'<path d="M4 17h16M3 20h18M5.5 17a6.5 6.5 0 0 1 13 0M12 10.5V8.5M10.5 8.5h3"/>',
+ magnifying_glass:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+ mobile_phone:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+ package:'<path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5zM3.5 7.5L12 12l8.5-4.5M12 12v9M7.7 5.3l8.6 4.5"/>'};
+function ico(k,c){return '<svg class="'+(c||"fi")+' li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(LI[k]||LI.cocktail_glass)+'</svg>';}
 X.ico=ico;
 if(!GV[cat])cat="kokteyl";
 function card(r){

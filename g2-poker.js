@@ -40,6 +40,21 @@ function best5(cs,e){var o=[];function take(f){for(var i=0;i<cs.length&&o.length
   if(e.c===8||e.c===4){var h=e.k[0];for(var v=h;v>h-5;v--){var vv=v===1?14:v;take(function(c){return RV[c.r]===vv&&(e.c===4||c.s===e.fs);});}return o;}
   if(e.c===5){e.k.forEach(function(v){take(function(c){return RV[c.r]===v&&c.s===e.fs;});});return o;}
   e.k.forEach(function(v){while(o.length<5&&take(function(c){return RV[c.r]===v;})){}});return o;}
+/* pot dağıtımı: her katman (yan pot) yalnızca o katmana kadar koymuş ve elinde kalan oyunculara gider; eşitlikte bölünür,
+   bölünmeyen artık fiş butondan sonraki ilk kazanana. S: [{in: koyduğu, live: elinde mi, sc: el puanı}] → kazançlar ve ana pot kazananları */
+function potSplit(S,btn){
+  var won=S.map(function(){return 0;}),L=[],lv=[],prev=0,main=null;S.forEach(function(s,i){if(s.live)L.push(i);});
+  L.forEach(function(i){if(lv.indexOf(S[i].in)<0)lv.push(S[i].in);});lv.sort(function(a,b){return a-b;});
+  lv.forEach(function(L0){var amt=0;S.forEach(function(s){amt+=Math.max(0,Math.min(s.in||0,L0)-prev);});
+    var el=L.filter(function(i){return S[i].in>=L0;}),m=Math.max.apply(null,el.map(function(i){return S[i].sc;})),ws=el.filter(function(i){return S[i].sc===m;});
+    var each=Math.floor(amt/ws.length),rem=amt-each*ws.length;ws.forEach(function(i){won[i]+=each;});
+    if(rem)for(var k=1;k<=S.length;k++){var j=(btn+k)%S.length;if(ws.indexOf(j)>-1){won[j]+=rem;break;}}
+    if(!main)main=ws;prev=L0;});
+  /* güvenlik: çekilenin en yüksek katmanın üstünde kalan fişi (olmamalı) ana pot kazananına */
+  var tot=S.reduce(function(a,s){return a+(s.in||0);},0),giv=won.reduce(function(a,b){return a+b;},0);if(main&&tot>giv)won[main[0]]+=tot-giv;
+  return {won:won,main:main||[]};
+}
+CZ.pk={ev:ev,name:hName,best5:best5,pots:potSplit}; /* test için */
 /* önceden ölçülmüş: kaba el gücü (yalnız kartlarla) */
 function preStr(h){var a=RV[h[0].r],b=RV[h[1].r],hi=Math.max(a,b),lo=Math.min(a,b),s=(hi+lo)/28;if(a===b)s=.5+a/28;if(h[0].s===h[1].s)s+=.06;if(hi-lo===1)s+=.04;return Math.min(1,s);}
 
@@ -104,7 +119,7 @@ function gPoker(){
   var botN=cfg.bots>=0?cfg.bots:(humans.length<2?2:0);botN=Math.min(botN,8-humans.length,BOTN.length);
   G2.amb(true);
   function setup(){
-    $("#gbody").innerHTML=CZ.table('<div class="pkset"><div class="who">'+humans.map(function(n){return '<span>'+esc(n)+' · '+tl(X.chips(n))+'</span>';}).join("")+'</div>'+
+    $("#gbody").innerHTML=CZ.table('<div class="pkset"><div class="who">'+humans.map(function(n){return '<span>'+esc(n)+' · '+tl(G2.bal(n))+'</span>';}).join("")+'</div>'+
       '<div class="srow"><div class="slab">Körler</div><div class="chips" id="pkbl"></div></div>'+
       '<div class="srow"><div class="slab">Bot rakip</div><div class="chips" id="pkbt"></div></div>'+
       '<div class="pkrank">El sıralaması: Royal floş · Sıralı renk · Kare · Ful · Renk · Kent · Üçlü · Döper · Per · Yüksek kart</div>'+
@@ -121,7 +136,7 @@ function gPoker(){
   /* ================= oyun ================= */
   var rnd,S=[],btn=-1,deck=[],board=[],street=0,curBet=0,lastRaise=0,actor=-1,phase="idle",hid=0,SB,BB,shown={},peek=null,peekT=0,B={},eqs=null,handNo=0,tleft=0,lastWin=null;
   function isBot(n){return B[n]!=null;}
-  function bal(n){return isBot(n)?B[n]:X.chips(n);}
+  function bal(n){return isBot(n)?B[n]:G2.bal(n);}
   function pay(n,d){if(isBot(n))B[n]+=d;else G2.pay(n,d);}
   function start(){
     rnd=CZ.rng();SB=BLINDS[cfg.bl][0];BB=BLINDS[cfg.bl][1];
@@ -145,11 +160,11 @@ function gPoker(){
     if(phase==="hand")return;
     hid++;handNo++;eqs=null;lastWin=null;peek=null;shown={};
     /* parası biten: insan veresiye alır, bot masadan kalkar */
-    S.forEach(function(s){s.out=false;if(s.bot&&B[s.n]<BB){s.out=true;}else if(!s.bot&&X.chips(s.n)<BB)G2.need(s.n,BB*10);});
+    S.forEach(function(s){s.out=false;if(s.bot&&B[s.n]<BB){s.out=true;}else if(!s.bot&&G2.bal(s.n)<BB)G2.need(s.n,BB*10);});
     var gone=S.filter(function(s){return s.bot&&s.out;});
     if(gone.length){gone.forEach(function(s){toast(s.n+" battı, masadan kalktı.");});S=S.filter(function(s){return !(s.bot&&s.out);});if(btn>=S.length)btn=S.length-1;}
     if(S.length<2){CZ.talk("Rakip kalmadı. Masa sizin!");X.sfx("applause");later(function(){leave();},2500);return;}
-    S.forEach(function(s){s.hole=[];s.fold=false;s.allin=false;s.cb=0;s.in=0;s.acted=false;s.last="";s.won=0;s.net=null;s.hn="";s.best=null;s.open=false;s.e=null;});
+    S.forEach(function(s){s.hole=[];s.fold=false;s.allin=false;s.noRe=false;s.cb=0;s.in=0;s.acted=false;s.last="";s.won=0;s.net=null;s.hn="";s.best=null;s.open=false;s.e=null;});
     deck=fresh();board=[];street=0;phase="hand";
     btn=(btn+1)%S.length;
     var sb=S.length===2?btn:nxt(btn,function(){return true;}),bb=nxt(sb,function(){return true;});
@@ -185,6 +200,7 @@ function gPoker(){
   function minTo(){return curBet+Math.max(lastRaise,BB);}
   function r5(v){return Math.max(5,Math.round(v/5)*5);}
   function raiseOpts(s){
+    if(s.noRe)return [];
     var max=s.cb+bal(s.n),toCall=Math.min(curBet-s.cb,bal(s.n)),p=pot()+toCall,o=[],mt=minTo();
     if(max<=curBet)return [];
     [mt,curBet+r5(p*.5),curBet+r5(p)].forEach(function(t){t=Math.max(t,mt);if(t<max&&o.indexOf(t)<0)o.push(t);});
@@ -194,12 +210,13 @@ function gPoker(){
     if(phase!=="hand"||actor<0||S[actor].n!==n)return false;
     var s=S[actor],toCall=curBet-s.cb,ac=s.cb+bal(s.n);stopClock();peek=null;
     if(t==="a"){to=ac;t=to>curBet?"r":"c";}
+    if(t==="r"&&s.noRe)t="c"; /* eksik yükseltmeden sonra yeniden yükseltme yok */
     if(t==="f"){s.fold=true;s.last="Çekildi";G2.snd("slide",.5);if(toCall>0)CZ.talk(s.n+" çekildi.",false);}
     else if(t==="c"){if(toCall<=0){s.last="Pas";G2.snd("chip",.35);}else{var a=put(s,toCall);s.last=s.allin?"Hepsi! "+tl(s.cb):"Gördü "+tl(a);G2.snd("stack",.6);}}
     else if(t==="r"){to=Math.round(+to||0);if(to>=ac)to=ac;else if(to<minTo())to=Math.min(minTo(),ac);
       if(to<=curBet){return act(n,"c");}
-      var rs=to-curBet;put(s,to-s.cb);if(rs>=lastRaise)lastRaise=rs;var was=curBet;curBet=to;
-      S.forEach(function(o){if(o!==s)o.acted=false;});
+      var rs=to-curBet,full=rs>=lastRaise;put(s,to-s.cb);if(full)lastRaise=rs;var was=curBet;curBet=to;
+      S.forEach(function(o){if(o===s)return;if(full){o.acted=false;o.noRe=false;}else if(o.acted)o.noRe=true;});
       if(s.allin){s.last="Hepsi! "+tl(to);CZ.talk(fill(G2.pick(PL.allin),n));X.sfx("tense");G2.snd("chips",.8);}
       else{s.last=(was?"Yükseltti ":"Bahis ")+tl(to);if(was)CZ.talk(fill(G2.pick(PL.raise),n),false);G2.snd("stack",.75);}}
     s.acted=true;var from=actor;actor=-1;render();
@@ -207,7 +224,7 @@ function gPoker(){
     return true;
   }
   function endStreet(){
-    if(phase!=="hand")return;stopClock();actor=-1;S.forEach(function(s){s.cb=0;s.acted=false;if(!s.fold&&!s.allin)s.last="";});curBet=0;lastRaise=BB;
+    if(phase!=="hand")return;stopClock();actor=-1;S.forEach(function(s){s.cb=0;s.acted=false;s.noRe=false;if(!s.fold&&!s.allin)s.last="";});curBet=0;lastRaise=BB;
     if(street===3){showdown();return;}
     street++;var h=hid,n=street===1?3:1,run=S.filter(canAct).length<=1;
     if(run&&!eqs){S.forEach(function(s){if(inHand(s))s.open=true;});CZ.talk(G2.pick(PL.run));X.sfx("tense");}
@@ -265,13 +282,8 @@ function gPoker(){
     var h=hid;
     later(function(){if(h!==hid)return;
       /* yan potlar */
-      var lv=[];L.forEach(function(s){if(lv.indexOf(s.in)<0)lv.push(s.in);});lv.sort(function(a,b){return a-b;});
-      var prev=0,main=null;
-      lv.forEach(function(L0){var amt=0;S.forEach(function(s){amt+=Math.max(0,Math.min(s.in||0,L0)-prev);});
-        var el=L.filter(function(s){return s.in>=L0;}),m=Math.max.apply(null,el.map(function(s){return s.e.s;})),ws=el.filter(function(s){return s.e.s===m;});
-        var each=Math.floor(amt/ws.length),rem=amt-each*ws.length;ws.forEach(function(s){s.won+=each;});
-        if(rem){var o=nxt(btn,function(s){return ws.indexOf(s)>-1;});if(o>-1)S[o].won+=rem;}
-        if(!main)main=ws;prev=L0;});
+      var ps=potSplit(S.map(function(s){return {in:s.in||0,live:inHand(s),sc:s.e?s.e.s:0};}),btn),main=ps.main.map(function(i){return S[i];});
+      S.forEach(function(s,i){s.won+=ps.won[i];});
       S.forEach(function(s){if(s.won)pay(s.n,s.won);s.net=s.won-s.in;});
       var top=S.filter(function(s){return s.won>0;}).sort(function(a,b){return b.won-a.won;})[0];
       main.forEach(function(s){s.best=best5(s.hole.concat(bd),s.e);});
@@ -316,7 +328,8 @@ function gPoker(){
       if(CZ.phoneOf(s.n)){toast(s.n+": kartların telefonunda.");return;}peekAt(i);};});
     controls();phones();
   }
-  function peekAt(i){peek=peek===i?null:i;clearTimeout(peekT);G2.snd("card",.35);if(peek!=null)peekT=later(function(){peek=null;render();},4500);render();}
+  function peekAt(i){if(X.syncing&&X.syncing())return; /* dokunuş diğer ekrandan geldiyse gizli kart burada açılmaz */
+    peek=peek===i?null:i;clearTimeout(peekT);G2.snd("card",.35);if(peek!=null)peekT=later(function(){peek=null;render();},4500);render();}
   function controls(){
     var c=$("#pkc"),h="";if(!c)return;
     if(phase==="hand"&&actor>=0){var s=S[actor];
@@ -326,7 +339,7 @@ function gPoker(){
         else h+='<button class="b" id="pkpeek">'+(peek===actor?"Kartları kapat":"Kartlarına bak")+'</button>';
         h+='<button class="b ok lg" data-a="c">'+(toCall>0?"Gör "+tl(toCall):"Pas")+'</button>';
         ro.forEach(function(t){h+='<button class="b lg" data-a="r" data-to="'+t+'">'+(curBet?"Yükselt ":"Bahis ")+tl(t)+'</button>';});
-        if(bal(s.n)>toCall)h+='<button class="b primary lg" data-a="a">Hepsi · '+tl(s.cb+bal(s.n))+'</button>';
+        if(bal(s.n)>toCall&&!s.noRe)h+='<button class="b primary lg" data-a="a">Hepsi · '+tl(s.cb+bal(s.n))+'</button>';
         h+='<button class="b ox lg" data-a="f">Çekil</button>';}}
     else if(phase==="done")h='<button class="b primary lg" id="pknew">Yeni el</button><button class="b" id="pkleave">Masadan kalk</button>';
     else if(phase==="hand"||phase==="show")h='<span class="turnlab">&nbsp;</span>';
@@ -351,7 +364,7 @@ function gPoker(){
         u.s="Sıra sende!"+(toCall>0?" Görmek için "+tl(toCall):"");u.buzz="h"+hid+"s"+street+"a"+actor+"c"+curBet;u.ends=Date.now()+tleft*1000;u.total=40;
         u.rows=[[{l:toCall>0?"Gör "+tl(toCall):"Pas",k:"pk",v:"c",s:"ok"},{l:"Çekil",k:"pk",v:"f",s:"no"}]];
         if(ro.length)u.rows.push(ro.map(function(t){return {l:(curBet?"Yükselt ":"Bahis ")+tl(t),k:"pk",v:"r"+t};}));
-        if(bal(s.n)>toCall)u.rows.push([{l:"HEPSİ · "+tl(s.cb+bal(s.n)),k:"pk",v:"a",s:"p"}]);}
+        if(bal(s.n)>toCall&&!s.noRe)u.rows.push([{l:"HEPSİ · "+tl(s.cb+bal(s.n)),k:"pk",v:"a",s:"p"}]);}
       else if(phase==="hand"){u.s=s.fold?"Çekildin. Sıradaki eli bekle.":(s.allin?"Hepsi dedin! Kartlar açılıyor…":(actor>=0?"Sıra: "+S[actor].n:"Kartlar geliyor…"));}
       else if(phase==="done"||phase==="show"){u.s=s.net>0?"Kazandın: +"+tl(s.net):(s.net<0?"Bu el: "+tl(s.net):(phase==="show"?"Kartlar açılıyor…":"Berabere"));u.bc=s.net>0?"ok":(s.net<0?"no":"");
         if(phase==="done")u.rows=[[{l:"Yeni el",k:"pknew",s:"p"}]];u.note=lastWin?lastWin.n+" aldı"+(lastWin.h?" · "+lastWin.h:""):"";}
