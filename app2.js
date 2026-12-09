@@ -1720,9 +1720,9 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
   function put(n,v){if(applying)return;try{B.put(n,JSON.stringify(v));}catch(e){}}
   function emit(e){if(applying)return;try{B.emit(JSON.stringify(e));}catch(x){}}
   X.put=put;X.emit=emit;X.syncing=function(){return applying>0;};
-  X.audioHere=function(){ /* TV YouTube uygulamasındayken tablet YouTube çalmaz (müzik TV'de); Kafkas plağı seçildiyse tek tablet çalar */
-    if(audio)return true;
-    return role!=="tv"&&!tvPage&&leadHere&&X.S.juke.src!=="yt";
+  X.audioHere=function(){ /* müzik: TV açıkken (Kafkas ya da YouTube önde) tabletler asla çalmaz; TV kapalıysa tek tablet */
+    if(role!=="tv"&&peer&&peer.role==="tv"&&peer.on&&!peer.page)return false; /* eski uygulama sürümleri için de */
+    return audio;
   };
   X.quiet=function(){ /* oyun sesi: TV'de Kafkas öndeyse TV'den; değilse oyunun oynandığı (son dokunulan) tabletten */
     if(role==="tv"||tvPage)return !audio;
