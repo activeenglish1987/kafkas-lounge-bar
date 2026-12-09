@@ -1211,6 +1211,18 @@ function scNext(){
   if(X.idleHold)return; /* şömine açıkken arkada video çözülmez */
   if(scBusy&&Date.now()-scBusy<30000)return; /* yavaş bağlantı: sıradaki klip hâlâ yükleniyor, yeniden başlatma */
   var nxt=(scCur===scA)?scB:scA,old=scCur;sci=scIdx();scBusy=Date.now();
+  if(document.documentElement.classList.contains("lite")){ /* uygulama (TV/tablet): önce eski klip posterin üstünde söner ve bırakılır, sonra yenisi başlar → aynı anda tek çözücü */
+    old.classList.remove("on");
+    setTimeout(function(){
+      vFree(old);if(!idleOn()||X.idleHold){scBusy=0;return;}
+      scPlay(nxt,SC[sci],function(ok,why){
+        if(!idleOn()||X.idleHold){scBusy=0;vFree(nxt);return;}
+        if(!ok){if(why==="err")scBusy=0;return;}
+        scBusy=0;nxt.classList.add("on");scCur=nxt;scMark();
+      });
+    },1900);
+    return;
+  }
   scPlay(nxt,SC[sci],function(ok,why){
     if(!idleOn()||X.idleHold){scBusy=0;if(nxt!==scCur){try{nxt.pause();}catch(e){}}return;}
     if(!ok){if(why==="err")scBusy=0;return;}

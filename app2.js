@@ -507,16 +507,36 @@ var hv=$("#heroVid");
 function heroSync(){
   if(!hv)return;
   var want=performance.now()>8000&&!document.hidden&&!X.idleOn()&&!fov.classList.contains("on")&&!$("#gameov").classList.contains("on")&&hv.getClientRects().length>0;
-  if(want){if(hv.paused){try{var p=hv.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}}
-  else if(!hv.paused){try{hv.pause();}catch(e){}}
+  var lite=document.documentElement.classList.contains("lite"),so=hv.querySelector("source");
+  if(want){
+    if(lite&&so&&!so.getAttribute("src")){so.setAttribute("src","hero.mp4");try{hv.load();}catch(e){}}
+    if(hv.paused){try{var p=hv.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  }
+  else{
+    if(!hv.paused){try{hv.pause();}catch(e){}}
+    if(lite&&so&&so.getAttribute("src")&&!heroHold){heroHold=setTimeout(function(){heroHold=0;if(hv.paused&&so.getAttribute("src")){so.removeAttribute("src");try{hv.load();}catch(e){}}},4000);} /* 4 sn görünmezse çözücüyü bırak */
+  }
 }
+var heroHold=0;
+/* Oyun Masası'ndaki canlı kurpiyer videosu (VIP lobi): uygulamada yalnızca gerçekten görünürken çözülür */
+function dvSync(){
+  if(!document.documentElement.classList.contains("lite"))return;
+  var cover=X.idleOn()||document.hidden||fov.classList.contains("on")||$("#gameov").classList.contains("on");
+  Array.prototype.forEach.call(document.querySelectorAll("#games video.dv"),function(v){
+    var vis=!cover&&v.getClientRects().length>0;
+    if(!vis&&v.getAttribute("src")){v.dataset.src=v.getAttribute("src");X.vFree(v);}
+    else if(vis&&!v.getAttribute("src")&&v.dataset.src){v.src=v.dataset.src;try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+  });
+}
+setInterval(dvSync,1200);
 X.heroSync=heroSync;setInterval(heroSync,1200);
 (new Image()).src="fire-poster.jpg"; /* dokununca ilk kare hazır olsun */
 /* Şömine: dokunur dokunmaz ilk kare (poster) görünür; diğer videolar hemen durur ki çözücü şömineye kalsın. */
 function fireOn(){
   var v=$("video",fov);
   X.idleHold=true;
-  $$("#idle video").forEach(function(iv){if(iv.classList.contains("on")){try{iv.pause();}catch(e){}}else X.vFree(iv);});
+  if(document.documentElement.classList.contains("lite")&&X.scStop)X.scStop();
+  else $$("#idle video").forEach(function(iv){if(iv.classList.contains("on")){try{iv.pause();}catch(e){}}else X.vFree(iv);});
   fov.classList.add("on");heroSync();if(X.mirror)X.mirror("fire",true);if(X.ytSync)X.ytSync();
   v.onerror=function(){v.onerror=null;X.vFree(v);fireOff();toast("Şömine yüklenemedi. İnternet bağlantısını kontrol et.","warn");};
   if(!v.getAttribute("src"))v.src="fire5.mp4";
@@ -524,8 +544,12 @@ function fireOn(){
 }
 function fireOff(){
   var was=fov.classList.contains("on");
-  fov.classList.remove("on");X.idleHold=false;if(X.mirror)X.mirror("fire",false);if(X.ytSync)X.ytSync();if(was&&X.resetIdle&&!X.idleOn())X.resetIdle();
-  if(X.idleOn()){var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}
+  fov.classList.remove("on");X.idleHold=false;if(X.mirror)X.mirror("fire",false);var ym=X.ytSync?X.ytSync():"";if(was&&X.resetIdle&&!X.idleOn())X.resetIdle();
+  if(X.idleOn()){
+    if(document.documentElement.classList.contains("lite")){var fv=$("video",fov);X.vFree(fv); /* önce şömine çözücüsü bırakılır, sonra sahne */
+      if(ym!=="saver"&&X.scResume)setTimeout(function(){if(X.idleOn()&&!X.idleHold)X.scResume();},700);}
+    else{var cur=$("#idle video.on");if(cur){try{var q=cur.play();if(q&&q.catch)q.catch(function(){});}catch(e){}}}
+  }
   heroSync();
   setTimeout(function(){if(!fov.classList.contains("on")){var v=$("video",fov);v.onerror=null;X.vFree(v);}},600);
 }

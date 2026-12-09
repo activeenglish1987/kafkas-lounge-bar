@@ -101,7 +101,9 @@ function role(r,force,k){
   v.loop=false;
   /* bekleme: her seferinde farklı yerden başla → aynı sahne tekrar etmez */
   if(r==="idle"&&(k||"idle")==="idle")v.addEventListener("loadedmetadata",function(){try{var du=v.duration||0;if(du>8)v.currentTime=R()*Math.min(du*.5,du-7);}catch(e){}},{once:true});v.poster="casino/dealer/"+c[0]+".jpg";v.style.objectPosition=c[1];v.src="casino/dealer/"+c[0]+".mp4";
-  var ins=$(".dfade",d);d.insertBefore(v,ins);
+  var ins=$(".dfade",d);
+  if(document.documentElement.classList.contains("lite")){d.style.backgroundImage="url(casino/dealer/"+c[0]+".jpg)";d.style.backgroundPosition=c[1];old.forEach(function(o){try{o.pause();o.removeAttribute("src");o.load();}catch(e){}o.remove();});old=[];} /* TV: geçişte iki video çözülmesin; arada poster görünür */
+  d.insertBefore(v,ins);
   var done=false,to=setTimeout(function(){if(!done){v.remove();d.dataset.role="";}},3500);
   v.addEventListener("playing",function(){if(done)return;done=true;clearTimeout(to);v.classList.add("on");
     setTimeout(function(){old.forEach(function(o){try{o.pause();o.removeAttribute("src");o.load();}catch(e){}o.remove();});},650);},{once:true});
