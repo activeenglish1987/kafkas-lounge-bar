@@ -9,7 +9,6 @@ var $=X.$,$$=X.$$,mk=X.mk,esc=X.esc,load=X.load,save=X.save,toast=X.toast,tl=G2.
 var R=Math.random; /* yükleme anındaki asıl zar: oyunun tohumlu dizisini tüketmez */
 var V=G2.vip={};
 function lite(){return document.documentElement.classList.contains("lite");}
-function mirrored(){return !!(X.syncing&&X.syncing());}
 function cur(){return X.curGame?X.curGame():null;}
 function isCasino(){var g=cur(),m=g&&G2.META&&G2.META[g];return !!(m&&m.c==="kumar"&&g!=="poker");}
 
@@ -47,8 +46,9 @@ function lvOf(n){var w=VIP[n]||0,i=0;for(var k=0;k<LV.length;k++)if(w>=LV[k].t)i
 V.level=function(n){return LV[lvOf(n)];};
 function vipAdd(n,b){var a=lvOf(n);VIP[n]=(VIP[n]||0)+b;vipSave();var z=lvOf(n);if(z>a&&lvPay(n,z))setTimeout(function(){levelUp(n,z);},1800);}
 /* seviye ikramı bir kez: gece kaydında işaretli (iki ekran aynı ikramı ödemez) */
-function lvPay(n,i){var N=X.night?X.night():null;if(N){if(!N.vipb||typeof N.vipb!=="object")N.vipb={};if((N.vipb[n]||0)>=i)return false;N.vipb[n]=i;}
-  var L=LV[i];if(L.b){if(G2.payK)G2.payK("lv"+n+i,n,L.b);else payRaw(n,L.b);}else if(N&&X.saveNight)X.saveNight();return true;}
+function lvPay(n,i){var N=X.night?X.night():null;if(N&&N.vipb&&(N.vipb[n]||0)>=i)return false;
+  if(X.NX)X.NX.max("vipb\t"+String(n).replace(/\t/g," "),i); /* en büyük seviye: iki ekranda aynı olay, bir kez */
+  var L=LV[i];if(L.b){if(G2.payK)G2.payK("lv"+n+i,n,L.b);else payRaw(n,L.b);}return true;}
 function levelUp(n,i){
   var L=LV[i];
   celebrate({k:"VIP "+L.n.toLocaleUpperCase("tr-TR"),t:"Yeni seviye",who:n,amt:L.b||0,pre:"Hoş geldin ikramı +",cls:"lv",snd:"bell",ms:4200});
@@ -70,7 +70,8 @@ var inNeed=0,needRaw=G2.need;
 if(needRaw)G2.need=function(){inNeed++;try{return needRaw.apply(this,arguments);}finally{inNeed--;}};
 function hook(n,d){
   if(!d||inNeed||!isCasino())return;
-  if(d<0){var b=-d;ST[n]=(ST[n]||0)+b;if(!mirrored()){vipAdd(n,b);jpFeed(n,b);}return;}
+  /* iki ekran da besler: jackpot kararı oturum zarıyla (G2.txRand) aynı, ödeme anahtarla bir kez (g2-sync.js) */
+  if(d<0){var b=-d;ST[n]=(ST[n]||0)+b;vipAdd(n,b);jpFeed(n,b);return;}
   var w=WN[n]||(WN[n]={s:0,t:0});w.s+=d;clearTimeout(w.t);w.t=setTimeout(function(){flush(n);},1300);
 }
 function flush(n){

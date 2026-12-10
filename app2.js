@@ -245,11 +245,13 @@ function paintAmb(){$$("#ambChips .chip").forEach(function(c){c.classList.toggle
 })();
 
 /* ================= GECENİN AKIŞI ================= */
-function freshNight(){return {t:Date.now(),guests:[],wins:{},chips:{},debt:{},log:[]};}
-var N=load("klb.night",null);
-if(!N||!Array.isArray(N.guests)||Date.now()-N.t>16*3600e3)N=freshNight();
-["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];
-function saveN(){N.t=Date.now();save("klb.night",N);if(X.put)X.put("night",N);} /* 16 saatlik süre son hareketten sayılır */
+/* Gece kaydı artık g2-sync.js'teki olay günlüğünde (X.NX): her değişiklik bir olay, durum olaylardan hesaplanır.
+   N her zaman güncel durumun kopyasıdır; doğrudan değiştirme — X.NX işlemlerini kullan (saveN yalnızca eski yol için yedek). */
+/* eski index.html önbellekten gelip yeni app2.js ağdan geldiyse g2-sync.js yüklenmemiş olabilir: burada yükle */
+if(!X.NX){try{var nxr=new XMLHttpRequest();nxr.open("GET","g2-sync.js",false);nxr.send();if(nxr.status===200)(0,eval)(nxr.responseText);}catch(e){}}
+var NX=X.NX,N=NX.state(),npT=0;
+NX.onChange(function(){N=NX.state();if(!npT)npT=setTimeout(function(){npT=0;paintNight();},30);});
+function saveN(){NX.capture(N);N=NX.state();} /* eski kod N'yi doğrudan değiştirdiyse: farkı olaya çevir */
 X.guests=function(){return N.guests.slice();};
 /* Gecelik deste: her oyunun kartları gece boyu tek sırada döner; oyun yeniden açılınca kaldığı yerden devam eder.
    Sıra gecenin tohumundan (her ekranda aynı), ilerleme gece kaydında (ekranlar arasında eşitlenir) → aynı gece aynı kart gelmez. */
@@ -257,7 +259,7 @@ X.guests=function(){return N.guests.slice();};
    Oyun açılınca önce HİÇ görülmemiş kartlar gelir (gecenin tohumuyla aynı sıra, her ekranda aynı); hepsi bitince deste yenilenir.
    Benzer kartlar (aynı konu/aynı kalıp) art arda gelmez. Havuz büyüse de görülen kart geri dönmez. */
 var deckCur={};
-function deckSeen(){if(!N.seen||N.seenN!==X.nightSeed()){N.seen={};N.seenN=X.nightSeed();}return N.seen;}
+function deckSeen(){return NX.seen();} /* gecenin tohumu değişince kendiliğinden boşalır; cihazlar arasında birleşir */
 function dTxt(x){return typeof x==="string"?x:(Array.isArray(x)?(typeof x[0]==="string"?x[0]+" | "+(typeof x[1]==="string"?x[1]:""):JSON.stringify(x)):JSON.stringify(x));}
 function dHash(x){x=dTxt(x);var h=0;for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))|0;return (h>>>0).toString(36);}
 var DSTOP={"daha":1,"olmak":1,"olsun":1,"sadece":1,"için":1,"gibi":1,"kadar":1,"boyunca":1,"bütün":1,"herkes":1,"hiçbir":1,"senin":1,"seninle":1,"olarak":1,"masada":1,"masadaki":1,"bunu":1,"şimdi":1,"bence":1,"hangi":1,"neydi":1,"nedir":1};
@@ -294,7 +296,7 @@ function seenPush(key,hs){
   var s=deckSeen();if(!Array.isArray(s[key]))s[key]=[];var L=s[key],ch=false;
   hs.forEach(function(h){var k=L.indexOf(h);if(k===L.length-1&&k>-1)return;if(k>-1)L.splice(k,1);L.push(h);ch=true;});
   if(L.length>2500)L.splice(0,L.length-2500);
-  if(ch)saveN();
+  if(ch)NX.seenSave();
 }
 X.deckUse=function(key,i){
   var o=deckCur[key];if(!o||!o.length)return;seenPush(key,[dHash(o[(i|0)%o.length])]);
@@ -303,32 +305,28 @@ X.deckUse=function(key,i){
 X.deckTake=function(key,arr,n){var o=X.deckArr(key,arr).slice(0,n);seenPush(key,o.map(dHash));return o;};
 X.seenGet=function(key){var L=deckSeen()[key];return Array.isArray(L)?L.slice():[];};
 X.seenAdd=function(key,hs){if(hs&&hs.length)seenPush(key,hs.map(String));};
-/* gece kaydı ekranlar arasında BİRLEŞİR: görülen kartlar, kazançlar asla geri gitmez */
-function mergeSeen(v){
-  var mine=N&&N.seen&&N.seenN===X.nightSeed()?N.seen:null,more=false;
-  if(!v.seen||v.seenN!==X.nightSeed()){v.seen=mine||{};v.seenN=X.nightSeed();return !!mine&&Object.keys(mine).length>0;}
-  if(!mine)return false;
-  Object.keys(mine).forEach(function(k){var a=Array.isArray(v.seen[k])?v.seen[k]:(v.seen[k]=[]),S={};a.forEach(function(h){S[h]=1;});
-    (Array.isArray(mine[k])?mine[k]:[]).forEach(function(h){if(!S[h]){a.push(h);S[h]=1;more=true;}});});
-  return more;
-}
-X.mergeSeen=mergeSeen;
 /* masa: oyuncular + ev sahipleri (karşılamada selamlanmaz, kartın altında imza) */
-X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);N.guests=gs;N.hosts=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
-  gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});saveN();paintNight();};
+X.setTable=function(gs,hs){gs=gs.map(function(s){return String(s).trim().slice(0,14);}).filter(Boolean).slice(0,10);
+  var ho=(hs||[]).map(function(s){return String(s).trim();}).filter(function(s){return gs.indexOf(s)>-1;});
+  NX.local(function(){NX.guestsSet(gs);NX.put("hosts",ho);});
+  gs.forEach(function(v){if(X.memVisit)X.memVisit(v);});paintNight();};
 X.pickGuest=function(){return N.guests.length>1?N.guests[Math.floor(Math.random()*N.guests.length)]:"";};
-X.debt=function(n){N.debt[n]=(N.debt[n]||0)+1;saveN();};
-X.chips=function(n){if(N.chips[n]==null)N.chips[n]=1000;return N.chips[n];};
-X.setChips=function(n,v){N.chips[n]=v;saveN();};
-X.night=function(){return N;};X.saveNight=saveN; /* kasa defteri (g2-ledger.js) */
-function ensureChips(n,need){var c=X.chips(n);if(c<need){N.debt[n]=(N.debt[n]||0)+1;if(X.ledBuy)X.ledBuy(n,500);X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
+/* fiş, veresiye, sonuç: olay olarak. Aynalanan oyunda iki ekran aynı olayı üretir, kimlikle bir kez sayılır (g2-sync.js) */
+function tk(n){return String(n).replace(/\t/g," ");}
+X.debt=function(n){NX.inc("debt\t"+tk(n),1);};
+X.chips=function(n){return NX.chips(n);};
+X.setChips=function(n,v){var d=Math.round((+v||0)-NX.chips(n));if(d)NX.inc("chips\t"+tk(n),d);};
+X.night=function(){return N;};X.saveNight=saveN; /* eski yol: doğrudan değişiklik varsa olaya çevrilir */
+function ensureChips(n,need){var c=X.chips(n);if(c<need){X.debt(n);if(X.ledBuy)X.ledBuy(n,500);X.setChips(n,c+500);toast(n+" battı. Kasa 500 fiş veresiye yazdı.");}return X.chips(n);}
+/* Sonuç: iki ekrandaki kopyayı oturum kimliği ayıklar (eski 3 dakikalık "aynı sonuç" süzgeci kaldırıldı: arka arkaya aynı
+   kazananla oynanan rövanşı yutuyordu). Yalnızca aynı ekranda aynı sonucun 3 sn içinde ikinci kez çağrılması atlanır. */
+var lastRes={k:"",t:0};
 X.onResult=function(game,winners,label){
-  /* aynı oyunu aynı anda izleyen iki ekran (TV + tablet) sonucu iki kez yazmasın: son 3 dk'da aynı oyun+sonuç varsa atla */
-  var now=Date.now(),dup=N.log.some(function(e){return e&&e.t&&e.g===game&&e.w===label&&now-e.t<18e4;});
-  if(dup)return;
-  (winners||[]).forEach(function(w){if(N.guests.indexOf(w)>-1)N.wins[w]=(N.wins[w]||0)+1;});
-  if(X.memWin)X.memWin(game,winners||[]);
-  N.log.push({g:game,w:label,t:now});if(N.log.length>40)N.log.shift();saveN();paintNight();
+  var ws=(winners||[]).map(String),now=Date.now(),k=(NX.ctxGet()||"")+"|"+game+"|"+label+"|"+ws.join(",");
+  if(k===lastRes.k&&now-lastRes.t<3000)return false;lastRes={k:k,t:now};
+  ws.forEach(function(w){if(N.guests.indexOf(w)>-1)NX.inc("wins\t"+tk(w),1);});
+  NX.log({g:game,w:label,ws:ws}); /* Barmen'in hafızası (memWin) olayı kaydeden cihazda bir kez işlenir */
+  paintNight();return true;
 };
 X.teamResult=function(gid,r,tie,solo){
   var g=X.GAMES.filter(function(x){return x.id===gid;})[0],nm=g?g.nm:gid;
@@ -358,19 +356,19 @@ function twoTap(btn,fn){
   btn._tt=setTimeout(function(){if(!btn.dataset.sure)return;delete btn.dataset.sure;btn.textContent=old;btn.classList.remove("ox");},4000);
 }
 /* Misafirler gidince: masa, skorlar ve fişler sıfırlanır; ekran normale döner. Müdavim listesi kalır. */
-function clearGuests(){N=freshNight();saveN();paintNight();if(X.onNightReset)X.onNightReset();toast("Masa boşaldı. Ekran normale döndü.");}
+function clearGuests(){NX.reset();paintNight();if(X.onNightReset)X.onNightReset();toast("Masa boşaldı. Ekran normale döndü.");}
 /* telefonla katılan ya da sesle gelen misafir masaya eklenir */
-X.addGuest=function(v){v=String(v||"").replace(/\s+/g," ").trim().slice(0,18).trim();if(v)v=v.charAt(0).toLocaleUpperCase("tr")+v.slice(1);var lv=v.toLocaleLowerCase("tr");if(!v||N.guests.some(function(g){return String(g).toLocaleLowerCase("tr")===lv;})||N.guests.length>=10)return false;N.guests.push(v);
+X.addGuest=function(v){v=String(v||"").replace(/\s+/g," ").trim().slice(0,18).trim();if(v)v=v.charAt(0).toLocaleUpperCase("tr")+v.slice(1);var lv=v.toLocaleLowerCase("tr");if(!v||N.guests.some(function(g){return String(g).toLocaleLowerCase("tr")===lv;})||N.guests.length>=10)return false;NX.guestAdd(v);
   var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];if(reg.indexOf(v)<0){reg.unshift(v);save("klb.regulars",reg.slice(0,20));}
-  if(X.memVisit)X.memVisit(v);saveN();paintNight();return true;};
+  if(X.memVisit)X.memVisit(v);paintNight();return true;};
 $("#ngGone").onclick=function(){twoTap(this,clearGuests);};
 function editGuests(done){
   var reg=load("klb.regulars",[]);if(!Array.isArray(reg))reg=[];
   modal('<h3>Bu gece kimler var?</h3><p class="mnote">İsimler oyunlarda kullanılır: çark isim seçer, takımlar kurulur, gece sonunda adisyon çıkar.</p><div class="vrow"><input class="inp" id="gname" placeholder="Misafir adı" maxlength="14" autocomplete="off"><button class="b primary" id="gadd">Ekle</button></div><div class="slab" style="margin-top:.9rem">Masadakiler — çıkarmak için dokun</div><div class="chips" id="glist" style="margin-top:.4rem;min-height:2.2rem"></div><div id="gregw"><div class="slab" style="margin-top:.9rem">Müdavimler — eklemek için dokun</div><div class="chips" id="greg" style="margin-top:.4rem"></div></div><div class="act"><button class="b" id="gclr">Misafirler gitti</button><button class="b primary" id="gok">Tamam</button></div>');
   function add(v){v=(v||"").trim();if(!v)return;if(N.guests.indexOf(v)>-1){toast(v+" zaten masada.","warn");return;}if(N.guests.length>=10){toast("Masa doldu: en fazla 10 misafir.","warn");return;}
-    N.guests.push(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}if(X.memVisit)X.memVisit(v);saveN();draw();}
+    NX.guestAdd(v);if(reg.indexOf(v)<0){reg.unshift(v);reg=reg.slice(0,20);save("klb.regulars",reg);}if(X.memVisit)X.memVisit(v);draw();}
   function draw(){
-    var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){N.guests.splice(i,1);if(!N.guests.length)N=freshNight();saveN();draw();};gl.appendChild(c);});
+    var gl=$("#glist");gl.innerHTML="";N.guests.forEach(function(g,i){var c=mk("button","chip on");c.textContent=g;c.onclick=function(){if(N.guests.length<=1)NX.reset();else NX.guestDel(g);draw();};gl.appendChild(c);});
     var rest=reg.filter(function(r){return N.guests.indexOf(r)<0;}),gr=$("#greg");gr.innerHTML="";$("#gregw").style.display=rest.length?"":"none";
     rest.forEach(function(r){var c=mk("button","chip");c.textContent=r;c.onclick=function(){add(r);};gr.appendChild(c);});
     $("#gclr").style.display=N.guests.length?"":"none";
@@ -398,7 +396,7 @@ function bill(){
   h+='<hr><div class="c">Servis dahil değildir. Racon dahildir.</div></div><div class="act"><button class="b" id="bend">Geceyi kapat</button><button class="b primary" id="bok">Tamam</button></div>';
   modal(h);
   $("#bok").onclick=closeM;
-  $("#bend").onclick=function(){if(this.dataset.sure){if(X.ledArchive)X.ledArchive();N=freshNight();saveN();paintNight();closeM();toast("Gece kapandı. Yeni gece için misafirleri ekle.");}else{this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";this.classList.add("ox");}};
+  $("#bend").onclick=function(){if(this.dataset.sure){if(X.ledArchive)X.ledArchive();NX.reset();paintNight();closeM();toast("Gece kapandı. Yeni gece için misafirleri ekle.");}else{this.dataset.sure="1";this.textContent="Emin misin? Tekrar dokun";this.classList.add("ox");}};
 }
 $("#ngEdit").onclick=function(){editGuests();};
 $("#ngBill").onclick=bill;
@@ -435,7 +433,8 @@ function paintSig(){var b=book();if(!b.length||N.guests.length){isig.style.displ
 paintSig();setInterval(function(){if(X.idleOn())paintSig();},11500);
 paintNight();
 /* diğer ekrandan gelen gece durumu (misafirler, skorlar, fişler) */
-X.setNight=function(v){if(!v||!Array.isArray(v.guests))return;var more=mergeSeen(v);N=v;if(more)setTimeout(saveN,300);["wins","chips","debt"].forEach(function(k){if(!N[k])N[k]={};});if(!N.log)N.log=[];save("klb.night",N);paintNight();};
+/* eski sürüm cihazın "night" kaydı (geçiş dönemi): olay günlüğüne taban olarak girer */
+X.setNight=function(v){if(NX.legacy(v))paintNight();};
 
 /* ---------- bekleme ekranı: misafirlere isimli karşılama ---------- */
 var WPN='<div class="wpn"><i class="cn a"></i><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i><div class="wk"></div><div class="wn"></div><div class="wd"><i></i></div><div class="ws"></div><div class="wr">Rezerve · Özel Masa</div></div>';
@@ -1440,6 +1439,7 @@ X.renderGames();X.paintSug();
       else if(a==="close"){if(X.menuPrepClose)X.menuPrepClose();X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
       else if(a==="table"){if(!Array.isArray(c.guests))return {ok:false};X.setTable(c.guests,c.hosts||[]);return {ok:true,guests:X.guests()};}
       else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
+      else if(a==="health"){return {ok:true,health:X.health?X.health():null,apk:X.apkInfo?X.apkInfo():null,ver:X.codeVer||null};}
       else if(a==="reload"){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){X.vFree(v);});}catch(e){}setTimeout(function(){location.reload();},1500);}
       else if(a==="say"){
         var t=String(c.t||"").slice(0,120).trim();if(!t)return {ok:false,err:"Komut boş"};
@@ -1734,12 +1734,16 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     return !leadHere; /* kimse dokunmadıysa (ör. misafir telefonları oynatıyor): tek tablet */
   };
   X.peer=function(){return peer;};
+  /* gece kaydının tek yazarı (g2-sync.js): Kafkas sayfası öndeyse TV, değilse kimliği küçük tablet (Node'un "lead" bilgisi) */
+  X.isLead=function(){return leadHere;};
 
   /* aynı rastgelelik: dokunan ekran tohum seçer, diğeri aynı tohumla tekrarlar */
   var R0=Math.random,seeded=false,wantSd=null;
   function prng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-  X.seedBegin=function(sd){if(seeded)return null;seeded=true;if(sd==null&&wantSd!=null)sd=wantSd;wantSd=null;if(sd==null)sd=Math.floor(R0()*4294967296);Math.random=prng(sd);return sd;};
-  X.seedEnd=function(){if(seeded){seeded=false;Math.random=R0;}};
+  X.seedBegin=function(sd){if(seeded)return null;seeded=true;if(sd==null&&wantSd!=null)sd=wantSd;wantSd=null;if(sd==null)sd=Math.floor(R0()*4294967296);Math.random=prng(sd);if(X.NX)X.NX.seedOn();return sd;};
+  X.seedEnd=function(){if(seeded){seeded=false;Math.random=R0;if(X.NX)X.NX.seedOff();}};
+  /* açılan oyun aynalanıyor mu: diğer ekrandan gelen açılışta açanın kararı (view.priv) geçerli */
+  X.sessMir=function(id){if(applying)return !!(view.g===id&&!view.priv);return !(NOMIRROR[id]||(X.isPhoneGame&&X.isPhoneGame(id)));};
   /* zaten tohumlu bir dokunuşun içinde oyun açılırsa (ör. turnuvanın "Sıradaki"): yeni tohum o dizinin kendisinden türetilir,
      böylece "view" kaydıyla gelen ekran da aynı tohumla açar */
   X.seedSub=function(){if(!seeded)return null;var sd=Math.floor(Math.random()*4294967296);Math.random=prng(sd);return sd;};
@@ -1809,7 +1813,10 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
     view=v;if(first&&stale(v)){lastN=v.n;return;}
     if(v.tab&&X.curTab()!==v.tab)X.showTab(v.tab);
     if(v.n===lastN)return;lastN=v.n;
-    if(v.g&&!v.priv){if(X.curGame()!==v.g){X.closeM();wantSd=v.sd==null?null:v.sd;try{X.openGame(v.g,v.d);}finally{wantSd=null;}}} /* openGame tohumu kendisi açar: v.sd ile */
+    if(v.g&&!v.priv){if(X.curGame()!==v.g){X.closeM();wantSd=v.sd==null?null:v.sd;
+        /* oyuna geç katıldıysa (sayfa yeni açıldı / ekran uzun süre arkadaydı) bu ekranın baştan başlayan oyunu esas sayılmaz */
+        if(X.NX&&v.sd!=null&&(first||Date.now()-(v.at||0)>15000))X.NX.markLate(X.NX.sid(v.sd));
+        try{X.openGame(v.g,v.d);}finally{wantSd=null;}}} /* openGame tohumu kendisi açar: v.sd ile */
     else if(!v.g&&X.curGame())X.closeGame();
   }
   function aScreen(s,first){
@@ -1840,6 +1847,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
       if(!!o.audio!==audio){audio=!!o.audio;X.paintJuke();}
       if(r.set)aSet(r.set);
       if(r.night&&X.setNight)X.setNight(r.night);
+      if(X.NX)Object.keys(r).forEach(function(k){if(/^n[xs][a-z]+$/.test(k))X.NX.recv(k,r[k]);}); /* cihaz başına gece kayıtları */
       if(r.mem&&X.setMem)X.setMem(r.mem);
       if(r.menu&&X.setMenuStore)X.setMenuStore(r.menu);
       if(r.music)aMusic(r.music);
@@ -1849,6 +1857,7 @@ try{var lr=window.KLBTapo&&KLBTapo.role?KLBTapo.role():"";if(lr==="tv"||lr==="hu
       if(!first)(o.evs||[]).forEach(function(e){try{aEv(e);}catch(x){}});
     }catch(x){}finally{applying--;}
     ver=o.ver;ss=o.seq;
+    if(X.NX){X.NX.ready();X.NX.resolve();} /* ilk çekişte kendi kaydım birleşti: artık yazılabilir */
     if(first){if(!r.music)put("music",cur());if(!r.set)X.putSet();}
   }
   X.syncNow=tick;
@@ -2091,7 +2100,7 @@ X.back=function(){
     var j=X.S&&X.S.juke;if(j&&j.playing)return false;
     return true;
   }
-  function check(){ver(function(v){if(!CV){CV=v;return;}if(v!==CV&&safe()){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(x){if(X.vFree)X.vFree(x);});}catch(e){}setTimeout(function(){location.reload();},800);}});}
+  function check(){ver(function(v){if(!CV){CV=v;return;}if(v!==CV&&safe()&&(!X.updAllowed||X.updAllowed(v))){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(x){if(X.vFree)X.vFree(x);});}catch(e){}setTimeout(function(){location.reload();},800);}});}
   setTimeout(check,8000);setInterval(check,6e5);
   document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(check,20000);});
 })();

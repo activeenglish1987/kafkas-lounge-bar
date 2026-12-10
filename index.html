@@ -810,7 +810,8 @@ function openGame(id,direct){
     if(id==="rastgele"){var fam=X.g2&&X.g2.family&&X.g2.family(),MT=(X.g2&&X.g2.META)||{};
       var rp=GAMES.filter(function(x){return x.id!=="rastgele"&&!(fam&&MT[x.id]&&MT[x.id].adult);});id=rp[Math.floor(Math.random()*rp.length)].id;}
     var gm=GAMES.filter(function(x){return x.id===id;})[0];if(!gm)return;
-    stopGame();curGame=id;$("#gtitle").textContent=gm.nm;$("#gameov").classList.add("on");$("#gameov").scrollTop=0;
+    stopGame();curGame=id;if(X.NX)X.NX.sessOpen(id,sd,X.sessMir?X.sessMir(id):false); /* oyun oturumu: iki ekranda aynı tohum → aynı olay kimlikleri */
+    $("#gtitle").textContent=gm.nm;$("#gameov").classList.add("on");$("#gameov").scrollTop=0;
     if(direct)buildGame(id,true);else showHow(id);
     if(X.mirror)X.mirror("open",{id:id,d:!!direct,sd:sd});
     resetIdle();if(X.ytSync)X.ytSync();
@@ -1372,6 +1373,7 @@ X.jukeToggle=jukeToggle;X.jukeStep=jukeStep;X.paintJuke=paintJuke;X.showTab=show
 X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");return v?v.id.replace("v-",""):"salon";};
 })();
 </script>
+<script src="g2-sync.js"></script>
 <script src="app2.js"></script>
 <script src="g2-core.js"></script>
 <script src="g2-quiz.js"></script>
@@ -1380,5 +1382,7 @@ X.curGame=function(){return curGame;};X.curTab=function(){var v=$(".view.on");re
 <script src="life.js"></script>
 <script src="menu.js"></script>
 <script src="final.js"></script>
+<script src="sys.js"></script>
+<script src="brain.js"></script>
 </body>
 </html>

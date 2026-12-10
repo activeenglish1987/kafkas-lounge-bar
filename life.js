@@ -17,7 +17,25 @@ function cap(n){n=String(n||"").trim();return n?n.charAt(0).toLocaleUpperCase("t
 function rec(n){n=cap(n);if(!n)return null;var k=Object.keys(M.p).filter(function(x){return x.toLocaleLowerCase("tr")===n.toLocaleLowerCase("tr");})[0];if(k)return M.p[k];M.p[n]={n:n,v:0,f:Date.now(),l:0,w:{},s:{},d:{},notes:[]};return M.p[n];}
 var memT=null;
 function saveM(){save("klb.mem",M);clearTimeout(memT);memT=setTimeout(function(){if(X.put)X.put("mem",M);},800);}
-X.setMem=function(v){if(v&&v.p){M=v;save("klb.mem",M);}};
+/* Diğer cihazdan gelen hafıza: "son yazan kazanır" yerine BİRLEŞİR (kişi kişi: sayaçlarda en büyüğü, notlarda birleşim).
+   Hiçbir şey geri gitmez; iki cihazın aynı anda eklediği kişi/not kaybolmaz. Bizde fazlası varsa geri gönderilir.
+   Kazanma sayacı (memWin) artık yalnızca sonucu kaydeden cihazda bir kez artar (g2-sync.js) → en büyüğü almak doğru. */
+function memMerge(v){
+  var more=false;
+  function key(n){if(M.p[n])return n;var l=String(n).toLocaleLowerCase("tr");return Object.keys(M.p).filter(function(x){return x.toLocaleLowerCase("tr")===l;})[0]||null;}
+  function mx(a,b){var ch=false;Object.keys(b||{}).forEach(function(k){var x=+b[k]||0;if(!(k in a)||x>(+a[k]||0)){a[k]=x;ch=true;}});return ch;}
+  var seen={};
+  Object.keys(v.p).forEach(function(n){var o=v.p[n];if(!o||typeof o!=="object")return;var k=key(n);
+    if(!k){M.p[n]=JSON.parse(JSON.stringify(o));seen[n]=1;return;}seen[k]=1;var r=M.p[k];
+    ["w","s","d"].forEach(function(f){if(!r[f]||typeof r[f]!=="object")r[f]={};mx(r[f],o[f]);if(Object.keys(r[f]).some(function(x){return !o[f]||!(x in o[f])||(+r[f][x]||0)>(+o[f][x]||0);}))more=true;});
+    ["v","l","ph"].forEach(function(f){var a=+r[f]||0,b=+o[f]||0;if(b>a)r[f]=b;else if(a>b)more=true;});
+    if(o.f&&(!r.f||o.f<r.f))r.f=o.f;else if(r.f&&(!o.f||r.f<o.f))more=true;
+    if(!Array.isArray(r.notes))r.notes=[];(Array.isArray(o.notes)?o.notes:[]).forEach(function(t){if(r.notes.indexOf(t)<0)r.notes.push(t);});
+    if(r.notes.length>8)r.notes=r.notes.slice(-8);if(r.notes.some(function(t){return !Array.isArray(o.notes)||o.notes.indexOf(t)<0;}))more=true;});
+  if(Object.keys(M.p).some(function(k){return !seen[k];}))more=true;
+  return more;
+}
+X.setMem=function(v){if(!v||!v.p||typeof v.p!=="object")return;var more=memMerge(v);save("klb.mem",M);if(more){clearTimeout(memT);memT=setTimeout(function(){if(X.put)X.put("mem",M);},900);}};
 X.memVisit=function(n){var r=rec(n);if(!r)return;if(Date.now()-(r.l||0)>8*3600e3)r.v=(r.v||0)+1;r.l=Date.now();saveM();};
 X.memWin=function(game,ws){(ws||[]).forEach(function(n){var r=rec(n);if(!r)return;r.w[game]=(r.w[game]||0)+1;});if(ws&&ws.length)saveM();};
 X.memSong=function(n,song){var r=rec(n);if(!r||!song)return;r.s[song]=(r.s[song]||0)+1;saveM();};

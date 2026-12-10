@@ -266,6 +266,7 @@ X.MENU={inv:INV,recipes:R,cats:CATS,groups:GROUPS};
 
 /* ================= stok ve siparişler (TV ↔ tablet eşit) ================= */
 var ST=load("klb.menu",null);if(!ST||typeof ST!=="object")ST={};if(!ST.out)ST.out={};if(!Array.isArray(ST.ord))ST.ord=[];
+if(!ST.ot||typeof ST.ot!=="object")ST.ot={}; /* stok değişim zamanları: şişe şişe birleşir (iki cihazın aynı anda işaretlediği kaybolmaz) */
 var RANK={y:0,h:1,ok:2,x:3};
 function prune(){var t=Date.now();ST.ord=ST.ord.filter(function(o){return o&&RV[o.r]&&t-(o.t||0)<(o.st==="y"||o.st==="h"?6:2)*3600e3;}).slice(-40);if(ST.prep&&t-(ST.prep.at||0)>5*60e3)ST.prep=null;}
 var putT=null;
@@ -283,7 +284,14 @@ X.setMenuStore=function(v){
   (Array.isArray(v.ord)?v.ord:[]).forEach(function(o){if(!o||!o.k)return;theirs[o.k]=o;var m=by[o.k],ou=o.u||o.t||0,mu=m?(m.u||m.t||0):-1;if(!m||ou>mu||(ou===mu&&RANK[o.st]>RANK[m.st]))by[o.k]=o;});
   var back=ST.ord.some(function(o){var x=theirs[o.k];return !x||(o.u||o.t||0)>(x.u||x.t||0);}); /* bizde olup onda olmayan (ya da daha yeni) var: tekrar gönder */
   ST.ord=Object.keys(by).map(function(k){return by[k];}).sort(function(a,b){return a.t-b.t;});
-  ST.out=v.out&&typeof v.out==="object"?v.out:{};ST.prep=v.prep||null;
+  /* stok: her şişe için en son işaretleyen kazanır (eski sürümden gelen zamansız liste: bizde kayıt yoksa alınır) */
+  var vo=v.out&&typeof v.out==="object"?v.out:{},vt=v.ot&&typeof v.ot==="object"?v.ot:null,ids={};
+  Object.keys(vo).concat(Object.keys(ST.out),Object.keys(ST.ot),vt?Object.keys(vt):[]).forEach(function(id){ids[id]=1;});
+  Object.keys(ids).forEach(function(id){var m=ST.ot[id],t=vt?vt[id]:null,mt=m?+m[1]||0:-1,tt=t?+t[1]||0:(vt?-1:0);
+    if(!vt&&!m){if(vo[id])ST.out[id]=1;else delete ST.out[id];return;}
+    if(tt>mt){ST.ot[id]=t||[vo[id]?1:0,0];if(vo[id]||(t&&t[0]))ST.out[id]=1;else delete ST.out[id];}
+    else if(mt>tt)back=true;});
+  ST.prep=v.prep||null;
   prune();save("klb.menu",ST);touchG();paint();
   if(back){clearTimeout(putT);putT=setTimeout(function(){if(X.put)X.put("menu",ST);},400);}
   /* yalnızca son 2 dakikadaki değişiklikler duyurulur (cihaz yeniden açılınca eski "hazır"lar tekrar okunmasın) */
@@ -618,7 +626,7 @@ function stock(){
   $("#mInv").onclick=function(e){var b=e.target.closest("[data-i]");if(!b)return;setOut(b.dataset.i,!outOf(b.dataset.i));b.outerHTML=row(IV[b.dataset.i]);};
   $("#mInvOk").onclick=closeM;
 }
-function setOut(id,on){if(on)ST.out[id]=1;else delete ST.out[id];commit();}
+function setOut(id,on){if(on)ST.out[id]=1;else delete ST.out[id];ST.ot[id]=[on?1:0,Date.now()];commit();}
 function credits(){
   var used={};INV.forEach(function(v){if(v.img)used[v.img]=v.n;});R.forEach(function(r){if(r.img&&!used[r.img])used[r.img]=r.n;});
   modal('<h3>Görsel kaynakları</h3><p class="mnote">Kokteyl fotoğrafları Pexels’ten (ücretsiz Pexels lisansı) ve temsilidir. Şişe fotoğrafları Wikimedia Commons’tan, özgür lisanslarla. Bar içindeki küçük simgeler: Microsoft Fluent Emoji, MIT lisansı.</p><div class="mnote" style="line-height:1.7">'+

@@ -5,7 +5,10 @@
    Durum gece kaydında (N.tour) → TV ve tablet aynı tabloyu ve aynı finali görür. */
 (function(){
 "use strict";
-var X=window.KLBX,G2=X&&X.g2;if(!G2||!X.night||!X.saveNight)return;
+var X=window.KLBX,G2=X&&X.g2;if(!G2||!X.night||!X.NX)return;
+var NX=X.NX; /* turnuva gece kaydında (olay günlüğü): sayaçlar turnuva kimliğine bağlı, yeni turnuva sıfırdan başlar */
+function key(n){return String(n).replace(/\t/g," ");}
+function TP(t,f,n){return "tc\t"+t.id+"\t"+f+(n==null?"":"\t"+key(n));}
 var $=X.$,$$=X.$$,esc=X.esc,mk=X.mk,toast=X.toast,R=Math.random;
 var WIN=100,TEAM=60,FIS=10;
 var CYC=["yar","kumar","parti","kumar","yar","parti"];
@@ -14,19 +17,22 @@ function T(){var N=X.night();return N.tour&&typeof N.tour==="object"?N.tour:null
 function on(){var t=T();return !!(t&&t.on);}
 function syncing(){return !!(X.syncing&&X.syncing());}
 function netF(n){var c=X.chips(n),l=X.night().led,b=l&&l.buy&&typeof l.buy[n]==="number"?l.buy[n]:1000;return c-b;}
-function casinoPts(t,n){if(t.st[n]==null)t.st[n]=netF(n);return Math.round(((netF(n)-t.st[n])+(t.bk[n]||0))/FIS);}
+/* turnuva sonradan katılan misafir: başlangıç fişi ilk görüldüğünde yazılır (bu cihazın işi, oyun oturumuna karışmaz) */
+function casinoPts(t,n){var s=t.st[n];if(s==null){s=netF(n);t.st[n]=s;NX.local(function(){NX.put(TP(t,"st",n),s);});}return Math.round(((netF(n)-s)+(t.bk[n]||0))/FIS);}
 function table(){
   var t=T();if(!t)return [];
   return X.guests().map(function(n){var g=t.pt[n]||0,c=casinoPts(t,n);return {n:n,g:g,c:c,s:g+c,w:t.wn[n]||0};})
     .sort(function(a,b){return b.s-a.s||b.w-a.w||a.n.localeCompare(b.n,"tr");});
 }
 function start(){
-  var N=X.night(),st={};X.guests().forEach(function(n){st[n]=netF(n);});
-  N.tour={on:true,at:Date.now(),st:st,bk:{},pt:{},wn:{},pl:{},k:0,fin:0,king:""};X.saveNight();
+  var t={id:NX.uid()};
+  NX.local(function(){X.guests().forEach(function(n){NX.put(TP(t,"st",n),netF(n));});
+    NX.put("tour\tid",t.id);NX.put("tour\ton",true);NX.put("tour\tat",Date.now());NX.put("tour\tfin",0);NX.put("tour\tking","");NX.put("tour\tres",null);});
   say("Gece turnuvası başladı. Bol şans!");toast("Turnuva başladı: bütün oyunlar tek tabloda.");X.renderGames();
 }
 /* kasa defteri geceyi kapatıp fişleri sıfırlarken kumar puanı kaybolmasın */
-X.tourBank=function(){var t=T();if(!t||!t.on)return;X.guests().forEach(function(n){if(t.st[n]==null)t.st[n]=netF(n);t.bk[n]=(t.bk[n]||0)+netF(n)-t.st[n];t.st[n]=0;});X.saveNight();};
+X.tourBank=function(){var t=T();if(!t||!t.on)return;
+  X.guests().forEach(function(n){var s=t.st[n]==null?netF(n):t.st[n],d=netF(n)-s;if(d)NX.inc(TP(t,"bk",n),d);NX.put(TP(t,"st",n),0);});};
 
 /* ---------- puan: oyun sonuçları ---------- */
 function idOf(nm){var g=X.GAMES.filter(function(x){return x.nm===nm||x.id===nm;})[0];return g?g.id:"";}
@@ -35,9 +41,10 @@ var baseRes=X.onResult;
 X.onResult=function(game,winners,label){
   var r=baseRes.apply(this,arguments);
   try{
-    var t=T();if(!t||!t.on||syncing())return r;var id=idOf(game);if(id&&cat(id)==="kumar")return r;
+    /* iki ekran da aynı sonucu işler: puan olayları aynı oturum kimliğini alır, bir kez sayılır (eski "yansıyorsa atla" yerine) */
+    var t=T();if(r===false||!t||!t.on)return r;var id=idOf(game);if(id&&cat(id)==="kumar")return r;
     var gs=X.guests(),ws=(winners||[]).filter(function(w){return gs.indexOf(w)>-1;});if(!ws.length)return r;
-    var p=ws.length>2?TEAM:WIN;ws.forEach(function(w){t.pt[w]=(t.pt[w]||0)+p;t.wn[w]=(t.wn[w]||0)+1;});X.saveNight();
+    var p=ws.length>2?TEAM:WIN;ws.forEach(function(w){NX.inc(TP(t,"pt",w),p);NX.inc(TP(t,"wn",w),1);});
     var tb=table(),lead=tb[0];refreshBar();
     setTimeout(function(){toast("Turnuva: "+ws.join(", ")+" +"+p+" · lider "+lead.n+" ("+lead.s+")");},2600);
   }catch(e){}
@@ -46,7 +53,7 @@ X.onResult=function(game,winners,label){
 /* oynanan oyunları say: "Sıradaki" önerisi buna göre döner */
 var baseOpen=X.openGame;
 X.openGame=function(id,d){
-  try{var t=T();if(t&&t.on&&id&&id!=="rastgele"&&!syncing()&&X.GAMES.some(function(g){return g.id===id;})){t.pl[id]=(t.pl[id]||0)+1;t.k=(t.k||0)+1;X.saveNight();}}catch(e){}
+  try{var t=T();if(t&&t.on&&id&&id!=="rastgele"&&!syncing()&&X.GAMES.some(function(g){return g.id===id;}))NX.local(function(){NX.inc(TP(t,"pl",id),1);NX.inc(TP(t,"k"),1);});}catch(e){}
   return baseOpen.apply(this,arguments);
 };
 function nextGame(){
@@ -105,13 +112,14 @@ function showTable(){
     '<div class="act"><button class="b" id="tnstop">Turnuvayı iptal et</button><button class="b primary" id="tnok">Tamam</button></div>');
   $("#tnok").onclick=X.closeM;
   $("#tnstop").onclick=function(){var me=this;if(!me.dataset.s){me.dataset.s=1;me.textContent="Emin misin? Puanlar silinir";me.classList.add("ox");return;}
-    var t=T();if(t){t.on=false;X.saveNight();}X.closeM();toast("Turnuva iptal edildi.");X.renderGames();};
+    var t=T();if(t)NX.local(function(){NX.put("tour\ton",false);});X.closeM();toast("Turnuva iptal edildi.");X.renderGames();};
 }
 
 /* ---------- final: kürsü ---------- */
 function final(){
   var t=T();if(!t||!t.on)return;var tb=table();if(!tb.length)return;
-  t.on=false;t.fin=Date.now();t.res=tb.slice(0,10).map(function(r){return {n:r.n,s:r.s};});t.king=tb[0].n;X.saveNight();
+  var res=tb.slice(0,10).map(function(r){return {n:r.n,s:r.s};});
+  NX.local(function(){NX.put("tour\tres",res);NX.put("tour\tking",tb[0].n);NX.put("tour\tfin",Date.now());NX.put("tour\ton",false);});
   X.renderGames();
 }
 var seenFin=0;
