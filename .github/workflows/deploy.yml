@@ -1,0 +1,47 @@
+name: Test ve yayın
+# Her gönderimde: önce kod sözdizimi + 21 oyunluk duman testi; geçerse siteyi yayınlar. Kalırsa yayın olmaz.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sözdizimi
+        run: for f in *.js; do node --check "$f" || exit 1; done
+      - name: Duman testi (21 oyun)
+        run: |
+          python3 -m http.server 8099 >/dev/null 2>&1 &
+          sleep 2
+          CHROME=$(which google-chrome || which chromium) node tests/smoke.mjs http://localhost:8099/
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: d
+        uses: actions/deploy-pages@v4
