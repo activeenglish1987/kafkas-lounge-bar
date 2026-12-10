@@ -4,7 +4,7 @@
    Kod değişince CACHE adını artır: yalnızca küçük kod dosyaları yeniden iner.
    Video, müzik, görsel, yazı tipi MCACHE'de kalır; adı DEĞİŞMEZ (her güncellemede yüzlerce MB'ı
    yeniden yazmak TV'nin dosya sistemini çökertiyordu). Bir medya dosyası değişirse adını değiştir. */
-const CACHE = "klb-code-52";
+const CACHE = "klb-code-53";
 const MCACHE = "klb-v17";
 const CORE = [
   "./", "index.html", "games-data.js", "games2-data.js", "games3-data.js", "games4-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-ledger.js", "g2-vip.js", "g2-tour.js", "g2-dealer.js", "g2-look.js", "g2-pro.js", "g2-sync.js", "sys.js", "brain.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
@@ -33,7 +33,7 @@ self.addEventListener("activate", (e) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE && k !== MCACHE).map((k) => caches.delete(k)));
     // Eski, ağır şömine dosyası tablet önbelleğinde yer tutmasın.
-    try { const cc = await caches.open(MCACHE); await cc.delete("fire2.mp4"); await cc.delete("fire3.mp4"); await cc.delete("fire5.mp4"); } catch (err) {}
+    try { const cc = await caches.open(MCACHE); await cc.delete("fire2.mp4"); await cc.delete("fire3.mp4"); await cc.delete("fire5.mp4"); const ks = await cc.keys(); await Promise.all(ks.filter((r) => /\/sw\.js(\?|$)/.test(r.url)).map((r) => cc.delete(r))); } catch (err) {}
     await self.clients.claim();
   })());
 });
@@ -127,6 +127,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (/\/(sw\.js|apk\.json)$/.test(url.pathname)) return; // sürüm denetimi hep ağdan (önbelleğe girmez)
   if (req.mode === "navigate" || FRESH.test(url.pathname)) e.respondWith(networkFirst(req));
   else e.respondWith(cacheFirst(req, e));
 });
