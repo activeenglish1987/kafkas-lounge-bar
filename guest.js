@@ -79,6 +79,7 @@ X.guestAct=function(c){
     if(op==="yt"){var vid=String(c.v||"");if(!/^[A-Za-z0-9_-]{11}$/.test(vid)||!X.ytPlay)return {ok:false,err:"Bu şarkı açılamadı."};
       var yq=[];try{yq=JSON.parse(String(c.q||"[]"));}catch(e){}if(!Array.isArray(yq))yq=[];
       var yt=String(c.t||"").replace(/[<>]/g,"").slice(0,140);
+      if(X.ytAdd){var n=X.ytAdd({id:vid,t:yt,by:p.n});if(n>0){toast(p.n+" istedi, sırada "+n+".: "+yt);return {ok:true,queued:n};}if(n<0){toast(p.n+" istedi: "+yt);return {ok:true};}return {ok:false,err:"Sıra dolu, biraz sonra tekrar dene."};}
       X.ytPlay({id:vid,t:yt,q:yq});toast(p.n+" istedi: "+yt);return {ok:true};}
     if(ops[op])return ops[op](p,c)||{ok:true};
     if(handler){var r=handler(op,p,c);if(r)return r;}
