@@ -233,7 +233,7 @@ var RL={
   idle:["Masa sizi bekliyor.","Tek sayıya oynayan cesaret ister."]};
 function fill(s,n){return s.replace("{n}",n);}
 /* masadan başlıktan çıkılırsa açık bahisler sahibine döner */
-var rlOut=null;X.onStop(function(){if(rlOut){var f=rlOut;rlOut=null;f();}});
+var rlOut=null;CZ.out=function(f){var c=X.NX?X.NX.ctxGet():null;rlOut=function(){var N=X.NX,o=N?N.ctxGet():null;if(N)N.ctxSet(c);try{f();}finally{if(N)N.ctxSet(o);}};};X.onStop(function(){if(rlOut){var f=rlOut;rlOut=null;f();}});
 function gRulet(){
   if(CZ.need(gRulet,1))return;
   document.body.classList.add("g2casino");
@@ -435,14 +435,14 @@ function gRulet(){
       G2.ph.priv(p.id,{ui:u});});
     G2.ph.set({type:"msg",title:"Şimşek Rulet",k:"Rulet",text:busy&&!late?"Top dönüyor…":"Bahisler açık",sub:"Bahislerini telefondan koy."});
   }
-  rlOut=function(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];};
+  CZ.out(function(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];});
   G2.amb(true);
   G2.splash("Kafkas Kumarhanesi","Şimşek Rulet",mode==="l"?"Tek sayıya şimşek çakarsa 500 kata kadar.":"Klasik Avrupa ruleti.",function(){},1900);
   frame();CZ.talk(G2.pick(RL.open));
 }
 
 /* ---- masadan kalkış: kasa özeti ---- */
-CZ.endTable=function(game,names,again){
+CZ.endTable=function(game,names,again){rlOut=null;
   G2.amb(false);
   var teams=names.map(function(n){return {n:n,s:G2.bal(n),m:[n]};});
   X.showWinner2(teams,again,{k:game+" · kasa kapandı",unit:"₺",fmt:tl,noResult:true});
@@ -509,7 +509,7 @@ function gBJ(){
     if((e=$("#bjbet")))e.onclick=function(){bet(names[sel],amt);};
     if((e=$("#bjside")))e.onclick=function(){side(names[sel],amt);};
     if((e=$("#bjclr")))e.onclick=function(){var n=names[sel];G2.pay(n,P[n].bet+P[n].side);P[n].bet=0;P[n].side=0;render();};
-    if((e=$("#bjleave")))e.onclick=function(){names.forEach(function(n){G2.pay(n,P[n].bet+P[n].side);P[n].bet=P[n].side=0;});CZ.endTable("Blackjack",names,gBJ);};
+    if((e=$("#bjleave")))e.onclick=function(){if(phase==="bet")names.forEach(function(n){G2.pay(n,P[n].bet+P[n].side);P[n].bet=P[n].side=0;});CZ.endTable("Blackjack",names,gBJ);};
     if((e=$("#bjnew")))e.onclick=newHand;
     if((e=$("#bjhit")))e.onclick=function(){act("hit");};
     if((e=$("#bjstand")))e.onclick=function(){act("stand");};
@@ -631,7 +631,7 @@ function gBJ(){
     '<svg class="bjarc2" viewBox="0 0 600 112" aria-label="Blackjack 3’e 2 öder. Kasa tüm 17’lerde durur. Sigorta 2’ye 1."><path id="bjA1" d="M40,14 Q300,104 560,14" fill="none"/><path id="bjA2" d="M70,62 Q300,146 530,62" fill="none"/><path d="M20,34 Q300,128 580,34" fill="none" stroke="rgba(236,206,150,.55)" stroke-width="2"/><path d="M20,40 Q300,134 580,40" fill="none" stroke="rgba(236,206,150,.3)" stroke-width="1"/><text font-family="Georgia,serif" font-size="25" font-weight="700" fill="rgba(246,222,165,.88)" letter-spacing="5"><textPath href="#bjA1" startOffset="50%" text-anchor="middle">BLACKJACK 3’E 2 ÖDER</textPath></text><text font-family="Georgia,serif" font-style="italic" font-size="17" fill="rgba(246,222,165,.7)" letter-spacing="2"><textPath href="#bjA2" startOffset="50%" text-anchor="middle">Kasa tüm 17’lerde durur · Sigorta 2’ye 1 öder</textPath></text></svg><div class="bjss" id="bjss"></div>'+CZ.rack(amt).replace('class="rack"','class="rack" id="bjrack"')+'<div class="g2ctl" id="bjc"></div></div>',true);
   $$("#bjrack [data-amt]").forEach(function(b){b.onclick=function(){amt=+b.dataset.amt;save("klb.bjamt",amt);G2.snd("chip",.6);$$("#bjrack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});render();};});
   G2.splash("Kafkas Kumarhanesi","Blackjack","Kasa 17’de durur. Blackjack 3’e 2 öder.",null,1900);
-  CZ.talk(G2.pick(BL.open));render();
+  CZ.out(function(){if(phase==="done")return;names.forEach(function(n){var p=P[n],a=p.side+(phase==="ins"?p.ins:0);if(p.hands.length)p.hands.forEach(function(h){if(h.rc!=="l")a+=h.bet;});else a+=p.bet;if(a)G2.pay(n,a);p.bet=p.side=p.ins=0;p.hands=[];});});CZ.talk(G2.pick(BL.open));render();
 }
 
 /* ---------- kayıt ---------- */

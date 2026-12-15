@@ -142,7 +142,7 @@ X.slowClose=function(min){
   toast("Yavaş kapanış başladı: "+min+" dakikada müzik kısılacak, sonra ışıklar kapanacak. Vazgeçmek için “iptal” de.");
 };
 X.slowCloseCancel=function(){if(slow){slowStop("Kapanış iptal edildi.",true);return;}if(slowAt>Date.now()){slowAt=0;slowTell(false);toast("Kapanış iptal edildi.");}};
-document.addEventListener("input",function(e){if(!internal&&e.target&&e.target.id==="jvol"){if(slow)slowStop("Kapanış iptal: sesi elle değiştirdin.",false);ambBase=vol();save("klb.ambbase",ambBase);}},true);
+document.addEventListener("input",function(e){if(!internal&&e.target&&e.target.id==="jvol"){if(slow)slowStop("Kapanış iptal: sesi elle değiştirdin.",false);ambBase=vol();clearTimeout(X._at);X._at=setTimeout(function(){save("klb.ambbase",ambBase);},20000);}},true);
 
 /* ================= gün batımı (Ankara) ================= */
 var LAT=39.93,LON=32.86;

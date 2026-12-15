@@ -266,7 +266,7 @@ var oldRender=X.renderGames;
 X.renderGames=function(){
   var box=$("#games");if(!box)return;hideOldQr();
   box.className="g2hub";box.style.display="flex";
-  var fam=G2.family(),list=X.GAMES.filter(function(g){return g.id!=="rastgele"&&!(fam&&META[g.id]&&META[g.id].adult);});
+  var fam=G2.family(),list=X.GAMES.filter(function(g){return g.id!=="rastgele"&&!(g.id==="finger"&&X.role==="tv")&&!(fam&&META[g.id]&&META[g.id].adult);});
   list.sort(function(a,b){return rank(b.id)-rank(a.id);});
   var gs=X.guests?X.guests():[],rich=gs.map(function(n){return {n:n,s:X.chips(n)};}).sort(function(a,b){return b.s-a.s;})[0];
   var ph=G2.ph.online().length;

@@ -58,7 +58,7 @@ function scoreTo(teams,i,d,act){
   teams[i].s+=d;var sc=$("#qsc");if(sc)sc.innerHTML=X.scoreHTML(teams,act==null?-1:act);
   X.bump(i);var e=$('.sc[data-i="'+i+'"]');if(e&&d)G2.fly(e,(d>0?"+":"")+d,d>0?"":"neg");
 }
-function online(n){return !!G2.ph.byName(n);}
+function nf(v,u){return u?v.toLocaleString("tr-TR"):String(v);}function online(n){return !!G2.ph.byName(n);}
 
 /* =====================================================================
    SORU BANKASI
@@ -76,7 +76,7 @@ function bank(){
   var fam=G2.family(),out=[];
   (D.quiz||[]).forEach(function(x){if(fam&&x[0]==="Bar")return;out.push({t:"mc",c:x[0],q:x[1],o:x[2],a:x[3],f:x[4]||"",d:lv(x[5])});});
   (D.dy||[]).forEach(function(x){out.push({t:"dy",c:x[0],q:x[1],o:["Doğru","Yanlış"],a:x[2]?0:1,f:x[3]||"",d:lv(x[4])});});
-  (D.sayi||[]).forEach(function(x){out.push({t:"num",c:x[0],q:x[1],n:+x[2],u:x[3]||"",f:x[4]||"",d:lv(x[5])});});
+  (D.sayi||[]).forEach(function(x){if(+x[2]%1)return;out.push({t:"num",c:x[0],q:x[1],n:+x[2],u:x[3]||"",f:x[4]||"",d:lv(x[5])});});
   /* aynı soru iki pakette varsa tek kopya kalsın (zorluğu/esprisi yazılı olan) */
   var H={};out=out.filter(function(x){x.h=hsh(x.t+x.q);var o=H[x.h];if(!o){H[x.h]=x;return true;}if((x.d&&!o.d)||(!!x.d===!!o.d&&x.f&&!o.f)){for(var k in x)o[k]=x[k];}return false;});
   /* zorluğu yazılmamış (eski) sorular: kategorinin ortalaması + uzunluk / sayı şıkkı ipuçları */
@@ -193,7 +193,7 @@ function gQuiz(direct){
     save("klb.cfg.quiz2",cfg);
     var P=plan(cfg);if(!P.length){toast("Bu seçimle soru bulunamadı.","warn");return;}
     if(P.short)toast("Bu seçimde yeni soru az kaldı: yarışma "+P.length+" soru.");
-    var phone=!!(cfg.ph&&G2.ph.online().length);
+    var phone=!!(cfg.ph&&G2.ph.online().length);if(phone&&teams.length>1&&teams.some(function(t){return t.m&&t.m.length&&!t.m.some(online);})){phone=false;toast("Telefonu olmayan oyuncu var: ekrandan oynanıyor.");}
     /* telefonla: her telefon bir oyuncu; takımdaysa puanı takımına yazılır */
     var who={};
     if(phone){
@@ -289,7 +289,7 @@ function gQuiz(direct){
         '<div class="qzans" id="qans"></div><div class="fun" id="fun"></div></div><div class="brow"><button class="b" id="reveal">Cevabı göster</button><button class="b primary" id="nextq">Sonraki</button></div></div>';
       ringOff();var buf="";
       function paint(){var t=teams[gi];$("#qnt").textContent=t?(teams.length>1?t.n+" tahminini girsin":"Tahminini gir"):"";$("#qnt").style.setProperty("--tc",G2.TCOL[gi%G2.TCOL.length]);
-        $("#qdisp").innerHTML=buf?Number(buf).toLocaleString("tr-TR")+'<small>'+esc(it.u)+'</small>':'<small>sayı gir</small>';
+        $("#qdisp").innerHTML=buf?nf(+buf,it.u)+'<small>'+esc(it.u)+'</small>':'<small>sayı gir</small>';
         $("#qans").innerHTML=teams.map(function(t,i){return '<span class="'+(guesses[i]!=null?"in":"")+'">'+esc(t.n)+(guesses[i]!=null?" ✓":"")+'</span>';}).join("");}
       for(var d=0;d<10;d++)(function(d){$("#qp"+d).onclick=function(){if(done||buf.length>=9)return;buf=(buf+d).replace(/^0+(?=\d)/,"");X.sfx("tick");paint();};})(d);
       $("#qpdel").onclick=function(){buf=buf.slice(0,-1);paint();};
@@ -304,7 +304,7 @@ function gQuiz(direct){
       return s;
     }
     function numHTML(s){var it=cur.it,mx=Math.max.apply(null,s.map(function(x){return x.d;}).concat([1]));
-      return '<div class="qzbig">'+it.n.toLocaleString("tr-TR")+' '+esc(it.u)+'</div><div class="qznr">'+s.map(function(x,k){return '<div class="'+(x.pt?"w":"")+'" style="animation-delay:'+(k*.12)+'s"><i style="width:'+Math.max(4,100-100*x.d/mx)+'%"></i><span>'+esc(x.n)+'</span><b>'+x.g.toLocaleString("tr-TR")+(x.pt?' · +'+x.pt:'')+'</b></div>';}).join("")+'</div>';}
+      return '<div class="qzbig">'+nf(it.n,it.u)+' '+esc(it.u)+'</div><div class="qznr">'+s.map(function(x,k){return '<div class="'+(x.pt?"w":"")+'" style="animation-delay:'+(k*.12)+'s"><i style="width:'+Math.max(4,100-100*x.d/mx)+'%"></i><span>'+esc(x.n)+'</span><b>'+nf(x.g,it.u)+(x.pt?' · +'+x.pt:'')+'</b></div>';}).join("")+'</div>';}
     function numReveal(){
       if(done)return;done=true;stopT();ringOff();X.sfx("lock");
       var s=numScore(teams.map(function(t,i){return {i:i,n:t.n,g:guesses[i]};}));
@@ -335,10 +335,10 @@ function gQuiz(direct){
       G2.ph.names().forEach(function(n){var p=G2.ph.byName(n);if(!p)return;var t=teamOf(n),a=ans[n],u={k:k,t:it.q};
         if(!t){u.s="Bu soruda izliyorsun; sonraki sorudan katılırsın.";G2.ph.priv(p.id,{ui:u});return;}
         if(done){u.big=a?(a.ok?"Doğru! "+(a.pt?"+"+a.pt:""):(a.pt<0?"Yanlış "+a.pt:"Yanlış")):"Cevap vermedin";u.bc=a&&a.ok?"ok":"no";
-          u.s=r.m==="num"?("Cevap: "+it.n.toLocaleString("tr-TR")+" "+it.u+(a?" · senin tahminin "+a.v.toLocaleString("tr-TR"):"")):("Doğrusu: "+it.o[it.a]);
+          u.s=r.m==="num"?("Cevap: "+nf(it.n,it.u)+" "+it.u+(a?" · senin tahminin "+nf(a.v,it.u):"")):("Doğrusu: "+it.o[it.a]);
           u.list=teams.slice().sort(function(x,y){return y.s-x.s;}).slice(0,6).map(function(x){return [x.n,x.s+" puan"];});}
         else if(a){u.s="Cevabın alındı. Diğerleri bekleniyor…";u.ends=ends;u.total=r.sec;
-          if(r.m!=="num")u.rows=rowsFor(it,a.v,true);else u.big=a.v.toLocaleString("tr-TR")+" "+it.u;}
+          if(r.m!=="num")u.rows=rowsFor(it,a.v,true);else u.big=nf(a.v,it.u)+" "+it.u;}
         else{u.ends=ends;u.total=r.sec;u.buzz="q"+idx;
           if(r.m==="num")u.num={k:"qn",ph:"Tahminin"+(it.u?" ("+it.u+")":""),l:"Gönder"};else u.rows=rowsFor(it,-1,false);
           if(r.m==="buzz")u.note="Hızlı parmak: ilk doğru 15, ikinci 9, sonrakiler 5 puan. Yanlış −5.";
@@ -380,7 +380,7 @@ function gQuiz(direct){
         X.say("Doğrusu "+it.o[it.a]);
       }
       paintAns();phoneQ();
-      G2.later(function(){if(done&&$("#qans")!==undefined&&cur===P[idx])next();},r.m==="num"?8000:6500);
+      (function(k){G2.later(function(){if(k===nTok)phoneQ();},800);})(nTok);later2(r.m==="num"?8000:6500);
     }
     function phoneWait(rn){if(!phone){G2.ph.set({type:"msg",title:title,k:title,text:"Ekrandan oynanıyor",sub:"Bu yarışma ekrandan cevaplanıyor."});return;}
       G2.ph.names().forEach(function(n){var p=G2.ph.byName(n);if(p)G2.ph.priv(p.id,{ui:{k:title,big:rn,s:"Hazır ol, soru geliyor…"}});});G2.ph.set({type:"msg",title:title,k:title,text:rn});}
@@ -436,7 +436,7 @@ function gEmoji(direct){
     var pool=ePlan(all,src,cfg.n);
     if(X.seenAdd)X.seenAdd("emoji",pool.map(function(x){return x.h;}));
     if(!pool.length){toast("Bu konuda bilmece kalmadı.","warn");return;}
-    var phone=!!(cfg.ph&&G2.ph.online().length),who={};
+    var phone=!!(cfg.ph&&G2.ph.online().length),who={};if(phone&&teams.length>1&&teams.some(function(t){return t.m&&t.m.length&&!t.m.some(online);})){phone=false;toast("Telefonu olmayan oyuncu var: ekrandan oynanıyor.");}
     if(phone){var nt=[],real=teams.filter(function(t){return t.m&&t.m.length&&teams.length>1;});
       G2.ph.names().forEach(function(n){var r=real.filter(function(t){return t.m.indexOf(n)>-1;})[0];if(r){if(nt.indexOf(r)<0)nt.push(r);who[n]=r;}else{var t2={n:n,s:0,m:[n]};nt.push(t2);who[n]=t2;}});
       teams=nt;teams.forEach(function(t){t.s=0;});}
@@ -469,7 +469,7 @@ function gEmoji(direct){
       var bz=$("#qbz");if(bz)bz.style.pointerEvents="none";
       if(phone){var right=Object.keys(ans).filter(function(n){return ans[n].v===it.k;}).sort(function(a,b){return ans[a].t-ans[b].t;});
         Object.keys(ans).forEach(function(n){var o=ans[n];o.ok=o.v===it.k;o.pt=o.ok?Math.max(5,o.pot-right.indexOf(n)*3):0;var t=teamOf(n);if(t&&o.pt){var ti=teams.indexOf(t);G2.later(function(){scoreTo(teams,ti,o.pt,-1);},500);}});
-        X.sfx(right.length?"ok":"no");$("#fun").textContent=(m?m+" ":"")+(right[0]?"En hızlı: "+right[0]+".":"Kimse bilemedi.");paintAns();phoneQ();G2.later(function(){if(done&&it===pool[idx])next();},6000);}
+        X.sfx(right.length?"ok":"no");$("#fun").textContent=(m?m+" ":"")+(right[0]?"En hızlı: "+right[0]+".":"Kimse bilemedi.");paintAns();phoneQ();(function(k){G2.later(function(){if(k===eTok)phoneQ();},700);G2.later(function(){if(k===eTok)next();},6000);})(eTok);}
       else $("#fun").textContent=(m?m+" ":"")+"Cevap: "+it.a;
       X.say(it.a);}
     function paintAns(){var b=$("#qans");if(!b)return;b.innerHTML=G2.ph.names().map(function(n){var a=ans[n];return '<span class="'+(!a?"":(done?(a.ok?"ok":"no"):"in"))+'">'+esc(n)+(a?(done&&a.pt?" +"+a.pt:" ✓"):"")+'</span>';}).join("");}

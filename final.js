@@ -18,6 +18,7 @@ var WAKE=new RegExp("^(?:(?:hey|hay|ey|hadi|selam|merhaba|alo)\\s+)?(?:bar\\s?m[
 var VERB="aç|kapat|kapa|yak|söndür|çal|başlat|durdur|kıs|yükselt|artır|azalt|çevir|göster|geç|hazırla|getir|öner|koy|yap|dön|sustur|kes|ver|izle";
 var V1="aç|kapat|kapa|yak|söndür|kıs|çal|başlat|durdur|çevir|göster|hazırla|getir|koy|yap|ver";
 /* Cihaz içi tanıyıcının (Vosk, Huawei) sözlüğünde olmayan kelimeleri yakın sesli yazımlarla duyar; asıllarına çevir */
+var voskDev=false;
 function asrFix(t){
   t=W(t,"(?:var|bar|mar|par) (?:men|ben)|marvel","barmen");
   t=W(t,"(?:senin |şu )?iyi (yak|kapat|söndür|aç)","şömineyi $1");
@@ -30,7 +31,7 @@ function asrFix(t){
 }
 function clean(raw){
   var t=low(raw).replace(/[.!?;:"“”']/g," ").replace(/\s+/g," ").trim();
-  t=asrFix(t);
+  if(voskDev)t=asrFix(t);
   for(var i=0;i<2;i++)t=t.replace(WAKE,"").trim();
   t=W(t,"lütfen|rica etsem|rica ederim|acaba|bi zahmet|zahmet olmazsa|hemen|artık|bana bi|bir zahmet","");
   /* nezaket kipleri → yalın emir */
@@ -60,7 +61,7 @@ function allCmd(t){
   if(/ışık|lamba|abajur/.test(t))return off?"ışıkları kapat":"ışıkları aç";
   if(/müzi|şarkı|plak/.test(t))return off?"müziği durdur":"müzik çal";
   /* oda geneli: kapatırken kapanış sahnesi (bar en son kapanır), açarken akşam sahnesi */
-  return off?"iyi geceler":"akşam sahnesi";
+  return off?"kapanış":"akşam sahnesi";
 }
 
 /* ---------- 3) birleşik cümle ---------- */
@@ -96,6 +97,7 @@ function setStatus(m){var v=document.getElementById("vstatus");if(v)v.textConten
 function runSmart(raw){
   var t=clean(raw);
   if(!t){setStatus("Buyur, dinliyorum. Ne yapayım?");return;}
+  if(has(t,"(?:kapatma|kapama|söndürme|açma)(?:y[ıi]n(?:[ıi]z)?|sana|yal[ıi]m)?|kapalı|açık")){setStatus("Tamam, dokunmuyorum.");return;}
   var a=allCmd(t);if(a){baseRun(a);return;}
   var parts=split(t);
   if(parts.length===1){baseRun(t);return;}
@@ -132,7 +134,7 @@ X.aiCommand=function(t){
 };
 
 /* ---------- 5) sesli komut penceresinde yeni örnekler ---------- */
-var EX=["Barmen, tüm ışıkları kapat","Şömineyi yak ve caz çal","Barı ve akvaryumu aç","Bana bir gin tonik hazırla","Ne önerirsin?","Film izleyelim","Müziği biraz kıs","Çarkı çevir"];
+var EX=["Barmen, tüm ışıkları kapat","Şömineyi yak ve caz çal","Barı ve tabloyu aç","Bana bir gin tonik hazırla","Ne önerirsin?","Film izleyelim","Müziği biraz kıs","Çarkı çevir"];
 function chips(){
   var vc=document.getElementById("vchips");if(!vc||vc.getAttribute("data-f"))return;
   vc.setAttribute("data-f","1");vc.innerHTML="";
@@ -165,7 +167,7 @@ function vfix(t){
   return (" "+t+" ").split(/ (?:ve|sonra|ardından|bir de) /).map(function(p){return snap1(p.trim());}).filter(Boolean).join(" ve ");
 }
 X.vfix=function(t){return VF?vfix(t):t;};
-X.voskStart=function(){vosk=true;vfLoad();};
+X.voskStart=function(){vosk=voskDev=true;vfLoad();};
 X.voskPartial=function(s){var v=document.getElementById("vstatus");if(v)v.textContent="“"+(VF?unmap(s):s)+"…”";};
 var origVR=X.voiceResult;
 if(origVR)X.voiceResult=function(t,fail){

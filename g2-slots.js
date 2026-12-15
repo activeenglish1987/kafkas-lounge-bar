@@ -106,7 +106,7 @@ CZ.betGame=function(o){
     bets.forEach(function(b){var m=o.win(b.s,res,ctx),ret=0;
       if(m===-1)ret=b.a;else if(m>0)ret=Math.round(b.a*(m+1));
       per[b.n]=(per[b.n]||0)+ret-b.a;if(ret)G2.pay(b.n,ret);if(m>0&&(!best||ret-b.a>best.w))best={n:b.n,w:ret-b.a,m:m};});
-    hist.unshift(o.label(res));$("#bres").textContent=o.result(res);
+    bets=[];hist.unshift(o.label(res));$("#bres").textContent=o.result(res);
     o.hit(res).forEach(function(s){var e=$('#bboard [data-sp="'+s+'"]');if(e)e.classList.add("hit");});
     last={per:per,res:o.label(res)};
     later(function(){
@@ -150,7 +150,7 @@ CZ.betGame=function(o){
   ctx.render=render;
   G2.amb(true);
   G2.splash("Kafkas Kumarhanesi",o.name,o.sub||"",null,1900);
-  frame();CZ.talk(G2.pick(o.open||["Bahisler açık."]));
+  frame();CZ.out(function(){bets.forEach(function(b){G2.pay(b.n,b.a);});bets=[];});CZ.talk(G2.pick(o.open||["Bahisler açık."]));
 };
 
 /* =====================================================================
@@ -337,7 +337,7 @@ CZ.slot={SW:SW,SPAY:SPAY,STRIPS:STRIPS,LINES:LINES,stops:slotStops,eval:evalGrid
 function gSlot(){
   if(CZ.need(gSlot,1))return;
   document.body.classList.add("g2casino");
-  var rnd=CZ.rng(),names=CZ.players(10),sel=0,bet=load("klb.slbet",20),busy=false,auto=0,q=[],FS={},FSB={},last={};
+  var rnd=CZ.rng(),names=CZ.players(10),sel=0,bet=load("klb.slbet",20),busy=false,auto=0,autoN="",autoB=0,q=[],FS={},FSB={},last={};
   if(DEN.indexOf(bet)<0)bet=20;var jpot=load("klb.jackpot",JPSEED);if(!(jpot>=JPSEED))jpot=JPSEED;
   var SH=0,grid=[[],[],[],[],[]];
   for(var r=0;r<5;r++)for(var y=0;y<3;y++)grid[r][y]=STRIPS[r][Math.floor(rnd()*STRIPS[r].length)];
@@ -350,7 +350,7 @@ function gSlot(){
     $("#srack").innerHTML=CZ.rack(bet);
     $$("#srack [data-amt]").forEach(function(b){b.onclick=function(){if(busy)return;bet=+b.dataset.amt;save("klb.slbet",bet);G2.snd("chip",.6);$$("#srack [data-amt]").forEach(function(x){x.classList.toggle("on",x===b);});info();payTable();};});
     $("#spin").onclick=function(){spin(names[sel]);};
-    $("#sauto").onclick=function(){if(auto){auto=0;this.textContent="Oto ×10";return;}auto=10;this.textContent="Otoyu durdur";if(!busy)spin(names[sel]);};
+    $("#sauto").onclick=function(){if(auto){auto=0;this.textContent="Oto ×10";return;}auto=10;autoN=names[sel];autoB=bet;this.textContent="Otoyu durdur";if(!busy)spin(names[sel]);};
     $("#spay").onclick=function(){var t=$("#spayt");t.style.display=t.style.display==="none"?"grid":"none";};
     payTable();
     $("#sleave").onclick=function(){if(busy)return;auto=0;CZ.endTable("Slot",names,gSlot);};
@@ -416,9 +416,9 @@ function gSlot(){
     seats();info();if(phoneOf(n))phoneSpin(n,false,tot);
     var wait=tot>=b*15?3400:(tot?1300:700);
     later(function(){busy=false;if(!$("#slot"))return;
-      if(q.length){spin(q.shift());return;}
+      if(q.length){var qn=q.shift();if(pB[qn])bet=pB[qn];spin(qn);return;}
       if(FS[n]>0){later(function(){if(!busy)spin(n);},500);return;}
-      if(auto>0&&names[sel]===n){auto--;var a=$("#sauto");if(!auto&&a)a.textContent="Oto ×10";if(auto)spin(n);}
+      if(auto>0&&autoN){auto--;var a=$("#sauto");if(!auto&&a)a.textContent="Oto ×10";if(auto){bet=autoB;spin(autoN);}}
       phones();},wait);
   }
   function countUp(v){var e=$("#swn");if(!e)return;var t0=performance.now(),d=Math.min(2500,600+v/3);(function f(t){var p=Math.min(1,(t-t0)/d);e.textContent=tl(Math.round(v*p));if(p<1)G2.raf(f);})(t0);}
@@ -435,7 +435,7 @@ function gSlot(){
       rows:[DEN.map(function(v){return {l:v+" ₺",k:"samt",v:v,s:"chip",on:v===b};}).slice(0,4),DEN.slice(4).map(function(v){return {l:v+" ₺",k:"samt",v:v,s:"chip",on:v===b};}),[{l:FS[n]?"Bedava çevir ("+FS[n]+")":"Çevir · "+b+" ₺",k:"sspin",s:"p"}]],
       s:q.indexOf(n)>-1?"Sıradasın…":"",note:"İkramiye: "+tl(jpot)+" · 5 Taç ya da 5 Joker kazanır."}});});
     G2.ph.set({type:"msg",title:"Kafkas Slot",k:"Slot",text:"Büyük ikramiye "+tl(jpot),sub:"Telefonundan kolu çek."});}
-  addEventListener("resize",function(){if($("#slot"))measure();});
+  if(CZ._slR)removeEventListener("resize",CZ._slR);CZ._slR=function(){if($("#slot"))measure();};addEventListener("resize",CZ._slR);
   G2.amb(true);
   G2.splash("Kafkas Kumarhanesi","Kafkas 777","10 çizgi · Joker · Elmasla bedava dönüş · Büyük ikramiye",null,1900);
   frame();later(measure,60);phones();CZ.talk(G2.pick(["Makine sıcak, kolu çekin.","Büyük ikramiye birikiyor…","Joker sizi bekliyor."]));

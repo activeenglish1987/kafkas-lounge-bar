@@ -61,7 +61,7 @@
     if(!((h===0&&m>=45)||(h>=1&&h<4)))return;
     if(guests().length<2||(X.curGame&&X.curGame()))return;
     var b=brain();if(b.sug)return;b.sug=Date.now();saveB(b);
-    if(X.toast)X.toast("Gece ilerledi. Istersen Salon'da “Gece” sahnesine geçelim: ışıklar kısılır, müzik yumuşar.");
+    if(X.toast)X.toast("Gece ilerledi. İstersen Salon'da “Film” sahnesine geçelim: tablo ışığı kapanır, ortam loşlaşır.");
   },5*60e3);
 
   /* ---------- 4) gecenin özeti ---------- */
@@ -115,7 +115,6 @@
   }
   X.aiState=X.aiState||[];X.aiSys=X.aiSys||[];X.aiExt=X.aiExt||{};X.preCmds=X.preCmds||[];
   X.aiState.push(function(s){
-    undoSnap=snap(); /* barmene soru gidiyor: komut uygulanmadan önceki durum */
     var d=recapData();
     s.guests_tonight=d.gs.map(function(n){var r=X.memOf?X.memOf(n):null,dk=r&&r.d||{},top=Object.keys(dk).sort(function(a,b){return dk[b]-dk[a];})[0]||null;
       return {name:n,wins_tonight:(d.rank.filter(function(x){return x.n===n;})[0]||{}).w||0,chips:X.chips?X.chips(n):null,visits:r&&r.v||1,favorite_drink:top,notes:r&&r.notes||[]};});
@@ -132,6 +131,8 @@
     undoSnap=null;return "Geri aldım.";
   }
   X.aiExt.undo=function(){var m=undo();if(X.toast)X.toast(m);};
+  /* her komuttan önceki durum saklanır; "geri al" barmene sorulmadan hemen uygulanır */
+  var ac=X.aiCommand;if(ac)X.aiCommand=function(t){var c=X.voiceClean?X.voiceClean(t):String(t||"").toLocaleLowerCase("tr");if(/^(geri al|eski haline|son komutu)/.test(c)){var m=undo(),v=document.getElementById("vstatus");if(v)v.textContent=m;if(X.toast)X.toast(m);return true;}undoSnap=snap();return ac.apply(this,arguments);};
   X.aiExt.recap=function(){X.nightRecap(true);};
   X.preCmds.push(function(t){
     if(/^(geri al|geri alır mısın|eski haline (getir|döndür)|son komutu (iptal|geri al))/.test(t))return undo();

@@ -61,7 +61,7 @@ function nextGame(){
   for(var j=0;j<CYC.length;j++){
     var c=CYC[(k+j)%CYC.length];
     /* "yetişkin" işareti oyun listesinde değil META'da; eşitlikte zar yerine gecenin tohumu: TV ile tablet aynı "Sıradaki"yi gösterir, şerit 4 sn'de bir zıplamaz */
-    var l=X.GAMES.filter(function(g){var m=G2.META&&G2.META[g.id];return g.id!=="rastgele"&&cat(g.id)===c&&!(fam&&m&&m.adult);});
+    var l=X.GAMES.filter(function(g){var m=G2.META&&G2.META[g.id];return g.id!=="rastgele"&&g.id!=="finger"&&cat(g.id)===c&&!(fam&&m&&m.adult);});
     if(!l.length)continue;
     if(X.dshuf)l=X.dshuf(l,((X.nightSeed?X.nightSeed():0)+k*7919)>>>0);
     var pl=function(g){return (t&&t.pl[g.id])||0;},best=l[0];

@@ -98,14 +98,14 @@ X.IC.poker='<rect x="3" y="4" width="11" height="15" rx="1.6" transform="rotate(
 
 var PL={
   deal:["Kartlar dağıtılıyor, iyi şanslar.","Yeni el. Körler masada.","Kartlar geliyor, yüzler ciddi.","Bu el kimin olacak? Kartlar geliyor."],
-  turn:["{n}, söz sizde.","{n}, kararınız?","Sıra {n}’de.","{n}, buyurun."],
+  turn:["{n}, söz sizde.","{n}, kararınız?","{n}, buyurun."],
   raise:["{n} yükseltti! Masa ısınıyor.","{n} artırdı. Gören var mı?","{n} baskı yapıyor.","{n} oyunu büyütüyor!"],
   allin:["{n} HEPSİ dedi! Bütün fişler ortada!","All-in! {n} her şeyini sürdü.","{n} kasayı ortaya itti. Gören?"],
   flop:["Flop geliyor…","İşte flop.","Üç kart açılıyor…"],turn2:["Turn kartı…","Dördüncü kart…"],river:["Ve river…","Son kart: river.","Her şey bu karta bağlı…"],
   show:["Kartlar açılsın!","Görelim bakalım.","Gerçek ortaya çıksın."],
   run:["Hepsi girildi! Kartlar açık, kalanlar geliyor…","Artık bahis yok, sadece şans. Kartları açıyorum."],
-  win:["{n} kazandı: {h}.","Pot {n}’in! {h}.","Tebrikler {n}, {h} ile aldı."],
-  fold:["Herkes çekildi, pot {n}’in.","{n} kimseye göstermeden aldı."],
+  win:["{n} kazandı: {h}.","Tebrikler {n}, {h} ile aldı."],
+  fold:["{n} kimseye göstermeden aldı."],
   bot:["Bot düşünüyor…","Bot hesap yapıyor…"]};
 function fill(t,n,h){return t.replace("{n}",n).replace("{h}",h||"");}
 var BOTN=["Bot Kemal","Bot Leyla","Bot Rıza","Bot Nermin","Bot Cemil"];
@@ -139,7 +139,7 @@ function gPoker(){
   function bal(n){return isBot(n)?B[n]:G2.bal(n);}
   function pay(n,d){if(isBot(n))B[n]+=d;else G2.pay(n,d);}
   function start(){
-    rnd=CZ.rng();SB=BLINDS[cfg.bl][0];BB=BLINDS[cfg.bl][1];
+    CZ.out(function(){if(phase==="hand"||phase==="show")S.forEach(function(s){if(s.in)pay(s.n,s.in);s.in=0;});phase="idle";});rnd=CZ.rng();SB=BLINDS[cfg.bl][0];BB=BLINDS[cfg.bl][1];
     S=humans.map(function(n){return {n:n};});
     BOTN.slice(0,botN).forEach(function(n,i){B[n]=1000;S.push({n:n,bot:1,ag:.85+rnd()*.5});});
     /* botları araya serpiştir */
@@ -337,9 +337,9 @@ function gPoker(){
       else{var toCall=Math.min(curBet-s.cb,bal(s.n)),ro=raiseOpts(s),ph=CZ.phoneOf(s.n);
         if(ph)h+='<span class="turnlab">'+esc(s.n)+' telefonundan oynuyor · ekrandan da oynanabilir</span>';
         else h+='<button class="b" id="pkpeek">'+(peek===actor?"Kartları kapat":"Kartlarına bak")+'</button>';
-        h+='<button class="b ok lg" data-a="c">'+(toCall>0?"Gör "+tl(toCall):"Pas")+'</button>';
+        h+='<button class="b primary ok lg" data-a="c">'+(toCall>0?"Gör "+tl(toCall):"Pas")+'</button>';
         ro.forEach(function(t){h+='<button class="b lg" data-a="r" data-to="'+t+'">'+(curBet?"Yükselt ":"Bahis ")+tl(t)+'</button>';});
-        if(bal(s.n)>toCall&&!s.noRe)h+='<button class="b primary lg" data-a="a">Hepsi · '+tl(s.cb+bal(s.n))+'</button>';
+        if(bal(s.n)>toCall&&!s.noRe)h+='<button class="b lg" data-a="a">Hepsi · '+tl(s.cb+bal(s.n))+'</button>';
         h+='<button class="b ox lg" data-a="f">Çekil</button>';}}
     else if(phase==="done")h='<button class="b primary lg" id="pknew">Yeni el</button><button class="b" id="pkleave">Masadan kalk</button>';
     else if(phase==="hand"||phase==="show")h='<span class="turnlab">&nbsp;</span>';

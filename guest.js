@@ -117,7 +117,7 @@ X.guestQR=function(){
     '<div class="plobby" style="margin-top:.4rem"><div><div class="qrbox" id="gqr"></div><div class="qrurl">'+esc(u)+'</div></div><div><div class="slab">Katılanlar</div><div class="plist2" id="gql"></div></div></div>'+
     '<div class="act"><button class="b" id="gqnew">Kodu yenile</button><button class="b primary" id="gqok">Tamam</button></div>');
   qrInto($("#gqr"),u);
-  function pl(){var e=$("#gql");if(!e){clearInterval(iv);return;}e.innerHTML=chipsHTML(online());}
+  function pl(){var e=$("#gql");if(!e||!$("#ov").classList.contains("on")){clearInterval(iv);return;}e.innerHTML=chipsHTML(online());}
   var iv=setInterval(pl,1000);pl();
   $("#gqok").onclick=closeM;
   $("#gqnew").onclick=function(){try{u=B.guestNewKey();}catch(e){}P={};saveP();qrInto($("#gqr"),u);$(".qrurl").textContent=u;toast("Yeni kod: eski karekod artık çalışmaz.");touch();};
@@ -212,7 +212,7 @@ function phoneQuiz(kind,orig){
         var ob=$("#opts");if(ob)Array.prototype.forEach.call(ob.children,function(b,k){b.classList.add(k===it.a?"right":"dim");});
         right.sort(function(a,b){return a.t-b.t;});
         var fun=$("#fun");
-        if(right.length){sfx("ok");if(fun)fun.innerHTML='<div class="gainl">'+right.map(function(r,i){return '<span'+(i===0?' class="f"':'')+'>'+esc(r.n)+' +'+r.g+(r.s>=3?' · '+r.s+"'li seri":"")+(i===0?' · en hızlı':'')+'</span>';}).join("")+'</div>'+(it.f?'<div class="fun">'+esc(it.f)+'</div>':'');
+        if(right.length){sfx("ok");if(fun)fun.innerHTML='<div class="gainl">'+right.map(function(r,i){return '<span'+(i===0?' class="f"':'')+'>'+esc(r.n)+' +'+r.g+(r.s>=3?' · '+r.s+" doğru üst üste":"")+(i===0?' · en hızlı':'')+'</span>';}).join("")+'</div>'+(it.f?'<div class="fun">'+esc(it.f)+'</div>':'');
           say("Doğru cevap: "+it.o[it.a]+". En hızlı "+right[0].n+".");}
         else{sfx("no");var j=JOKES[Math.floor(Math.random()*JOKES.length)];if(fun)fun.textContent="Doğrusu: "+it.o[it.a]+". "+j;say("Kimse bilemedi. Doğrusu "+it.o[it.a]);}
         var sr=$(".score");if(sr)sr.outerHTML=scoreRow(board);
@@ -306,10 +306,10 @@ function phoneLie(orig){
   function begin(){
     var order=shuffle(online().map(function(p){return p.id;})),oi=0,sc={};online().forEach(function(p){sc[p.n]=0;});board=boardList(sc);
     function turn(){
-      clearT();order=order.filter(function(id){return P[id];});if(order.length<2){toast("Yeterli oyuncu kalmadı.","warn");finishScores(sc,function(){phoneLie(orig);});return;}
+      clearT();order=order.filter(function(id){return P[id];});online().forEach(function(p){if(order.indexOf(p.id)<0)order.push(p.id);});if(order.length<2){toast("Yeterli oyuncu kalmadı.","warn");finishScores(sc,function(){phoneLie(orig);});return;}
       var wid=order[oi%order.length],w=P[wid];
       var pv={},got=false;pv[wid]={write:1};
-      setGame({type:"msg",title:"İki Doğru Bir Yalan",k:"Sıra "+w.n+"'de",text:w.n+" üç cümle yazıyor…",sub:"Hazırlan: biri yalan."},pv,function(op,p,c){
+      setGame({type:"msg",title:"İki Doğru Bir Yalan",k:"Sıra: "+w.n,text:w.n+" üç cümle yazıyor…",sub:"Hazırlan: biri yalan."},pv,function(op,p,c){
         if(op!=="lie"||p.id!==wid)return null;if(got)return {ok:true}; /* çift gönderim: iki oylama (iki sayaç) açılmasın */
         var s=[c.a,c.b,c.c].map(function(x){return String(x||"").trim().slice(0,90);}),l=+c.l;
         if(s.some(function(x){return !x;})||!(l>=0&&l<3))return {ok:false,err:"Üç cümle ve yalan seçimi gerekli."};
@@ -373,7 +373,7 @@ function phoneTabu(orig){
       $("#dogru").onclick=function(){hit(true);};$("#pas").onclick=function(){hit(false);};$("#stopg").onclick=endRound;
     }
     function endRound(){
-      clearT();sfx("end");teams[ti].s+=rs;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
+      clearT();sfx("end");teams[ti].s+=rs;idx++;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
       setGame({type:"msg",title:"Tabu",k:"Tur bitti",text:who+": "+got+" doğru"},{},null);
       $("#gbody").innerHTML=X.scoreHTML(teams,-1)+'<div class="bigcard"><div class="k">Tur bitti</div><div class="q">'+esc(who)+': '+got+' doğru</div><div class="fun">'+(got>=7?"Anlatım ustası.":(got>=3?"Fena değil.":"Anlatan değişsin."))+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="nextr">Sıradaki takım</button><button class="b" id="tend">Oyunu bitir</button></div>';
       $("#nextr").onclick=ready;$("#tend").onclick=function(){X.showWinner(teams,function(){phoneTabu(orig);});};
@@ -424,7 +424,7 @@ function phoneMafia(orig){
     function detStep(){step("dedektif","Dedektif uyanır.","Kimi sorgulayacaksın?",function(me){return alive(function(p){return p!==me;});},function(t,me){info[me.id]="Gece "+night+": "+t.n+" — "+(t.role==="mafya"?"MAFYA":"mafya değil");},morning);}
     function morning(){
       clearT();var dead=(kill&&kill!==saved)?kill:null;if(dead)dead.alive=false;sfx("bell");
-      var msg=dead?(dead.n+" bu gece öldürüldü."):"Bu gece kimse ölmedi. Doktor iş başındaydı.";say("Şehir uyanır. "+msg);
+      var msg=dead?(dead.n+" bu gece öldürüldü."):"Bu gece kimse ölmedi."+(kill?" Doktor iş başındaydı.":"");say("Şehir uyanır. "+msg);
       if(win())return;
       stage("Gündüz "+night,esc(msg),"Tartışın. Hazır olunca oylamayı başlatın.",'<div class="brow" style="margin-top:1rem"><button class="b primary lg" id="mvote">Oylamayı başlat</button></div>');
       setGame({type:"msg",title:"Mafya",k:"Gündüz "+night,text:msg,sub:"Tartışın — oylama birazdan."},base(),null);

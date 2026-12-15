@@ -808,7 +808,7 @@ function openGame(id,direct){
   if(!own&&X.seedSub)sd=X.seedSub();
   try{
     if(id==="rastgele"){var fam=X.g2&&X.g2.family&&X.g2.family(),MT=(X.g2&&X.g2.META)||{};
-      var rp=GAMES.filter(function(x){return x.id!=="rastgele"&&!(fam&&MT[x.id]&&MT[x.id].adult);});id=rp[Math.floor(Math.random()*rp.length)].id;}
+      var rp=GAMES.filter(function(x){return x.id!=="rastgele"&&!(x.id==="finger"&&X.role==="tv")&&!(fam&&MT[x.id]&&MT[x.id].adult);});id=rp[Math.floor(Math.random()*rp.length)].id;}
     var gm=GAMES.filter(function(x){return x.id===id;})[0];if(!gm)return;
     stopGame();curGame=id;if(X.NX)X.NX.sessOpen(id,sd,X.sessMir?X.sessMir(id):false); /* oyun oturumu: iki ekranda aynı tohum → aynı olay kimlikleri */
     $("#gtitle").textContent=gm.nm;$("#gameov").classList.add("on");$("#gameov").scrollTop=0;
@@ -839,7 +839,7 @@ function teamState(min){
   var G=X.guests?X.guests():[];
   var st=load("klb.teams",{count:2,names:TEAM_DEF.slice()});
   if(!st.names||st.names.length<4)st.names=TEAM_DEF.slice();
-  if(st.count===0&&G.length<2)st.count=2;
+  if(st.count===0&&(G.length<2||(min||1)>1))st.count=2;
   if(st.count!==0&&st.count<(min||1))st.count=min||1;
   st.G=G;return st;
 }
@@ -862,7 +862,7 @@ function teamSetup(opts,onStart){
   function names(){var bx=$("#tnames");bx.innerHTML="";$("#tnrow").style.display=st.count>1?"":"none";
     for(var i=0;i<st.count;i++){(function(i){var inp=mk("input","inp");inp.value=st.names[i];inp.maxLength=16;inp.setAttribute("aria-label","Takım "+(i+1));inp.oninput=function(){st.names[i]=inp.value;members();};bx.appendChild(inp);})(i);}
     members();}
-  var cv=[];if(min<=1)cv.push({l:"Tek masa",v:1});if(G.length>=2&&G.length<=8)cv.push({l:"Bireysel",v:0});cv.push({l:"2 takım",v:2},{l:"3 takım",v:3},{l:"4 takım",v:4});
+  var cv=[];if(min<=1)cv.push({l:"Tek masa",v:1});if(min<=1&&G.length>=2&&G.length<=8)cv.push({l:"Bireysel",v:0});cv.push({l:"2 takım",v:2},{l:"3 takım",v:3},{l:"4 takım",v:4});
   chipRow($("#tcnt"),cv,st.count,function(v){st.count=v;split=splitGuests(st);names();});names();
   $("#tmix").onclick=function(){split=splitGuests(st);members();};
   if(opts.extra)opts.extra(w);
@@ -1016,7 +1016,7 @@ function gTabu(){
       $("#dogru").onclick=function(){sfx("ok");rs++;idx++;card();};$("#pas").onclick=function(){sfx("pass");idx++;card();};$("#stopg").onclick=endRound;
     }
     function endRound(){
-      sfx(time<=0?"buzz":"end");clearInterval(gTimer);gTimer=null;teams[ti].s+=rs;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
+      sfx(time<=0?"buzz":"end");clearInterval(gTimer);gTimer=null;teams[ti].s+=rs;idx++;var who=teams[ti].n,got=rs;ti=(ti+1)%teams.length;
       $("#gbody").innerHTML=scoreHTML(teams,-1)+'<div class="bigcard"><div class="k">Tur bitti</div><div class="q">'+esc(who)+': '+got+' doğru</div><div class="fun">'+(got>=7?"Anlatım ustası.":(got>=3?"Fena değil.":"Anlatan değişsin."))+'</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="nextr">Sıradaki takım</button><button class="b" id="tend">Oyunu bitir</button></div>';
       $("#nextr").onclick=ready;$("#tend").onclick=function(){showWinner(teams,gTabu);};
     }
@@ -1084,7 +1084,7 @@ function gLie(){
     $("#pstart").onclick=function(){if(players.length<2){toast("En az iki oyuncu ekle.","warn");return;}oi=0;round();};
   }
   function round(){
-    if(oi%players.length===0)order=shuffle(players);
+    if(oi%players.length===0){var lp=order[order.length-1];order=shuffle(players);if(order.length>1&&order[0]===lp)order.push(order.shift());}
     var who=order[oi%players.length];
     $("#gbody").innerHTML='<div class="bigcard"><div class="k">Sıra</div><div class="q" id="who"></div><div class="fun">Üç şey söyle: ikisi doğru, biri yalan. Masa yalanı bulsun.</div></div><div class="brow" style="margin-top:1rem"><button class="b primary lg" id="nextp">Sonraki oyuncu</button></div>';
     $("#who").textContent=who;$("#nextp").onclick=function(){oi++;round();};say(who+", sıra sende.");
@@ -1185,15 +1185,17 @@ function runCommand(raw){
   if(gid){var direct=(NODIRECT.indexOf(gid)<0);closeVoice();showTab("oyunlar");openGame(gid,direct);if(gid==="cark"&&has("çevir"))setTimeout(spinWheel,400);return;}
   if(has("oyun")){closeVoice();closeGame();showTab("oyunlar");return ack("Oyun masası.");}
   /* müzik sesi: "müziği kıs", "sesi aç", "sesi yüzde 40 yap", "sessiz" */
-  if(has("kıs","azalt","alçalt","yükselt","artır","sessiz","sesi aç","sesi kapat","sesi aç","sesini aç","sesini kapat")||(has("ses")&&/\d{1,3}/.test(t)&&!has("sistem"))){
+  if(has("ışık","ışığ","lamba","abajur")&&has("kıs","azalt"))return ack("Işıklar kısılamıyor, yalnızca açılıp kapanıyor.");
+  if(has("kıs","azalt","alçalt","yükselt","artır","sessiz","sesi aç","sesini aç")||(off&&has("ses")&&!has("sistem"))||(has("ses")&&/\d{1,3}/.test(t)&&!has("sistem"))){
     var vv=Math.round(au.volume*100),nm=t.match(/(\d{1,3})/);
-    if(nm)vv=+nm[1];else if(has("sessiz","sesi kapat","sesini kapat"))vv=0;else if(has("kıs","azalt","alçalt"))vv-=has("biraz")?10:20;else vv+=has("biraz")?10:20;
+    if(nm)vv=+nm[1];else if(has("sessiz")||(off&&has("ses")))vv=0;else if(has("kıs","azalt","alçalt"))vv-=has("biraz")?10:20;else vv+=has("biraz")?10:20;
     vv=Math.max(0,Math.min(100,vv));au.volume=vv/100;save("klb.vol",au.volume);var jr=$("#jvol");if(jr)jr.value=vv;
     if(vv>0&&!S.juke.playing&&has("aç","yükselt","artır"))S.juke.playing=true;
     paintJuke();return ack("Müzik sesi %"+vv+".");
   }
   if(has("şömine")){closeVoice();if(off){if(X.fireOff)X.fireOff();return ack("Şömine kapandı.");}if(X.fire)X.fire();return ack("Şömine yanıyor.");}
-  if(has("youtube")){closeVoice();if(X.ytSrc)X.ytSrc("yt");showTab("muzik");return ack("YouTube caz listesi çalıyor.");}
+  if(has("youtube","kafkas plak")&&(off||has("durdur"))){S.juke.playing=false;paintJuke();return ack("Müzik durdu.");}
+  if(has("youtube")){closeVoice();if(X.ytSrc)X.ytSrc("yt");showTab("muzik");return ack("YouTube çalıyor.");}
   if(has("kafkas plak")){closeVoice();if(X.ytSrc)X.ytSrc("loc");S.juke.playing=true;paintJuke();showTab("muzik");return ack("Kafkas plakları çalıyor.");}
   if(has("şarkı","müzi","plak","plağ")){
     if(has("sonraki","ileri")){jukeStep(1);return ack("Sonraki kanal: "+tracks[S.juke.i]);}
@@ -1203,10 +1205,11 @@ function runCommand(raw){
   }
   if(X.preCmd){var pre=X.preCmd(t,has,off);if(pre){closeVoice();return ack(pre);}} /* menü, hafıza, yavaş kapanış, karekod */
   if(X.tapoVoice){var tvr=X.tapoVoice(has,off);if(tvr){closeVoice();return ack(tvr);}}
+  if(X.tapoOn&&has("akvaryum","klima"))return ack("Akvaryum ve klima bu uygulamaya bağlı değil.");
   if(has("lounge")){closeVoice();applyScene("lounge");return;}
-  if(has("sinema","film")){closeVoice();applyScene("sinema");return;}
-  if(has("misafir")){closeVoice();applyScene("misafir");return;}
-  if(has("gece","iyi geceler")){closeVoice();applyScene("gece");return;}
+  if(!X.tapoOn&&has("sinema","film")){closeVoice();applyScene("sinema");return;}
+  if(!X.tapoOn&&has("misafir")){closeVoice();applyScene("misafir");return;}
+  if(/^(gece( sahnesi| modu)?|iyi geceler)$/.test(t)){closeVoice();applyScene("gece");return;}
   if(has("bar")){S.bar=!off;render();return ack("Bar ışığı "+(S.bar?"açıldı.":"kapandı."));}
   if(has("akvaryum")){S.akv=!off;render();return ack("Akvaryum ışığı "+(S.akv?"açıldı.":"kapandı."));}
   if(has("televizyon","tv")){S.tv=!off;render();return ack("TV "+(S.tv?"açıldı.":"kapandı."));}
@@ -1268,6 +1271,7 @@ function showIdle(){
   if(idleOn())return;clearTimeout(idleT);
   if(X.role==="tv"&&document.hidden)return; /* TV'de başka uygulama önde: koruyucu/şömine onun üstüne gelmesin (dönünce süre yeniden başlar) */
   if(X.menuPrepOn&&X.menuPrepOn()){resetIdle();return;} /* tarif adım adım hazırlanıyor */
+  if(X.ytMode&&X.ytMode()==="full"){resetIdle();return;} /* zaten tam ekran video izleniyor */
   if(X.saverFire&&X.saverFire())return; /* görsel: şömine */
   closeM();closeVoice();
   $("#idle").classList.add("on");sci=scIdx();scMark();
@@ -1355,8 +1359,8 @@ function openSettings(){
     $("#st-wake").onclick=function(){var on=false;try{on=KB.wakeOn();}catch(e){}KB.setWake(!on);setTimeout(pwake,100);if(!on)toast("“Barmen, ışıkları kapat” deyin.");};}
   $("#st-tablo").onclick=function(){closeM();showIdle();};
   if(X.settingsMore)X.settingsMore($("#st-more"));
-  $("#st-idle").oninput=function(){S.idleSec=+this.value;save("klb.idle",S.idleSec);$("#st-idlev").textContent=this.value+" sn";resetIdle();};
-  $("#st-idle").onchange=function(){if(X.putSet)X.putSet();};
+  $("#st-idle").oninput=function(){S.idleSec=+this.value;$("#st-idlev").textContent=this.value+" sn";resetIdle();};
+  $("#st-idle").onchange=function(){save("klb.idle",S.idleSec);if(X.putSet)X.putSet();};
   offlineStatus(function(n){var e=$("#st-off");if(!e)return;
     if(n===null){e.textContent="Bu ekranda yok";}
     else if(n>=OFF_FILES.length){e.textContent="Hazır — internet kesilse de açılır";e.style.color="var(--green2)";}
