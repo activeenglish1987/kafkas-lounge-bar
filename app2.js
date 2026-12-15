@@ -1513,6 +1513,12 @@ X.renderGames();X.paintSug();
     "body.tvmode.ytsrc #juke>.ytslot{order:-4;grid-column:1;grid-row:3 / span 5;width:100%;height:auto;max-height:46vh;max-width:100%;align-self:start}",
     "body.tvmode.ytsrc .ytres{grid-auto-flow:column;grid-auto-columns:21rem;grid-template-columns:none;grid-template-rows:auto;overflow-x:auto;scrollbar-width:none;padding:.2rem}",
     "body.tvmode.ytsrc #v-muzik .np .t{font-size:1.25rem}}",
+    /* gerçek TV ekranı 960x540 css pikseli: çalma düğmeleri alt menünün altında kalmasın */
+    "@media (orientation:landscape) and (max-height:700px){body.tvmode.ytsrc #v-muzik>.sech{display:none}body.tvmode.ytsrc #juke{row-gap:.35rem;padding-top:.3rem}",
+    "body.tvmode.ytsrc .ysug{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:.3rem}body.tvmode.ytsrc .ysug .chip{flex:none}",
+    "body.tvmode.ytsrc #v-muzik .np .t{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}body.tvmode.ytsrc #v-muzik .np{width:100%;min-width:0}body.tvmode.ytsrc #v-muzik .np .g{display:none}",
+    "body.tvmode.ytsrc #juke .brow{gap:.35rem;margin:0;flex-wrap:wrap}body.tvmode.ytsrc #juke .brow .b{padding:.4rem .7rem;min-height:0;font-size:.82rem}",
+    "body.tvmode.ytsrc #juke>.ytslot{height:32vh;max-height:none;width:auto;justify-self:center}}",
     /* süre çubuğu, kalp, tam ekran alt şeridi */
     ".ypos{display:flex;align-items:center;gap:.7rem;width:min(92vw,52rem);margin:.1rem auto;font-size:.74rem;opacity:.9;font-variant-numeric:tabular-nums}.ypos input{flex:1;min-width:0}.ypos.off{display:none}body.tvmode .ypos{width:100%}body.tvmode .ypos input{pointer-events:none}",
     ".ybox .ybot{position:absolute;left:3vw;right:3vw;bottom:8vh;z-index:3;display:none;color:#f3e6cc;text-shadow:0 1px 4px #000;transition:opacity .35s}.ybox.m-full .ybot{display:block}.ybox.m-full.nobar .ybot{opacity:0;pointer-events:none}.ybot .ytt{font-family:var(--serif);font-size:1.5rem;color:var(--gold1);margin-bottom:.35rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ybot .ypos{width:100%}",
