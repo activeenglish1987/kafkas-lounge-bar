@@ -4,9 +4,9 @@
    Kod değişince CACHE adını artır: yalnızca küçük kod dosyaları yeniden iner.
    Video, müzik, görsel, yazı tipi MCACHE'de kalır; adı DEĞİŞMEZ (her güncellemede yüzlerce MB'ı
    yeniden yazmak TV'nin dosya sistemini çökertiyordu). Bir medya dosyası değişirse adını değiştir. */
-const CACHE = "klb-code-59";
+const CACHE = "klb-code-60";
 const MCACHE = "klb-v17";
-/* TV (sw.js?tv=1): diske toplu yazma yok. Eksik video/müzik ağdan oynar; sayfa boştayken "fill1" ile tek tek saklanır. */
+/* TV (sw.js?tv=1): video ve müzik diske hiç yazılmaz, ağdan oynar (TV yazma sırasında çöküyor). */
 const TV = /[?&]tv=1/.test(self.location.search);
 const CORE = [
   "./", "index.html", "games-data.js", "games2-data.js", "games3-data.js", "games4-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-ledger.js", "g2-vip.js", "g2-tour.js", "g2-dealer.js", "g2-look.js", "g2-pro.js", "g2-sync.js", "sys.js", "brain.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
@@ -19,12 +19,19 @@ const CODE = CORE.filter((u) => /^\.\/$|\.(html|js|json|webmanifest)$/.test(u));
 const STATIC = CORE.filter((u) => CODE.indexOf(u) < 0);
 const FRESH = /(\/|index\.html|games-data\.js|games2-data\.js|games3-data\.js|games4-data\.js|g2-[a-z]+\.js|app2\.js|guest\.js|life\.js|sys\.js|brain\.js|menu\.js|final\.js|final\.css|menu\/[a-z0-9_-]+\.json|asr\/asrfix\.json|manifest\.webmanifest)$/;
 
+/* Dosyayı bir kez yaz: c.add() aynı dosyayı bir de tarayıcının kendi önbelleğine yazıyordu (çift yazma) ve 10 dakikalık eski kopyayı alabiliyordu. */
+async function keep(c, u) {
+  const r = await fetch(u, { cache: "no-store" });
+  if (!r || r.status !== 200) throw new Error("inmedi: " + u);
+  await c.put(u, r);
+}
+
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    await c.addAll(CODE);
+    await Promise.all(CODE.map((u) => keep(c, u)));
     const m = await caches.open(MCACHE);
-    for (const u of STATIC) { if (!(await m.match(u))) await m.add(u); }
+    for (const u of STATIC) { if (!(await m.match(u))) await keep(m, u); }
     // Videolar kurulumu bekletmez: sayfa açılınca "fill" iletisiyle arkada, sırayla iner (bkz. fillAll).
     await self.skipWaiting();
   })());
@@ -96,9 +103,9 @@ async function networkFirst(req) {
 // Yarıda kesilirse sonraki açılışta kaldığı yerden sürer.
 let fillingAll = null;
 async function fillOne() {
-  if (fillingAll || filling.size) return;
+  if (TV || fillingAll || filling.size) return;
   const c = await caches.open(MCACHE);
-  for (const u of MEDIA) if (!(await c.match(u))) { filling.add(u); try { await c.add(u); } catch (err) {} filling.delete(u); return; }
+  for (const u of MEDIA) if (!(await c.match(u))) { filling.add(u); try { await keep(c, u); } catch (err) {} filling.delete(u); return; }
 }
 function fillAll() {
   if (TV) return Promise.resolve();
@@ -106,7 +113,7 @@ function fillAll() {
   fillingAll = (async () => {
     const c = await caches.open(MCACHE);
     for (const u of MEDIA) {
-      try { if (!(await c.match(u))) await c.add(u); } catch (err) {}
+      try { if (!(await c.match(u))) await keep(c, u); } catch (err) {}
     }
   })().then(() => { fillingAll = null; });
   return fillingAll;
@@ -119,7 +126,7 @@ const filling = new Set();
 function fill(c, url) {
   if (filling.size || fillingAll) return Promise.resolve();
   filling.add(url);
-  return fetch(url).then((r) => (r && r.status === 200 ? c.put(url, r) : null)).catch(() => {}).then(() => { filling.delete(url); });
+  return fetch(url, { cache: "no-store" }).then((r) => (r && r.status === 200 ? c.put(url, r) : null)).catch(() => {}).then(() => { filling.delete(url); });
 }
 
 async function cacheFirst(req, e) {
@@ -131,7 +138,7 @@ async function cacheFirst(req, e) {
   if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) {
     try { e.waitUntil(fill(c, req.url.split("?")[0])); } catch (err) {}
   }
-  const res = await fetch(req);
+  const res = await fetch(req, { cache: "no-store" }); // saklanacaksa yalnızca bizim önbelleğimize
   // Yalnızca tam (200) yanıtlar saklanır; parça (206) yanıt önbelleğe girmez.
   if (res && res.status === 200 && !range) c.put(req.url, res.clone());
   return res;
