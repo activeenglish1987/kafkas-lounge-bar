@@ -105,7 +105,7 @@ X.preCmds.push(function(t){
   if(m){X.memNote(m[1],m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever"));return "Not aldım: "+cap(m[1])+" "+m[2]+" "+(m[3].indexOf("iç")===0?"içer":"sever")+".";}
   if(/karekod|qr|telefonla katıl|misafir kodu/.test(t)&&X.guestQR){X.guestQR();return "Karekod ekranda.";}
   if(/iyi geceler|yavaş kapan|yavaşça kapat|gece bitti/.test(t)){X.slowClose();return "Yavaş kapanış: müzik on dakikada kısılacak, sonra ışıklar kapanacak.";}
-  if(/^(iptal|vazgeç|vazgeçtim|kapanışı iptal)/.test(t)&&slow){X.slowCloseCancel();return "Kapanış iptal.";}
+  if(/^(iptal|vazgeç|vazgeçtim|kapanışı iptal)/.test(t)&&slowOn()){X.slowCloseCancel();return "Kapanış iptal.";}
   return "";
 });
 
@@ -116,22 +116,33 @@ var internal=false;
 X.setVol=setVol;
 
 /* ================= yavaş kapanış ================= */
-var slow=null;
+var slow=null,slowAt=0; /* slowAt: başka ekranda süren kapanışın bitiş zamanı */
+function slowTell(on,dur){if(X.put)X.put("slow",{on:on,at:Date.now(),dur:dur||0});}
+function slowStop(msg,back){if(!slow)return;clearInterval(slow.iv);if(back)setVol(slow.v0,true);slow=null;slowTell(false);if(msg)toast(msg);}
+X.slowRecv=function(r){
+  if(r.on){var a=Date.now()-(r.at||0);slowAt=a>-6e4&&a<(r.dur||6e5)?(r.at+(r.dur||6e5)):0;}
+  else{slowAt=0;if(slow&&(r.at||0)>=slow.t0){clearInterval(slow.iv);setVol(slow.v0,true);slow=null;toast("Kapanış başka ekrandan iptal edildi.");}}
+};
+function slowOn(){return !!slow||slowAt>Date.now();}
 X.slowClose=function(min){
-  if(slow)return;min=min||10;var v0=vol(),t0=Date.now(),dur=min*60e3;
-  slow={v0:v0,iv:setInterval(function(){
-    var k=(Date.now()-t0)/dur;
-    if(k>=1){var s=slow;clearInterval(s.iv);slow=null;
+  if(slowOn())return;min=min||10;var v0=vol(),t0=Date.now(),dur=min*60e3;
+  slow={v0:v0,t0:t0,lt:t0,lv:v0,iv:setInterval(function(){
+    var n=Date.now(),k=(n-t0)/dur;
+    if(n-slow.lt>90e3){slowStop("Yavaş kapanış iptal: bu ekran uykudaydı.",true);return;} /* saatler sonra uyanınca her şeyi birden kapatma */
+    slow.lt=n;
+    if(Math.abs(vol()-slow.lv)>2){slowStop("Kapanış iptal: ses başka yerden değiştirildi.",false);return;}
+    if(k>=1){var s=slow;clearInterval(s.iv);slow=null;slowTell(false);
       if(X.S.juke.playing&&X.jukeToggle)X.jukeToggle();setVol(s.v0,true);
       if(X.closeGame&&X.curGame&&X.curGame())X.closeGame();
       say("İyi geceler. Kafkas kapanıyor.");setTimeout(function(){if(X.showIdle)X.showIdle();},1500);
       setTimeout(function(){if(X.tapoRun)X.tapoRun("kapanis");},4500);return;} /* önce veda, sonra prizler (hoparlör kapanmadan duyulsun) */
-    setVol(v0*(1-k),true);
+    setVol(v0*(1-k),true);slow.lv=vol();
   },15000)};
+  slowTell(true,dur);
   toast("Yavaş kapanış başladı: "+min+" dakikada müzik kısılacak, sonra ışıklar kapanacak. Vazgeçmek için “iptal” de.");
 };
-X.slowCloseCancel=function(){if(!slow)return;clearInterval(slow.iv);setVol(slow.v0,true);slow=null;toast("Kapanış iptal edildi.");};
-document.addEventListener("input",function(e){if(!internal&&e.target&&e.target.id==="jvol"){if(slow){clearInterval(slow.iv);slow=null;toast("Kapanış iptal: sesi elle değiştirdin.");}ambBase=vol();save("klb.ambbase",ambBase);}},true);
+X.slowCloseCancel=function(){if(slow){slowStop("Kapanış iptal edildi.",true);return;}if(slowAt>Date.now()){slowAt=0;slowTell(false);toast("Kapanış iptal edildi.");}};
+document.addEventListener("input",function(e){if(!internal&&e.target&&e.target.id==="jvol"){if(slow)slowStop("Kapanış iptal: sesi elle değiştirdin.",false);ambBase=vol();save("klb.ambbase",ambBase);}},true);
 
 /* ================= gün batımı (Ankara) ================= */
 var LAT=39.93,LON=32.86;
@@ -155,25 +166,27 @@ setInterval(function(){
   var now=new Date(),ss=sunset(now),day=now.toDateString();
   if(load("klb.sunsetDone","")===day)return;
   if(now>=new Date(ss.getTime()-5*60e3)&&now<=new Date(ss.getTime()+90*60e3)){
-    save("klb.sunsetDone",day);
+    save("klb.sunsetDone",day);if(X.put)X.put("sun",{d:day}); /* sonradan açılan TV yeniden yapmasın */
     if(X.tapoRun)X.tapoRun("aksam");
-    if(!X.S.juke.playing&&X.jukeToggle){var b=vol();setVol(Math.min(b,25),true);X.jukeToggle();var k=0,iv=setInterval(function(){k++;setVol(Math.min(b,25)+(b-Math.min(b,25))*k/8,true);if(k>=8)clearInterval(iv);},15000);}
+    if(!X.S.juke.playing&&X.jukeToggle){var b=vol();setVol(Math.min(b,25),true);X.jukeToggle();var k=0,lv=vol(),iv=setInterval(function(){if(!X.S.juke.playing||Math.abs(vol()-lv)>2){clearInterval(iv);return;}k++;setVol(Math.min(b,25)+(b-Math.min(b,25))*k/8,true);lv=vol();if(k>=8)clearInterval(iv);},15000);}
     toast("Gün battı ("+hhmm(ss)+"). Akşam sahnesi açıldı, müzik yavaşça başlıyor.");say("Gün battı. İyi akşamlar.");
   }
 },60000);
 
 /* ================= ortam sesine göre müzik ================= */
-var ambBase=load("klb.ambbase",null),quietRef=null,ambLast=0;
+var ambBase=load("klb.ambbase",null),quietRef=null,ambLast=0,ambSet=null;
 function ambOn(){return !!load("klb.ambauto",false);}
 function ambStart(){if(APP&&B.ambient){try{B.ambient(ambOn());}catch(e){}}}
 X.ambient=function(db){
   if(!ambOn()||!X.S.juke.playing||slow)return;
   if(ambBase==null)ambBase=vol();
+  if(ambSet!=null&&Math.abs(vol()-ambSet)>1){ambBase=vol();save("klb.ambbase",ambBase);ambSet=ambBase;return;} /* ses sesle/telefonla/başka ekrandan değişti */
   quietRef=quietRef==null?db:Math.min(db,quietRef+0.15); /* sessiz an referansı yavaşça yukarı kayar */
   var d=db-quietRef,target=ambBase;
   if(d>20)target=ambBase*1.25;else if(d>12)target=ambBase*1.15;else if(d<5)target=ambBase;
   target=Math.min(100,target);var cur=vol(),step=Math.max(-5,Math.min(5,target-cur));
   if(Math.abs(step)>=1&&Date.now()-ambLast>25000){ambLast=Date.now();setVol(cur+step,true);}
+  ambSet=vol();
 };
 setTimeout(ambStart,3000);
 
@@ -182,12 +195,12 @@ X.settingsMore=function(box){
   if(!box)return;var ss=sunset(new Date());
   box.innerHTML='<div class="setrow"><span class="lab">Gün batımında akşam sahnesi<br><small style="color:var(--muted)">Bugün '+hhmm(ss)+' · ışıklar açılır, müzik yavaşça başlar</small></span><button class="b sm" id="st-sun"></button></div>'+
     (APP?'<div class="setrow"><span class="lab">Ortam sesine göre müzik<br><small style="color:var(--muted)">Sohbet coşunca müzik bir tık açılır; kayıt yapılmaz, yalnızca ses düzeyi</small></span><button class="b sm" id="st-amb"></button></div>':'')+
-    '<div class="setrow"><span class="lab">Yavaş kapanış<br><small style="color:var(--muted)">“İyi geceler” de: 10 dakikada müzik kısılır, ışıklar kapanır</small></span><button class="b sm" id="st-slow">'+(slow?"İptal et":"Şimdi başlat")+'</button></div>'+
+    '<div class="setrow"><span class="lab">Yavaş kapanış<br><small style="color:var(--muted)">“İyi geceler” de: 10 dakikada müzik kısılır, ışıklar kapanır</small></span><button class="b sm" id="st-slow">'+(slowOn()?"İptal et":"Şimdi başlat")+'</button></div>'+
     (X.guestQR?'<div class="setrow"><span class="lab">Misafir telefonları</span><button class="b sm" id="st-gqr">Karekodu göster</button></div>':'');
   function p(){$("#st-sun").textContent=load("klb.sunset",false)?"Açık":"Kapalı";var a=$("#st-amb");if(a)a.textContent=ambOn()?"Açık":"Kapalı";}p();
   $("#st-sun").onclick=function(){save("klb.sunset",!load("klb.sunset",false));p();};
   if($("#st-amb"))$("#st-amb").onclick=function(){save("klb.ambauto",!ambOn());if(ambOn()){ambBase=vol();save("klb.ambbase",ambBase);}ambStart();p();};
-  $("#st-slow").onclick=function(){if(slow)X.slowCloseCancel();else X.slowClose();X.closeM();};
+  $("#st-slow").onclick=function(){if(slowOn())X.slowCloseCancel();else X.slowClose();X.closeM();};
   if($("#st-gqr"))$("#st-gqr").onclick=function(){X.closeM();X.guestQR();};
 };
 })();

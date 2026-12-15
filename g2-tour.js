@@ -153,7 +153,7 @@ function coins(cv){
 /* ---------- canlı: oyun çubuğunda lider, finali iki ekranda birden göster ---------- */
 setInterval(function(){
   var t=T();
-  if(t&&t.fin&&t.fin>seenFin&&Date.now()-t.fin<90000)showFinal(t.res,t.fin);
+  if(t&&t.fin&&t.fin>seenFin&&Math.abs(Date.now()-t.fin)<90000)showFinal(t.res,t.fin);
   else if(t&&t.fin&&!seenFin)seenFin=t.fin;
   var ingame=$("#gameov")&&$("#gameov").classList.contains("on"),g=X.curGame?X.curGame():null,casino=g&&cat(g)==="kumar";
   var pill=$("#gtn");

@@ -77,7 +77,7 @@ G2.say=function(t){
   if(!canSpeak())return;
   V.speak(t); /* kaydı yoksa sessiz: altyazı ekranda */
 };
-X.onStop(function(){stopV();});
+X.onStop(function(){stopV();$$("#gbody .dlr .dv").forEach(function(v){if(X.vFree)X.vFree(v);v.remove();});}); /* masa kapandı: kurpiyer videosu arkada dönmesin */
 
 /* ---------- canlı kurpiyer videosu ---------- */
 var CL={
@@ -111,7 +111,7 @@ function role(r,force,k){
 }
 var IDLE={rulet:[["idle",.72],["collect",.28]],card:[["idle",.6],["shuffle",.22],["spread",.18]]};
 function idleNext(){var p=IDLE[cur()==="rulet"?"rulet":"card"],x=R(),k="idle";for(var i=0;i<p.length;i++){x-=p[i][1];if(x<0){k=p[i][0];break;}}role("idle",true,k);}
-document.addEventListener("ended",function(e){var v=e.target;if(!v||!v.classList||!v.classList.contains("dv")||!v.isConnected)return;var d=v.closest(".dlr");if(!d)return;
+document.addEventListener("ended",function(e){var v=e.target;if(!v||!v.classList||!v.classList.contains("dv")||!v.isConnected)return;var go=$("#gameov");if(v.closest("#gbody")&&go&&!go.classList.contains("on"))return;var d=v.closest(".dlr");if(!d)return;
   var all=$$(".dv",d);if(all[all.length-1]!==v)return;try{if(d.dataset.role==="idle"||!d.dataset.role)idleNext();else role("idle",true);}catch(x){}},true);
 G2.dealer={role:role,next:idleNext};
 var RX=[

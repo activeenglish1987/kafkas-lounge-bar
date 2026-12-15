@@ -295,7 +295,7 @@ X.setMenuStore=function(v){
   prune();save("klb.menu",ST);touchG();paint();
   if(back){clearTimeout(putT);putT=setTimeout(function(){if(X.put)X.put("menu",ST);},400);}
   /* yalnızca son 2 dakikadaki değişiklikler duyurulur (cihaz yeniden açılınca eski "hazır"lar tekrar okunmasın) */
-  ST.ord.forEach(function(o){var was=old[o.k],fresh=Date.now()-(o.u||o.t||0)<120e3;if(was===undefined&&o.st==="y"&&fresh)newOrderNote(o,false);if(o.st==="ok"&&was!=="ok"&&fresh)readyNote(o);});
+  ST.ord.forEach(function(o){var was=old[o.k],fresh=Math.abs(Date.now()-(o.u||o.t||0))<120e3;if(was===undefined&&o.st==="y"&&fresh)newOrderNote(o,false);if(o.st==="ok"&&was!=="ok"&&fresh)readyNote(o);});
   paintPrepCard();
 };
 

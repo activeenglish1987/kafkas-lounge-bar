@@ -44,7 +44,7 @@ var VIP=load("klb.vip",{});if(!VIP||typeof VIP!=="object")VIP={};
 var vipT=0;function vipSave(){clearTimeout(vipT);vipT=setTimeout(function(){save("klb.vip",VIP);},1500);}
 function lvOf(n){var w=VIP[n]||0,i=0;for(var k=0;k<LV.length;k++)if(w>=LV[k].t)i=k;return i;}
 V.level=function(n){return LV[lvOf(n)];};
-function vipAdd(n,b){var a=lvOf(n);VIP[n]=(VIP[n]||0)+b;vipSave();var z=lvOf(n);if(z>a&&lvPay(n,z))setTimeout(function(){levelUp(n,z);},1800);}
+function vipAdd(n,b){var a=lvOf(n);VIP[n]=(VIP[n]||0)+b;vipSave();var z=lvOf(n);if(z>a&&lvPay(n,z))G2.later(function(){levelUp(n,z);},1800);}
 /* seviye ikramı bir kez: gece kaydında işaretli (iki ekran aynı ikramı ödemez) */
 function lvPay(n,i){var N=X.night?X.night():null;if(N&&N.vipb&&(N.vipb[n]||0)>=i)return false;
   if(X.NX)X.NX.max("vipb\t"+String(n).replace(/\t/g," "),i); /* en büyük seviye: iki ekranda aynı olay, bir kez */
@@ -79,7 +79,7 @@ function flush(n){
   if(w.lose){ST[n]=0;return;} /* iade aldı ama eli kaybetti */
   if(got>st+.5){var net=got-st,m=st>0?got/st:0;ST[n]=0;
     STK[n]=(STK[n]||0)+1;streak(n,STK[n]);
-    if(st>0&&m>=10&&net>=250&&cur()!=="slot")setTimeout(function(){bigWin(n,net,m);},700);
+    if(st>0&&m>=10&&net>=250&&cur()!=="slot")G2.later(function(){bigWin(n,net,m);},700);
     /* aynı turda kaybedenlerin hesabını kapat */
     clearTimeout(resetT);resetT=setTimeout(function(){Object.keys(ST).forEach(function(k){if(ST[k]>0&&!WN[k]){ST[k]=0;STK[k]=0;}});},2500);
   }else if(Math.abs(got-st)<.5)ST[n]=0;else ST[n]=Math.max(0,st-got);

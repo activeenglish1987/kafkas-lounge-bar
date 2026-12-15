@@ -1123,6 +1123,7 @@ $("#jprev").onclick=function(){jukeStep(-1);};$("#jnext").onclick=function(){juk
 var VCHIPS=["Barı aç","Sinema sahnesi","Sonraki şarkı","Oyun masası","Trivia başlat","Hangi filmden","Çarkı çevir","Tabloyu göster"];
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,listening=false;
 function openVoice(){
+  if(idleOn())hideIdle(); /* koruyucu Barmen penceresini örtmesin */
   $("#vov").classList.add("on");$("#vstatus").textContent="Ne arzu edersin?";
   var vc=$("#vchips");vc.innerHTML="";VCHIPS.forEach(function(c){var b=mk("button","chip");b.textContent=c;b.onclick=function(){runCommand(c);};vc.appendChild(b);});
   $("#vinfo").textContent=SR?"Mikrofona dokun ve söyle. Mikrofon izni yoksa aşağıya yazabilirsin.":"Bu ekranda mikrofon kapalı. Komutu yaz ya da bir öneriye dokun; mikrofonlu tablette aynı komutlar sesle çalışır.";
@@ -1265,6 +1266,8 @@ function scIdx(){return slotOf(scP())%SC.length;}
 function idleOn(){return $("#idle").classList.contains("on");}
 function showIdle(){
   if(idleOn())return;clearTimeout(idleT);
+  if(X.role==="tv"&&document.hidden)return; /* TV'de başka uygulama önde: koruyucu/şömine onun üstüne gelmesin (dönünce süre yeniden başlar) */
+  if(X.menuPrepOn&&X.menuPrepOn()){resetIdle();return;} /* tarif adım adım hazırlanıyor */
   if(X.saverFire&&X.saverFire())return; /* görsel: şömine */
   closeM();closeVoice();
   $("#idle").classList.add("on");sci=scIdx();scMark();

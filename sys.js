@@ -1,6 +1,6 @@
 /* ===== Sistem sağlığı + kademeli güncelleme (sys.js) =====
    Her cihaz kendi JS hatalarını, bellek durumunu, çalışan kod sürümünü ve açık kalma süresini tutar;
-   özetini ortak "hl_<cihaz>" kaydına yazar. Böylece tek bir cihazdan (ya da uzaktan API'den) bütün evin sağlığı görülür.
+   özetini ortak "hl<cihaz>" kaydına yazar. Böylece tek bir cihazdan (ya da uzaktan API'den) bütün evin sağlığı görülür.
    Kademeli güncelleme: yeni sürüm önce tabletlerde koşar; TV ancak (a) sağlıklı bir tablet o sürümü hatasız
    çalıştırıyorsa ya da (b) sürüm 30 dk'dır yayındaysa ve hiçbir cihaz o sürümde hata bildirmediyse kendini yeniler. */
 (function(){
@@ -12,6 +12,7 @@
 
   /* ---- cihaz kimliği ---- */
   var DEV=(function(){var i=B&&B.info?J(B.info()):null;if(i&&i.id)return String(i.id);var d=ld("klb.devid","");if(!d){d="w"+Math.random().toString(36).slice(2,9);sv("klb.devid",d);}return d;})();
+  var HREG="hl"+DEV.toLowerCase().replace(/[^a-z0-9]/g,"").replace(/\d/g,function(c){return "abcdefghij".charAt(+c);}).slice(0,10); /* uygulama kayıt adında yalnızca harf kabul eder */
   function role(){return X.role||(B&&B.role?B.role():"web");}
 
   /* ---- çalışan kod sürümü (sayfa yüklenirken ağdan gelen) ---- */
@@ -47,13 +48,13 @@
   function share(){
     if(!X.put)return;var now=Date.now();
     if(!dirty&&now-lastPut<3e5)return;
-    try{X.put("hl_"+DEV,summary());lastPut=now;dirty=false;}catch(e){}
+    try{X.put(HREG,summary());lastPut=now;dirty=false;}catch(e){}
   }
   /* diğer cihazların özetini oku (kayıt sürümü 0'dan: hepsi; olay sırası çok büyük: olay almaz) */
   function readOthers(){
     if(!B||typeof B.pull!=="function")return;
     var o=J(B.pull(0,9e15));var r=o&&o.regs;if(!r)return;
-    for(var k in r)if(/^hl_/.test(k)&&r[k]&&r[k].id)others[r[k].id]=r[k];
+    for(var k in r)if(/^hl[a-z]+$/.test(k)&&r[k]&&r[k].id)others[r[k].id]=r[k];
   }
   setTimeout(function(){share();readOthers();},15000);
   setInterval(function(){share();readOthers();},60000);

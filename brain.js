@@ -29,7 +29,7 @@
         if(ok&&!syncing()&&before>0&&b.first&&Date.now()-b.first>10*60e3){
           var list=guests(),nm=list[list.length-1];
           if(Date.now()-lastW.t<5000&&lastW.n===String(nm).toLocaleLowerCase("tr"))return ok;
-          setTimeout(function(){try{X.welcome(nm,true);}catch(e){}},500);
+          setTimeout(function(){if(Date.now()-lastW.t<8000&&lastW.n===String(nm).toLocaleLowerCase("tr"))return;try{X.welcome(nm,true);}catch(e){}},500); /* telefonla katılanı guest.js zaten karşılıyor */
         }
       }catch(e){}
       return ok;
@@ -37,16 +37,19 @@
   }
 
   /* ---------- 2) oyun sırasında müzik hafif kısılır ---------- */
-  var duck=null,lastGame=null;
+  var duck=null,lastGame=null,duckInit=false;
   function au(){return X.au||null;}
   setInterval(function(){
     var g=X.curGame?X.curGame():null,a=au();if(!a)return;
+    if(!duckInit){duckInit=true;var sd=ld("klb.duck",null); /* oyun sırasında sayfa yenilendi: asıl seviye kaybolmasın */
+      if(sd&&sd.v&&Date.now()-(sd.t||0)<12*3600e3&&Math.abs(a.volume-sd.v*.72)<.04){duck=sd.v;lastGame=g||"?";if(!g){if(X.setVol)X.setVol(Math.round(duck*100),true);duck=null;lastGame=null;sv("klb.duck",null);}}
+      else if(sd)sv("klb.duck",null);}
     if(g&&!lastGame){ /* oyun açıldı */
       var here=X.audioHere?X.audioHere():true;
-      if(here&&X.S.juke&&X.S.juke.playing&&X.S.juke.src!=="yt"&&a.volume>.25){duck=a.volume;var v=Math.round(a.volume*72);if(X.setVol)X.setVol(v,true);else a.volume=v/100;}
+      if(here&&X.S.juke&&X.S.juke.playing&&X.S.juke.src!=="yt"&&a.volume>.25){duck=a.volume;sv("klb.duck",{v:duck,t:Date.now()});var v=Math.round(a.volume*72);if(X.setVol)X.setVol(v,true);else a.volume=v/100;}
     }else if(!g&&lastGame&&duck!=null){ /* oyun kapandı: eski seviye (bu arada elle değiştirilmediyse) */
       if(Math.abs(a.volume-duck*.72)<.04){var w=Math.round(duck*100);if(X.setVol)X.setVol(w,true);else a.volume=duck;}
-      duck=null;
+      duck=null;sv("klb.duck",null);
     }
     lastGame=g;
   },1500);
