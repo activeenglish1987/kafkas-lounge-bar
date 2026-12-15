@@ -4,8 +4,10 @@
    Kod değişince CACHE adını artır: yalnızca küçük kod dosyaları yeniden iner.
    Video, müzik, görsel, yazı tipi MCACHE'de kalır; adı DEĞİŞMEZ (her güncellemede yüzlerce MB'ı
    yeniden yazmak TV'nin dosya sistemini çökertiyordu). Bir medya dosyası değişirse adını değiştir. */
-const CACHE = "klb-code-56";
+const CACHE = "klb-code-57";
 const MCACHE = "klb-v17";
+/* TV (sw.js?tv=1): diske toplu yazma yok. Eksik video/müzik ağdan oynar; sayfa boştayken "fill1" ile tek tek saklanır. */
+const TV = /[?&]tv=1/.test(self.location.search);
 const CORE = [
   "./", "index.html", "games-data.js", "games2-data.js", "games3-data.js", "games4-data.js", "app2.js", "g2-core.js", "g2-quiz.js", "g2-casino.js", "g2-slots.js", "g2-poker.js", "g2-ledger.js", "g2-vip.js", "g2-tour.js", "g2-dealer.js", "g2-look.js", "g2-pro.js", "g2-sync.js", "sys.js", "brain.js", "casino/voice/v.json", "casino/tex/felt3.webp", "casino/dealer/r_idle.jpg", "casino/dealer/r_spin.jpg", "casino/dealer/r_collect.jpg", "casino/dealer/r_pay.jpg", "casino/dealer/c_idle.jpg", "casino/dealer/c_deal.jpg", "casino/dealer/c_shuffle.jpg", "casino/dealer/c_spread.jpg", "casino/lobby/hero.webp", "casino/lobby/rulet.webp", "casino/lobby/bj.webp", "casino/lobby/poker.webp", "casino/lobby/slot.webp", "casino/lobby/zar.webp", "casino/lobby/carkifelek.webp", "casino/lobby/hilo.webp", "casino/tex/felt.webp", "casino/tex/leather.webp", "casino/tex/wood.webp", "casino/tex/velvet.webp", "casino/cards/deck.webp", "casino/casino.mp3", "casino/chips/5.webp", "casino/chips/10.webp", "casino/chips/20.webp", "casino/chips/50.webp", "casino/chips/100.webp", "casino/chips/250.webp", "casino/chips/500.webp", "casino/chips/1000.webp", "casino/wheel/base.webp", "casino/wheel/rotor.webp", "casino/wheel/ball.webp", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "hero.jpg", "sc-poster.jpg", "fire-poster.jpg", "fire-tv-poster.jpg", "bg-bar.jpg", "bg-lounge.jpg",
@@ -73,7 +75,13 @@ async function networkFirst(req) {
   const c = await caches.open(CACHE);
   try {
     const res = await withTimeout(fetch(req, { cache: "no-cache" }), 4000);
-    if (res && res.status === 200) { c.put(req, res.clone()); return res; }
+    if (res && res.status === 200) {
+      // İçerik aynıysa diske yeniden yazma: TV'nin çekirdeğindeki f2fs hatası (CVE-2025-40054) yazma sırasında TV'yi yeniden başlatıyor.
+      const id = (r) => r.headers.get("ETag") || r.headers.get("Last-Modified");
+      const tag = id(res), was = tag && (await c.match(req, { ignoreSearch: true }));
+      if (!was || id(was) !== tag) c.put(req, res.clone());
+      return res;
+    }
     // Sunucu hata döndürdüyse (yayın anı, geçici arıza) hata sayfası yerine elimizdeki kopya gösterilir.
     const old = (await c.match(req, { ignoreSearch: true })) || (await caches.match(req, { ignoreSearch: true })) || (req.mode === "navigate" ? await c.match("index.html") : null);
     return old || res;
@@ -87,7 +95,13 @@ async function networkFirst(req) {
 // Eksik video/müzik sırayla indirilir; zaten saklı olan yeniden inmez (oynayan videonun bağlantısını bölüşmesin).
 // Yarıda kesilirse sonraki açılışta kaldığı yerden sürer.
 let fillingAll = null;
+async function fillOne() {
+  if (fillingAll || filling.size) return;
+  const c = await caches.open(MCACHE);
+  for (const u of MEDIA) if (!(await c.match(u))) { filling.add(u); try { await c.add(u); } catch (err) {} filling.delete(u); return; }
+}
 function fillAll() {
+  if (TV) return Promise.resolve();
   if (fillingAll) return fillingAll;
   fillingAll = (async () => {
     const c = await caches.open(MCACHE);
@@ -97,7 +111,7 @@ function fillAll() {
   })().then(() => { fillingAll = null; });
   return fillingAll;
 }
-self.addEventListener("message", (e) => { if (e.data === "fill") e.waitUntil(fillAll()); });
+self.addEventListener("message", (e) => { if (e.data === "fill") e.waitUntil(fillAll()); else if (e.data === "fill1") e.waitUntil(fillOne()); });
 
 // Kurulumda inememiş video/müzik: parça parça istenirken dosyanın tamamı arkada bir kez indirilip saklanır.
 // Aynı anda yalnızca bir dosya iner; oynayan videonun bağlantısını bölüşmesin.
@@ -113,6 +127,7 @@ async function cacheFirst(req, e) {
   const hit = (await c.match(req.url, { ignoreSearch: true })) || (await caches.match(req.url, { ignoreSearch: true }));
   const range = req.headers.has("range");
   if (hit) return range ? ranged(req, hit) : hit;
+  if (TV && /\.(mp4|mp3|webm)$/.test(new URL(req.url).pathname)) return fetch(req, { cache: "no-store" }); // TV: ağdan oynat, diske yazma
   if (range && MEDIA.some((m) => new URL(req.url).pathname.endsWith("/" + m))) {
     try { e.waitUntil(fill(c, req.url.split("?")[0])); } catch (err) {}
   }

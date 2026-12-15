@@ -1150,13 +1150,21 @@ X.renderGames();X.paintSug();
     try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){if(X.vFree)X.vFree(v);});}catch(e){}
     setTimeout(function(){location.reload();},1500); /* TV: eski çözücüler bırakılmadan yeni sayfa video açınca çekirdek çöküyordu */
   }
+  /* önce yalnızca sürüm numarası (8 KB, diske yazılmaz); bütün kod ancak sürüm değişince indirilir (TV'de gereksiz yazma çekirdeği çökertiyor) */
+  var fullV=null;
   function check(){
     if(document.hidden)return Promise.resolve();
+    return fetch("sw.js?v="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(t){
+      var m=String(t).match(/klb-code-\d+/);if(m&&m[0]===fullV){apply();return;}
+      return full(m?m[0]:null);},function(){});
+  }
+  function full(v){
     return fromNet().then(function(s){if(base===null){base=s;return;}
       /* Yayın sırasında sunucular kısa süre karışık sürüm verebilir: aynı yeni sürüm iki kez üst üste görülmeden yenileme yok. */
       if(s===base){seen=null;pending=false;}
       else if(seen===s)pending=true;
       else{seen=s;pending=false;setTimeout(check,45000);}
+      fullV=(s===base||pending)?v:null;
       apply();},function(){});
   }
   /* Açılışta ekrana gelen sürüm: önbellekteki kopya (yoksa ilk ağ okuması). */

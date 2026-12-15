@@ -1317,9 +1317,12 @@ var OFF_FILES=["index.html","games-data.js","games2-data.js","g2-core.js","g2-qu
 var swState="none";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol)){swState="none";return;}
-  try{navigator.serviceWorker.register("sw.js").then(function(){swState="ok";},function(){swState="none";});
+  try{var tvSw=false;try{tvSw=!!(window.KLBTapo&&KLBTapo.role&&KLBTapo.role()==="tv");}catch(e){}
+    navigator.serviceWorker.register(tvSw?"sw.js?tv=1":"sw.js").then(function(){swState="ok";},function(){swState="none";});
     /* eksik video/müzik arkada, sırayla insin */
-    setTimeout(function(){navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage("fill");},function(){});},6000);}catch(e){swState="none";}
+    setTimeout(function(){navigator.serviceWorker.ready.then(function(r){if(r.active&&!tvSw)r.active.postMessage("fill");},function(){});},6000);
+    /* TV: açılışta yazma yok (çekirdeği yazma sırasında çöküyor); boştayken 15 dk'da bir tek dosya */
+    if(tvSw)setInterval(function(){if(document.hidden||curGame||!idleOn()||(S.juke&&S.juke.playing))return;navigator.serviceWorker.ready.then(function(r){if(r.active)r.active.postMessage("fill1");},function(){});},15*60e3);}catch(e){swState="none";}
 })();
 function offlineStatus(cb){
   if(swState!=="ok"||!("caches" in window)){cb(null);return;}

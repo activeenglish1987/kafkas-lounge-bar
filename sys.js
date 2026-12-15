@@ -38,9 +38,10 @@
   /* ---- özet + ortak kayda yazma ---- */
   var dirty=true,lastPut=0,others={};
   function mem(){var m=performance&&performance.memory;return m?Math.round(m.usedJSHeapSize/1048576):null;}
+  var med=null;try{setTimeout(function(){if(window.caches)caches.open("klb-v17").then(function(c){return c.keys();}).then(function(k){med=k.length;dirty=true;},function(){});},12000);}catch(e){} /* bu cihazda saklı medya sayısı */
   function summary(){
     var verErr=errs.filter(function(e){return e.v&&e.v===X.codeVer&&e.t>T0;}).reduce(function(a,e){return a+(e.n||1);},0);
-    return {id:DEV,r:role(),v:X.codeVer,up:Math.round((Date.now()-T0)/60000),mem:mem(),ne:nNew,ve:verErr,vis:!document.hidden,
+    return {id:DEV,r:role(),v:X.codeVer,up:Math.round((Date.now()-T0)/60000),mem:mem(),med:med,ne:nNew,ve:verErr,vis:!document.hidden,
       game:X.curGame?X.curGame():null,e:errs.slice(-6).map(function(e){return {t:e.t,m:e.m,s:e.s,n:e.n||1,v:e.v};}),t:Date.now()};
   }
   X.health=function(){var o={};o[DEV]=summary();for(var k in others)if(k!==DEV)o[k]=others[k];return o;};
