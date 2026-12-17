@@ -1450,6 +1450,7 @@ X.renderGames();X.paintSug();
       else if(a==="close"){if(X.menuPrepClose)X.menuPrepClose();X.closeM();X.closeVoice();if(X.fireIsOn())X.fireOff();}
       else if(a==="table"){if(!Array.isArray(c.guests))return {ok:false};X.setTable(c.guests,c.hosts||[]);return {ok:true,guests:X.guests()};}
       else if(a==="guest"){return X.guestAct?X.guestAct(c):{ok:false,err:"Ekran güncel değil"};}
+      else if(a==="apk"){if(!X.apkUpdate)return {ok:false,err:"Güncelleyici yok"};X.apkUpdate();} /* bakım: yeni uygulamayı indir, kurulum penceresini aç */
       else if(a==="health"){return {ok:true,health:X.health?X.health():null,apk:X.apkInfo?X.apkInfo():null,ver:X.codeVer||null};}
       else if(a==="reload"){try{Array.prototype.forEach.call(document.querySelectorAll("video"),function(v){X.vFree(v);});}catch(e){}setTimeout(function(){location.reload();},1500);}
       else if(a==="say"){
