@@ -4,7 +4,7 @@
    Kod değişince CACHE adını artır: yalnızca küçük kod dosyaları yeniden iner.
    Video, müzik, görsel, yazı tipi MCACHE'de kalır; adı DEĞİŞMEZ (her güncellemede yüzlerce MB'ı
    yeniden yazmak TV'nin dosya sistemini çökertiyordu). Bir medya dosyası değişirse adını değiştir. */
-const CACHE = "klb-code-63";
+const CACHE = "klb-code-64";
 const MCACHE = "klb-v17";
 /* TV (sw.js?tv=1): video ve müzik diske hiç yazılmaz, ağdan oynar (TV yazma sırasında çöküyor). */
 const TV = /[?&]tv=1/.test(self.location.search);
