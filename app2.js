@@ -1557,11 +1557,11 @@ X.renderGames();X.paintSug();
   var resume=null; /* Premium uygulamasına geçerken kalınan yer */
   function secs(){var t=0;try{t=player&&ready?Math.floor(player.getCurrentTime()||0):0;}catch(x){}return t;}
   var pick=null,pickLoaded=""; /* istek şarkı: {id,t,q:[{id,t}],at,mix} — bitince önce elle eklenen sıra, sonra benzer şarkılar (mix:1 = YouTube'un o şarkıya göre karışımı) */
-  var LOG=[],retry={id:"",s:0,n:0},lastS={id:"",s:0},mixT=0; /* "kendi kendine değişti" denince nedeni görülsün (yalnızca bellekte) */
+  var jump=false,LOG=[],retry={id:"",s:0,n:0},lastS={id:"",s:0},mixT=0; /* "kendi kendine değişti" denince nedeni görülsün (yalnızca bellekte) */
   function why(w){var d=new Date();LOG.push(("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)+":"+("0"+d.getSeconds()).slice(-2)+" "+w+(now.t?" | "+String(now.t).slice(0,50):""));if(LOG.length>30)LOG.shift();}
   X.ytLog=function(){return LOG.slice();};
   function mixList(){return "RD"+pick.id;}
-  function keepAt(){var t=secs();if(now.id&&t>15)resume={id:now.id,s:t,at:Date.now()};} /* oynatıcı kapanıp açılırsa aynı şarkı kaldığı yerden sürsün */
+  function keepAt(){if(now.id&&lastS.id===now.id&&lastS.s>15)resume={id:now.id,s:lastS.s,at:Date.now()};} /* oynatıcı kapanıp açılırsa aynı şarkı kaldığı yerden sürsün */
   function from(id){return resume&&resume.id===id&&resume.s>15&&!(resume.at&&Date.now()-resume.at>15*60e3)?"&start="+resume.s:"";}
   function pk(o){return o?o.id+"|"+o.at:"";}
   function here(){return !X.audioHere||X.audioHere();}
@@ -1584,7 +1584,9 @@ X.renderGames();X.paintSug();
       f.setAttribute("referrerpolicy","strict-origin-when-cross-origin"); /* sayfa referans göndermiyor; YouTube ise kaynağı ister (hata 153) */
       shuffled=false;var tail="enablejsapi=1&autoplay=1&playsinline=1&rel=0&iv_load_policy=3&cc_load_policy=0&disablekb=1&fs=0&controls=0&origin="+o+"&widget_referrer="+o;
       var sv=/^[A-Za-z0-9_-]{11}$/.test(now.id||"")?now.id:"";why("oynatıcı açıldı");
-      if(pick&&pick.mix){curList=null;pickLoaded=pk(pick);sv=sv||pick.id;f.src="https://www.youtube.com/embed/"+sv+"?list="+mixList()+"&"+tail+from(sv);}
+      jump=false;
+      if(pick&&pick.mix){curList=null;pickLoaded=pk(pick);jump=!sv||sv===pick.id;sv=sv||pick.id; /* jump: karışım bitmiş şarkının kendisiyle başlar; sessizce ikinciye geç */
+        f.src="https://www.youtube.com/embed/"+sv+"?list="+mixList()+"&"+tail+(jump?"&mute=1":from(sv));mixWatch();}
       else if(pick){curList=null;pickLoaded=pk(pick);f.src="https://www.youtube.com/embed/"+pick.id+"?"+tail+from(pick.id);}
       else if(sv){curList=list();shuffled="keep";f.src="https://www.youtube.com/embed/"+sv+"?list="+curList+"&"+tail+from(sv);} /* listede çalan şarkı belliyse ekran yenilenince başka şarkıya atlama */
       else{curList=list();f.src="https://www.youtube.com/embed/videoseries?list="+curList+"&mute=1&"+tail;} /* rastgele şarkıya geçene kadar sessiz: "başladı, hemen değişti" olmasın */
@@ -1616,6 +1618,7 @@ X.renderGames();X.paintSug();
       try{player.unloadModule("captions");player.unloadModule("cc");}catch(x){} /* koruyucuda/plakta altyazı çıkmasın */
       if(!pick&&shuffled==="keep"){shuffled=true;try{player.setShuffle(true);}catch(x){}}
       else if(!shuffled&&!pick){shuffled=true;try{player.setShuffle(true);var pl=player.getPlaylist();if(pl&&pl.length>2){why("liste açıldı");player.playVideoAt(Math.floor(Math.random()*pl.length));return;}}catch(x){}}
+      if(jump){jump=false;try{if((player.getPlaylist()||[]).length>1){player.playVideoAt(1);return;}}catch(x){}}
       try{if(player.isMuted())player.unMute();}catch(x){}
       if(!J.playing){ourPause=Date.now();try{player.pauseVideo();}catch(x){}}
       publish();
@@ -1631,7 +1634,6 @@ X.renderGames();X.paintSug();
       retry.n++;why("akış kesildi ("+c+") "+at5+". sn, deneme "+retry.n);
       if(retry.n<=5&&now.id){var rid=now.id;setTimeout(function(){
         if(!player||!J.playing||now.id!==rid)return;
-        if(retry.n===1&&pick&&!pick.mix){try{player.loadVideoById(rid,at5);return;}catch(x){}}
         resume={id:rid,s:at5,at:Date.now()};destroy();create();},retry.n===1?300:1500*retry.n);return;}
     }
     why("açılmayan video ("+c+")");
@@ -1641,9 +1643,8 @@ X.renderGames();X.paintSug();
   }
   function apply(){
     if(!player||!ready)return;
-    if(pick){if(pickLoaded!==pk(pick)){pickLoaded=pk(pick);curList=null;
-      try{if(pick.mix)player.loadPlaylist({list:mixList(),listType:"playlist",index:1});else player.loadVideoById(pick.id);}catch(x){}
-      if(pick.mix)mixWatch();}}
+    /* her yeni şarkı temiz oynatıcıyla: YouTube, açık oynatıcıya sonradan yüklenen şarkıyı ~1 dakikada kesiyor (hata 5; TV'de ölçüldü 2026-12-17) */
+    if(pick){if(pickLoaded!==pk(pick)){destroy();create();return;}}
     else{var L=list();
       if(L!==curList){why("liste seçildi");destroy();create();return;}} /* temiz oynatıcı: eski listeden şarkı sızmasın */
     try{player.setVolume(Math.round(X.au.volume*100));}catch(x){}
@@ -1762,6 +1763,7 @@ X.renderGames();X.paintSug();
   function pickEnd(){pick=null;pickLoaded="";now={id:"",t:""};apply();paintUI();if(X.onJuke)X.onJuke();}
   function ytPlay(o){
     if(X.resetIdle)X.resetIdle();
+    lastS={id:"",s:0};resume=null;
     if(o&&o.id)why("seçildi: "+String(o.t||"").slice(0,40));
     if(!o||!/^[A-Za-z0-9_-]{11}$/.test(o.id||""))return false;
     pick={id:o.id,t:String(o.t||"").slice(0,140),q:(o.q||[]).filter(function(x){return x&&/^[A-Za-z0-9_-]{11}$/.test(x.id||"");}).slice(0,14).map(function(x){var y={id:x.id,t:String(x.t||"").slice(0,120)};if(x.u)y.u=1;if(x.by)y.by=String(x.by).slice(0,24);return y;}),at:Date.now()};
